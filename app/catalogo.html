@@ -295,7 +295,9 @@ function waLink(text) {
 
 async function load() {
   // 1) Catálogo público (funciona desde cualquier celular)
-  const paramC = new URLSearchParams(location.search).get('c') || '';
+  const params = new URLSearchParams(location.search);
+  const paramC = params.get('c') || '';
+  const digitalCatalog = params.get('giro') === 'digitales';
   const tryPublic = async (id) => {
     if (!id) return null;
     try {
@@ -317,17 +319,18 @@ async function load() {
     PUBLIC_MODE = true;
   }
   // 2) Servidor local, 3) memoria del navegador
-  if (!state) {
+  if (!state && !paramC) {
     try {
       const r = await fetch('/api/state?c=default', { cache: 'no-store' });
       if (r.ok) state = await r.json();
     } catch {}
   }
-  if (!state) { try { state = JSON.parse(localStorage.getItem('zoco.pos.v1') || 'null'); } catch {} }
+  if (!state && !paramC) { try { state = JSON.parse(localStorage.getItem('zoco.pos.v1') || 'null'); } catch {} }
   if (!state || !Array.isArray(state.products)) {
     $('#grid').innerHTML = '<div class="empty">No hay catálogo disponible.<br><small>Configura tu inventario en ZoCo POS.</small></div>';
     return;
   }
+  if (digitalCatalog) state.company.mode = 'digitales';
   const tienda = (state.company?.name || 'ZoCo').trim();
   document.title = tienda + ' · Catálogo';
   // El nombre de la tienda manda en el catálogo (nada de "ZoCo" fijo)
@@ -358,7 +361,7 @@ async function load() {
 }
 
 function products() {
-  return (state.products || []).filter((p) => p.catalog !== false && p.active !== false);
+  return (state.products || []).filter((p) => p.catalog !== false && p.active !== false && (state.company?.mode !== 'digitales' || ['digitales','cursos_digitales','encargos_digitales','servicios_digitales'].includes(p.section)));
 }
 function stockMap(p) { return Object.values(p.branchStock || {})[0] || {}; }
 function allSizes(p) { return Object.keys(stockMap(p)); }
