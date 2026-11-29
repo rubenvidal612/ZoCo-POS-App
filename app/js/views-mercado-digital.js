@@ -4,7 +4,7 @@ import { esc } from './ui.js';
 import { currentUser } from './store.js';
 
 const PRODUCTS = [
-  {id:'zoco',icon:'▣',name:'ZoCo POS',type:'Software para negocios',summary:'Sistema de ventas y gestión para comercios.',url:'/digital.html?producto=zoco',commission:'$50 MXN por contratación del plan Esencial',theme:'zoco'},
+  {id:'zoco',icon:'▣',name:'Sistema POS – ZoCo',price:150,type:'Software para negocios',summary:'Sistema de ventas y gestión para comercios.',url:'/digital.html?producto=zoco',commission:'$50 MXN por contratación del plan Esencial',theme:'zoco'},
   {id:'luciana',icon:'♫',name:'Luciana Music',type:'Plataforma musical',summary:'Creación de canciones y herramientas musicales con IA.',url:'/digital.html?producto=luciana',commission:'Por configurar',theme:'music'},
   {id:'song',icon:'♪',name:'Canciones personalizadas',type:'Producto digital por encargo',summary:'Canciones especiales y paquetes musicales personalizados.',url:'/digital.html?producto=song',commission:'Por configurar',theme:'song'}
 ];
@@ -68,6 +68,7 @@ export function mercadoDigitalView(ctx, mode='market') {
       <div class="zd-cover ${p.theme}"><div class="zd-kit" aria-hidden="true">${p.icon}</div><small>Kit digital</small></div>
       <div class="zd-info">
         <div class="zd-type">${esc(p.type)}</div><h3>${esc(p.name)}</h3><p>${esc(p.summary)}</p>
+        ${p.price!=null?`<p style="font-size:24px;font-weight:800;margin:8px 0">${esc(p.price)} MXN</p>`:''}
         <p><strong>Comisión:</strong> ${esc(p.commission)}</p>
         <div class="zd-actions"><a class="zd-btn" target="_blank" rel="noopener noreferrer" href="${esc(p.url)}">Ver landing</a><button type="button" class="zd-btn share" data-share="${p.id}">Copiar enlace</button></div>
         <p class="zd-muted" data-result="${p.id}" aria-live="polite">Enlace compartible; comisiones todavía inactivas.</p>
