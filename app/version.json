@@ -1,8 +1,8 @@
 {
-  "version": "2.80.12",
+  "version": "2.80.13",
   "date": "2026-11-28",
   "notes": [
-    "Corrección del catálogo de Productos digitales: Sistema POS ZoCo a $150",
-    "Actualización del catálogo de demostración anterior"
+    "Catálogo público digital filtrado por giro",
+    "Evita mostrar catálogos de otros negocios cuando falla la carga"
   ]
 }
