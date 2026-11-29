@@ -31,6 +31,10 @@ import { printTicket, connectUsbPrinter, connectBluetoothPrinter, printerStatus,
 
 /* ================= PRODUCTOS ================= */
 export function productsView(ctx) {
+  // Repara catálogos de ejemplo antiguos al abrir Productos, sin tocar productos reales.
+  if (state.company.mode === 'digitales' && state.products.some(p => p.isDemo && ['Producto general A','Producto general B','Accesorio','Termo acero 500 ml','Libreta multiusos'].includes(p.name))) {
+    fillMissingDemoCategories();
+  }
   let q = '';
   let statusFilter = 'all';
   let dateFrom = '', dateTo = '', stockMin = '', stockMax = '';
