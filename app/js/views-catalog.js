@@ -1649,7 +1649,7 @@ ${(Object.keys(state.branchesByMode || {}).length > 1) ? `
   };
 
   // ===== Compartir / abrir el catálogo público =====
-  const catLink = () => location.origin + '/catalogo?c=' + encodeURIComponent(state.currentCompany || 'default');
+  const catLink = () => location.origin + '/catalogo?c=' + encodeURIComponent(state.currentCompany || 'default') + '&giro=' + encodeURIComponent(state.company.mode || 'general');
   const catHint = $('#cat-link-hint', root);
   if (catHint) catHint.innerHTML = 'Link público: <b>' + esc(catLink()) + '</b>';
   $('#cat-open', root)?.addEventListener('click', () => window.open(catLink(), '_blank'));
