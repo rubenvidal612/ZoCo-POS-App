@@ -296,6 +296,9 @@ const DEMOS = {
     ['Frasco 50 ml', 'perf_frascos', 25, 12],
     ['Perfume 50 ml 20%', 'perf_kits', 450, 250],
   ],
+  digitales: [
+    ['Sistema POS – ZoCo', 'servicios_digitales', 150, 0],
+  ],
   general: [
     ['Producto general A', 'general', 100, 55],
     ['Producto general B', 'general', 150, 80],
@@ -353,7 +356,7 @@ Object.entries(EXTRA_DEMOS).forEach(([mode, rows]) => DEMOS[mode]?.push(...rows)
 Object.entries(DEMOS).forEach(([mode, rows]) => {
   const photos = DEMO_PHOTOS[mode] || DEMO_PHOTOS.general;
   rows.forEach((row, i) => {
-    if (!row[4]) row[4] = 'https://images.unsplash.com/' + photos[i % photos.length] + '?w=640&auto=format&fit=crop';
+    if (!row[4] && mode !== 'digitales') row[4] = 'https://images.unsplash.com/' + photos[i % photos.length] + '?w=640&auto=format&fit=crop';
   });
 });
 
@@ -427,6 +430,12 @@ export function fillMissingDemoCategories() {
   const modes = enabledCategoryModes();
   let added = 0;
   let photosUpdated = 0;
+  if (modes.includes('digitales') && !modes.includes('general')) {
+    const generic = new Set(DEMOS.general.map(row => row[0] + '|' + row[1]));
+    const before = state.products.length;
+    state.products = state.products.filter(p => !p.isDemo || !generic.has(p.name + '|' + p.section));
+    photosUpdated += before - state.products.length;
+  }
   // Catálogos DEMO antiguos pueden haberse guardado antes de incluir fotos.
   // Completar imágenes únicamente en los productos de ejemplo existentes.
   for (const p of (state.products || [])) {
