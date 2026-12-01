@@ -516,7 +516,7 @@ function paintShell() {
           </details>`;
         }).join('')}
 
-        <button class="nav" type="button" id="explore-demos-side"><span class="ic">🧪</span><span class="lbl">Explorar demos</span></button>
+        <button class="nav" type="button" id="explore-demos-side"><span class="ic">🧪</span><span class="lbl">Modo DEMO · Explorar giros</span></button>
         ${state.superadmin ? '<button class="nav" type="button" id="intro-preview-side"><span class="ic">✨</span><span class="lbl">Probar intro</span></button>' : ''}
         <button class="nav logout" data-r="salir"><span class="ic">⏻</span><span class="lbl">Cerrar sesión</span></button>
         <div class="side-ver"><span id="app-ver">v…</span></div>
@@ -530,6 +530,8 @@ function paintShell() {
             ${isHome ? `<div class="tb-sub">Hola, ${u.name.split(' ')[0]} 👋</div>` : ''}
           </div>
           <div class="spacer"></div>
+          <button type="button" class="chip-branch" id="zoco-demo-toggle" style="border:1px solid #f97316;color:#f97316;font-weight:800">🧪 DEMO</button>
+          <span style="font-size:12px;font-weight:800;opacity:.8">● ORIGINAL</span>
           ${state.superadmin ? '<button type="button" class="chip-branch" id="intro-preview">✨ Probar intro</button>' : ''}
           ${u.role === 'OWNER' ? `<button type="button" class="chip-branch" id="brnch"><span class="dot"></span>${esc(br.name)} ▾</button>` : `<div class="chip-branch"><span class="dot"></span>${esc(br.name)}</div>`}
           <div class="avatar">${initials}<span class="av-dot"></span></div>
@@ -614,6 +616,13 @@ function paintShell() {
       if (group.open) app.querySelectorAll('.nav-accordion').forEach(other => { if (other !== group) other.open = false; });
     });
   });
+  const exploreDemos = () => {
+    // Otra página y otra clave de almacenamiento: los datos del negocio no se tocan.
+    const giro = encodeURIComponent(state.company?.mode || 'general');
+    location.href = '/demo.html?giro=' + giro;
+  };
+  $('#explore-demos-side')?.addEventListener('click', exploreDemos);
+  $('#zoco-demo-toggle')?.addEventListener('click', exploreDemos);
   $('#intro-preview')?.addEventListener('click', previewFirstBusinessSetup);
   $('#intro-preview-side')?.addEventListener('click', previewFirstBusinessSetup);
   $('#brnch')?.addEventListener('click', switchBranch);
