@@ -48,10 +48,7 @@
 <div class="demo-bar" id="demo-bar">
   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
     <strong id="demo-giro-title" style="font-size:15px">Giro de demostración</strong>
-    <div style="display:flex;align-items:center;background:#1e293b;border-radius:12px;padding:3px;border:1px solid #475569">
-      <button id="demo-mode-active" type="button" style="background:#f97316;color:#fff">🧪 DEMO</button>
-      <button id="demo-login" type="button" style="background:transparent;color:#fff">🏪 ORIGINAL</button>
-    </div>
+
   </div>
   <select id="demo-giro" aria-label="Elegir giro" style="max-width:215px;padding:9px;border-radius:10px;border:1px solid #64748b;background:#1e293b;color:white;font-weight:700"></select>
   <span class="d-txt" id="demo-description">Los datos de ejemplo no modifican tu negocio.</span>
@@ -107,8 +104,8 @@
   document.getElementById('demo-description').textContent = 'Prueba '+MODES[selected].label+' sin modificar tu negocio real.';
   giroSelect.addEventListener('change',()=>changeGiro(giroSelect.value));
   document.getElementById('demo-reset').onclick=()=>changeGiro(selected);
-  document.getElementById('demo-login').onclick=()=>{location.href='/';};
-  document.getElementById('demo-back').onclick=()=>{location.href='/';};
+
+  document.getElementById('demo-back').onclick=()=>{ if (window.opener && !window.opener.closed) { window.opener.focus(); window.close(); } else { location.href='/'; } };
   document.getElementById('demo-signup').onclick=()=>{
     location.href='/?registro=1&giro='+encodeURIComponent(selected);
   };
