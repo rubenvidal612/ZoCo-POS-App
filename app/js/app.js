@@ -548,10 +548,7 @@ function paintShell() {
           </div>
           <div class="spacer"></div>
           <span style="font-size:13px;font-weight:800;white-space:nowrap">${esc(MODES[state.company?.mode]?.label || 'Mi giro')}</span>
-          <div style="display:flex;align-items:center;gap:3px;border:1px solid #475569;border-radius:12px;padding:3px">
-            <button type="button" class="chip-branch" id="zoco-demo-toggle" style="font-weight:800">🧪 DEMO</button>
-            <span style="background:#f97316;color:#fff;border-radius:9px;padding:8px 10px;font-size:12px;font-weight:900">🏪 ORIGINAL</span>
-          </div>
+
           ${state.superadmin ? '<button type="button" class="chip-branch" id="intro-preview">✨ Probar intro</button>' : ''}
           ${u.role === 'OWNER' ? `<button type="button" class="chip-branch" id="brnch"><span class="dot"></span>${esc(br.name)} ▾</button>` : `<div class="chip-branch"><span class="dot"></span>${esc(br.name)}</div>`}
           <div class="avatar">${initials}<span class="av-dot"></span></div>
@@ -640,14 +637,13 @@ function paintShell() {
     // El demo tiene su propio link y se abre aparte: tu negocio queda intacto
     // en esta pestaña y puedes comparar los dos.
     const giro = encodeURIComponent(state.company?.mode || 'general');
-    const url = '/demo?giro=' + giro;
+    const url = new URL('/demo.html?giro=' + giro, location.origin).href;
     let ventana = null;
-    try { ventana = window.open(url, '_blank'); } catch { ventana = null; }
-    if (ventana) { try { ventana.opener = null; } catch {} ventana.focus?.(); }
+    try { ventana = window.open(url, 'zoco_demo_explorador'); } catch { ventana = null; }
+    if (ventana) { ventana.focus?.(); }
     else location.href = url; // el navegador bloqueó la pestaña nueva
   };
   $('#explore-demos-side')?.addEventListener('click', exploreDemos);
-  $('#zoco-demo-toggle')?.addEventListener('click', exploreDemos);
   $('#intro-preview')?.addEventListener('click', previewFirstBusinessSetup);
   $('#intro-preview-side')?.addEventListener('click', previewFirstBusinessSetup);
   $('#brnch')?.addEventListener('click', switchBranch);
