@@ -1,8 +1,10 @@
 {
-    "version":  "2.81.1",
+    "version":  "2.82.0",
     "date":  "2026-12-01",
     "notes":  [
-                  "Registro con Google: el boton aparece primero al crear cuenta",
-                  "Si Google cancela o falla el acceso, ahora se explica en pantalla en vez de quedarse callado"
+                  "Google: al volver de tu cuenta se bajan tus datos si el dispositivo esta vacio",
+                  "Cuenta nueva con Google: primero pregunta el nombre del negocio y luego el giro",
+                  "Errores de Google en espanol (cancelado, correo ya registrado, red, configuracion)",
+                  "Cerrar sesion ahora tambien cierra la sesion de la nube"
               ]
 }

@@ -263,6 +263,34 @@ export function signInWithGoogle() {
 }
 
 /** Lee el #access_token (implicit) o el ?code= (PKCE) que devuelve Supabase. */
+/** Convierte los errores de Google/Supabase en algo que el usuario entienda. */
+export function oauthErrorEs(raw) {
+  const t = String(raw || "").toLowerCase();
+  if (!t) return "No se pudo completar el acceso con Google. Intenta de nuevo.";
+  if (/access_denied|cancel|denied|rechaz/.test(t)) {
+    return "Cancelaste el acceso con Google. Puedes intentarlo otra vez.";
+  }
+  if (/redirect_uri_mismatch|redirect.*not.*allow|invalid.*redirect|url.*no.*autoriz/.test(t)) {
+    return "La dirección de regreso no está autorizada. En Supabase → Authentication → URL Configuration revisa Site URL y Redirect URLs; en Google Cloud revisa la URI de redirección.";
+  }
+  if (/provider.*(not|isn.t).*enabled|unsupported provider/.test(t)) {
+    return "El acceso con Google no está activado en el servidor. Actívalo en Supabase → Authentication → Providers → Google.";
+  }
+  if (/email.*exist|already.*regist|identity.*already|already.*linked|user.*already/.test(t)) {
+    return "Ese correo ya tiene una cuenta con contraseña. Entra con tu contraseña o usa “Entrar sin contraseña”. Por seguridad no fusionamos cuentas automáticamente.";
+  }
+  if (/code.*(expired|invalid)|invalid.*grant|verifier|otp.*expired/.test(t)) {
+    return "El enlace de Google caducó. Vuelve a intentarlo desde este mismo dispositivo.";
+  }
+  if (/network|failed to fetch|offline|timeout|abort/.test(t)) {
+    return "Sin conexión o el servidor no respondió. Revisa tu internet e intenta otra vez.";
+  }
+  if (/permission|rls|42501|row-level|relation|does not exist/.test(t)) {
+    return "Tu cuenta de Google entró, pero no se pudo preparar tu negocio. Escríbenos a soporte@zoco.app con este detalle: " + String(raw).slice(0, 120);
+  }
+  return String(raw).slice(0, 220);
+}
+
 export async function handleOAuthReturn() {
   const hash = location.hash || '';
   const search = location.search || '';
@@ -291,7 +319,7 @@ export async function handleOAuthReturn() {
       if (!r.ok || !j.access_token) {
         const msg = j.error_description || j.msg || j.error || ('HTTP ' + r.status);
         logOauth('pkce-fail', msg);
-        return { ok: false, error: 'No se pudo completar el acceso con Google: ' + msg };
+        return { ok: false, error: oauthErrorEs(msg) };
       }
       let user = j.user || null;
       if (!user?.id) {
@@ -318,12 +346,12 @@ export async function handleOAuthReturn() {
     if (hash.includes('error')) {
       const p = new URLSearchParams(hash.replace(/^#/, ''));
       const msg = p.get('error_description') || p.get('error') || 'Error de autenticación';
-      return { ok: false, error: decodeURIComponent(msg.replace(/\+/g, ' ')) };
+      return { ok: false, error: oauthErrorEs(decodeURIComponent(msg.replace(/\+/g, ' '))) };
     }
     if (location.search.includes('error')) {
       const p = new URLSearchParams(location.search);
       const msg = p.get('error_description') || p.get('error') || 'Error de autenticación';
-      return { ok: false, error: decodeURIComponent(msg.replace(/\+/g, ' ')) };
+      return { ok: false, error: oauthErrorEs(decodeURIComponent(msg.replace(/\+/g, ' '))) };
     }
     return { ok: false };
   }

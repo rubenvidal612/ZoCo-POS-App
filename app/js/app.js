@@ -41,7 +41,7 @@ import { stopAllCams } from './camera.js';
 import { startSync, sbReady, pullCloud } from './sync.js';
 import { captureRef, pendingRef, registerReferral } from './store.js';
 import { loadDemoForMode } from './store.js';
-import { cloudSignIn, cloudSignUp, amISuperadmin, signInWithGoogle, handleOAuthReturn, alignCompany, cloudSession, googleSignIn, ensureCompany, sendMagicLink, sendRecovery, logOauth, claimInvites } from './auth.js';
+import { cloudSignIn, cloudSignUp, cloudSignOut, amISuperadmin, signInWithGoogle, handleOAuthReturn, alignCompany, cloudSession, googleSignIn, ensureCompany, sendMagicLink, sendRecovery, logOauth, claimInvites, oauthErrorEs } from './auth.js';
 import { adminView } from './views-admin.js';
 import { partnersPreviewView } from './views-partners-preview.js';
 import { checkUpdate, initNotifPill, watchServiceWorker, startUpdateWatcher } from './update.js';
@@ -412,9 +412,9 @@ function previewFirstBusinessSetup() {
 }
 
 /* Primer negocio: selector visual, solo para cuentas nuevas. */
-function openFirstBusinessSetup() {
+function openFirstBusinessSetup(opts = {}) {
   if (!currentUser()) return;
-  openVisualGiroSelector({
+  const elegirGiro = () => openVisualGiroSelector({
     selected: state.company?.mode || 'general',
     onSelect: mode => {
       if (!state.company) state.company = {};
@@ -428,6 +428,36 @@ function openFirstBusinessSetup() {
       toast('ZoCo configurado para ' + mode + '. Puedes personalizarlo en Ajustes.');
     }
   });
+  // Nombre del negocio primero (en cuentas de Google el nombre de la empresa
+  // salía igual al nombre de la persona).
+  if (opts.pedirNombre) pedirNombreNegocio(elegirGiro);
+  else elegirGiro();
+}
+
+/** Pregunta cómo se llama el negocio y luego sigue con el giro. */
+function pedirNombreNegocio(seguir) {
+  const actual = String((state.company && state.company.name) || '').trim();
+  const sugerido = actual && !/^[a-z]+$/i.test(actual) && actual !== currentUser()?.name ? actual : '';
+  const m = modal({
+    title: '¿Cómo se llama tu negocio?',
+    body: '<div class="field"><label>Nombre del negocio</label>'
+      + '<input id="bn-name" maxlength="60" placeholder="Ej. Ramber, Abarrotes Lupita" value="' + esc(sugerido) + '"></div>'
+      + '<div class="hint">Así aparecerá en tus tickets, en tu catálogo y para tus clientes.</div>',
+    foot: '<button class="btn orange" id="bn-ok">Continuar</button>',
+    onClose: () => { try { seguir(); } catch {} },
+  });
+  const guardar = () => {
+    const valor = String(m.root.querySelector('#bn-name').value || '').trim();
+    if (!valor) { toast('Escribe el nombre de tu negocio'); return; }
+    state.company = state.company || {};
+    state.company.name = valor.slice(0, 60);
+    if (state.settings && state.settings.ticket) state.settings.ticket.name = state.company.name;
+    try { emit(); } catch {}
+    m.close();
+    toast('Negocio guardado: ' + state.company.name);
+  };
+  m.root.querySelector('#bn-ok').onclick = guardar;
+  m.root.querySelector('#bn-name').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') guardar(); });
 }
 
 /* ================= SHELL ================= */
@@ -511,7 +541,7 @@ function paintShell() {
   app.querySelector('.sidebar .uc-avatar')?.addEventListener('click',()=>showZoCoRobotHelp(u));
   app.querySelectorAll('[data-r]').forEach((b) => b.onclick = () => {
     if (b.dataset.r === 'salir') {
-      if (confirm('¿Cerrar sesión?')) { logout(); paintLogin(); }
+      if (confirm('¿Cerrar sesión?')) { try { cloudSignOut(); } catch {} logout(); state.user = null; paintLogin(); }
       return;
     }
     if (b.dataset.r === 'catalogo') {
@@ -779,7 +809,10 @@ bootOAuth().then(async (oauth) => {
     }
   } catch {}
   if (oauth && oauth.ok === false && oauth.error) {
-    try { const el = document.querySelector('#lg-err'); if (el) el.textContent = oauth.error; } catch {}
+    // Se guarda como aviso: paintLogin() limpia #lg-err, así que el mensaje
+    // se vuelve a pintar desde oauthNotice.
+    oauthNotice = oauthErrorEs(oauth.error);
+    try { const el = document.querySelector('#lg-err'); if (el) el.textContent = oauthNotice; } catch {}
   }
   if (oauth?.user && sbReady()) {
     try {
@@ -820,6 +853,13 @@ bootOAuth().then(async (oauth) => {
           }
         } catch (e) { logOauth('invitacion', 'error: ' + e.message); }
         try { alignCompany(await ensureCompany(gname)); } catch (e) { logOauth('empresa', 'no se pudo: ' + e.message); }
+        // Cuenta que ya existía en otro dispositivo: hay que traer su estado.
+        try {
+          if (!state.products?.length) {
+            logOauth('pull', 'estado local vacío: bajando de la nube');
+            await pullCloud(true);
+          }
+        } catch (e) { logOauth('pull', 'no se pudo: ' + e.message); }
         try {
           if (res.created && res.cloudCompany && !state.products.length) {
             alignCompany({ ok: true, company: res.cloudCompany });
@@ -829,7 +869,7 @@ bootOAuth().then(async (oauth) => {
         try { state.superadmin = await amISuperadmin(); } catch {}
         try { location.hash = '#/inicio'; } catch {}
         toast('Bienvenido, ' + (user.name || email));
-        if (res.created && !inv?.claimed) setTimeout(openFirstBusinessSetup, 300);
+        if (res.created && !inv?.claimed) setTimeout(() => openFirstBusinessSetup({ pedirNombre: true }), 300);
       }
     } catch (e) {
       logOauth('error', e.message);
