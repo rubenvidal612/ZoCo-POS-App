@@ -1,4 +1,5 @@
 import { openVisualGiroSelector } from './giro-selector.js';
+import { openGiroDemo } from './giro-demo-preview.js';
 import { mascotMarkup, setupMascotMotion, reactMascot } from './mascot.js';
 import { showZoCoRobotHelp } from './tour.js';
 // Shell + router + login de ZoCo POS
@@ -494,8 +495,7 @@ function paintShell() {
       shellEl.classList.remove('mob-open');
       openVisualGiroSelector({selected:state.company?.mode||'general',onSelect:mode=>{
         if(mode===state.company?.mode){toast('Este es tu giro activo');return;}
-        toast('Para cambiar de giro, revisa y guarda la configuración de tu negocio.');
-        location.hash='#/config';
+        if(window.confirm('¿Quieres explorar la demostración de '+(MODES[mode]?.label||mode)+'?')) openGiroDemo(mode);
       }});
       return;
     }
