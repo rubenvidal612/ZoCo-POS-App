@@ -1,8 +1,7 @@
 {
-  "version": "2.80.16",
+  "version": "2.80.17",
   "date": "2026-12-01",
   "notes": [
-    "Giros comerciales y Asistente IA destacados en el menú principal",
-    "Productos: tarjetas adaptadas a celulares, sin desplazamiento horizontal"
+    "Corrección de bloqueo durante el arranque de ZoCo"
   ]
 }
