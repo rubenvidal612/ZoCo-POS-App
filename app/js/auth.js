@@ -345,12 +345,12 @@ export async function handleOAuthReturn() {
     // Supabase devuelve el motivo cuando algo falla (redirect no permitido, etc.)
     if (hash.includes('error')) {
       const p = new URLSearchParams(hash.replace(/^#/, ''));
-      const msg = p.get('error_description') || p.get('error') || 'Error de autenticación';
+      const msg = p.get('error_description') || p.get('error') || p.get('error_code') || 'Error de autenticación';
       return { ok: false, error: oauthErrorEs(decodeURIComponent(msg.replace(/\+/g, ' '))) };
     }
     if (location.search.includes('error')) {
       const p = new URLSearchParams(location.search);
-      const msg = p.get('error_description') || p.get('error') || 'Error de autenticación';
+      const msg = p.get('error_description') || p.get('error') || p.get('error_code') || 'Error de autenticación';
       return { ok: false, error: oauthErrorEs(decodeURIComponent(msg.replace(/\+/g, ' '))) };
     }
     return { ok: false };
