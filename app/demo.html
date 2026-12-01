@@ -46,9 +46,9 @@
 <div id="toast-root"></div>
 
 <div class="demo-bar" id="demo-bar">
-  <span class="d-tag">● MODO DEMO</span>
+  <span class="d-tag">● DEMO</span>
   <span class="d-txt">Explora giros sin modificar tus negocios reales.</span><select id="demo-giro" aria-label="Giro de demostración" style="max-width:185px;padding:9px;border-radius:10px;border:1px solid #64748b;background:#1e293b;color:white;font-weight:700"></select>
-  <button class="d-reset" id="demo-reset">↺ Reiniciar demo</button>
+  <button class="d-reset" id="demo-giro">🔄 Cambiar giro</button><button class="d-reset" id="demo-reset">↺ Reiniciar demo</button>
   <button class="d-cta" id="demo-signup">Usar este giro en mi negocio</button>
   <button class="d-login" id="demo-login">Ir a mi negocio</button>
 </div>
@@ -56,6 +56,10 @@
 <script src="./js/config.js"></script>
 <script type="module">
   import { buildDemoState, upgradeDemoCatalog } from './js/demo-data.js?v=2';
+  import { MODES, state, emit, loadDemoForMode } from './js/store.js';
+  const params = new URLSearchParams(location.search);
+  const requestedMode = params.get('giro');
+  const chosenMode = MODES[requestedMode] ? requestedMode : 'shoe';
 
   const KEY = 'zoco.demo.v1';
   const SKEY = 'zoco.demo.session';
@@ -87,6 +91,21 @@
     }
   } catch { listo = false; }
   if (!listo) seed();
+  // Solo se modifica zoco.demo.v1: jamás el inventario de la cuenta real.
+  if (state.company?.mode !== chosenMode) {
+    state.company.mode = chosenMode;
+    state.settings ||= {};
+    state.settings.extraCategoryModes = [];
+    loadDemoForMode(chosenMode, { replace: true });
+    emit();
+  }
+  document.getElementById('demo-description').textContent = 'DEMO de ' + (MODES[chosenMode]?.label || 'este giro') + ' · Tu negocio original no se modifica.';
+  document.getElementById('demo-giro').onclick = () => {
+    const list = Object.entries(MODES).map(([id, info]) => id + ' — ' + info.label).join('\\n');
+    const choice = prompt('Escribe el código del giro que deseas explorar:\\n' + list, chosenMode);
+    if (choice && MODES[choice.trim()]) location.href = '/demo.html?giro=' + encodeURIComponent(choice.trim());
+    else if (choice !== null) alert('Giro no reconocido. Elige uno de los códigos de la lista.');
+  };
 
   document.getElementById('demo-reset').onclick = () => {
     try {
@@ -98,6 +117,7 @@
     location.reload();
   };
   document.getElementById('demo-signup').onclick = () => { const url = new URL('/?registro=1', location.origin);
+    url.searchParams.set('giro', chosenMode);
     const ref = new URLSearchParams(location.search).get('ref');
     if (ref) url.searchParams.set('ref', ref);
     location.href = url.href; };
