@@ -1,7 +1,7 @@
 import { mascotMarkup } from './mascot.js';
 // Agente IA: conoce la plataforma y responde con la API key del cliente.
 import { el, money, esc, toast, modal } from './ui.js';
-import { state, emit } from './store.js';
+import { state, emit, MODES } from './store.js';
 import { ACTIONS, localIntent, parseAction, describeAction, runAction, canRun } from './ai-actions.js';
 import { TOOL_DEFS, runQuery } from './ai-tools.js';
 import { openImportModal } from './importer.js';
@@ -76,7 +76,7 @@ export function storeSnapshot() {
   return {
     empresa: state.company.name,
     sucursal: state.branches.find((b) => b.id === state.currentBranch)?.name,
-    giro: state.company.mode === 'shoe' ? 'Zapatería (inventario por numeración)' : 'Boutique (ropa y accesorios)',
+    giro: MODES[state.company?.mode]?.label || 'Negocio general',
     ventas_hoy: { monto: sum(today), tickets: today.length },
     ventas_totales: { monto: sum(done), tickets: done.length },
     productos: state.products.length,
