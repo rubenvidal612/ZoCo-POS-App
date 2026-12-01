@@ -1,10 +1,10 @@
 {
-  "version": "2.92.1",
+  "version": "2.92.2",
   "date": "2026-12-01",
   "notes": [
-    "Nuevo acceso «Empezar mi negocio» desde Productos",
-    "Guía para pasar de datos de prueba al uso real de ZoCo",
-    "ZoCo continúa gratis por ahora; puedes registrar tu inventario",
-    "Mejoras de estabilidad y correcciones de interfaz"
+    "La demo pública repone los productos de ejemplo agotados para poder probar ventas",
+    "Nuevo botón «Agregar mis datos y productos» para comenzar desde cero",
+    "Al confirmar se limpian los datos de prueba y se conservan cuenta y configuración",
+    "ZoCo sigue gratis por ahora"
   ]
 }
