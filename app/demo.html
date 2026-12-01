@@ -56,7 +56,6 @@
 <script src="./js/config.js"></script>
 <script type="module">
   import { buildDemoState, upgradeDemoCatalog } from './js/demo-data.js?v=2';
-  import { MODES, state, loadDemoForMode, resetToBlank } from './js/store.js';
 
   const KEY = 'zoco.demo.v1';
   const SKEY = 'zoco.demo.session';
@@ -104,6 +103,7 @@
     location.href = url.href; };
   document.getElementById('demo-login').onclick = () => { location.href = '/'; };
 
+  const { MODES, state, loadDemoForMode, resetToBlank } = await import('./js/store.js');
   // Cada giro se explora en almacenamiento DEMO, separado de la cuenta real.
   const giroSelect = document.getElementById('demo-giro');
   giroSelect.innerHTML = Object.entries(MODES).map(([id, item]) =>
