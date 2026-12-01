@@ -1,5 +1,5 @@
 // Service worker: cache del shell para usar ZoCo sin internet
-const CACHE = 'zoco-shell-v224';
+const CACHE = 'zoco-shell-v225';
 const SHELL = [
   '/',
   '/index.html',

@@ -473,6 +473,11 @@ function paintShell() {
     route = 'food';
     if (location.hash !== '#/food') history.replaceState(null, '', '#/food');
   }
+  // Estado incompleto (sesión vieja, restauración a medias): se completa para
+  // que la app nunca quede en blanco.
+  if (!state.company || typeof state.company !== 'object') state.company = { name: 'Mi negocio', mode: 'general' };
+  if (!Array.isArray(state.branches) || !state.branches.length) state.branches = [{ id: 'b1', name: 'Sucursal Principal' }];
+  if (!state.branches.some((b) => b.id === state.currentBranch)) state.currentBranch = state.branches[0].id;
   const br = state.branches.find((b) => b.id === state.currentBranch) || state.branches[0];
   const initials = (u.name || 'Z').split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   const isHome = route === 'inicio';
