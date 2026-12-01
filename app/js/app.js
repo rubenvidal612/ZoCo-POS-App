@@ -164,6 +164,27 @@ function paintLogin() {
     const q = new URLSearchParams(location.search || '');
     if (q.get('registro') === '1' || q.get('modo') === 'registro') mode = 'register';
   } catch {}
+  /** Muestra el error que devuelva Google/Supabase al volver del OAuth. */
+  function mostrarErrorOAuth() {
+    try {
+      const q = new URLSearchParams(location.search || "");
+      const h = new URLSearchParams(String(location.hash || "").replace(/^#/, ""));
+      const crudo = q.get("error_description") || h.get("error_description")
+        || q.get("error") || h.get("error") || q.get("error_code") || h.get("error_code") || "";
+      if (!crudo) return false;
+      const texto = decodeURIComponent(String(crudo)).replace(/\+/g, " ");
+      const box = $("#lg-err");
+      if (box) {
+        box.textContent = /access_denied|rechaz/i.test(texto)
+          ? "Cancelaste el acceso con Google. Puedes intentarlo otra vez."
+          : texto.slice(0, 200);
+      }
+      // Limpia la URL para que el mensaje no se repita al recargar.
+      try { history.replaceState(null, "", location.origin + location.pathname); } catch {}
+      return true;
+    } catch { return false; }
+  }
+
   const paintMode = () => {
     $('#lg-name-wrap').style.display = mode === 'register' ? 'block' : 'none';
     $('#lg-register').textContent = mode === 'register' ? '← Ya tengo cuenta' : 'Crear cuenta nueva';
@@ -173,7 +194,15 @@ function paintLogin() {
       ? 'Con tu correo o con Google. Toma 30 segundos.'
       : 'Entra con tu cuenta para usar tu punto de venta.';
     const g = $('#lg-google');
-    if (g) g.lastChild.textContent = mode === 'register' ? ' Crear cuenta con Google' : ' Continuar con Google';
+    if (g) {
+      g.lastChild.textContent = mode === 'register' ? ' Crear cuenta con Google' : ' Continuar con Google';
+      // En registro, Google va primero: es la vía más rápida para empezar.
+      const principal = $('#lg-main');
+      if (principal && principal.parentNode) {
+        if (mode === 'register') principal.parentNode.insertBefore(g, principal);
+        else principal.parentNode.insertBefore(g, principal.nextSibling);
+      }
+    }
     $('#lg-err').textContent = '';
     const alt = $('#lg-alt');
     if (alt) alt.innerHTML = '';
@@ -181,6 +210,7 @@ function paintLogin() {
   $('#lg-register').onclick = () => {
     mode = mode === 'login' ? 'register' : 'login';
     paintMode();
+  mostrarErrorOAuth();
   };
   paintMode();
 

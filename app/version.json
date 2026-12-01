@@ -1,9 +1,8 @@
 {
-  "version": "2.80.19",
-  "date": "2026-12-01",
-  "notes": [
-    "Corrección gratuita del giro principal desde Giros comerciales",
-    "Opción independiente para explorar demos",
-    "Conserva productos, ventas y clientes al cambiar de giro"
-  ]
+    "version":  "2.81.0",
+    "date":  "2026-12-01",
+    "notes":  [
+                  "Registro con Google: el boton aparece primero al crear cuenta",
+                  "Si Google cancela o falla el acceso, ahora se explica en pantalla en vez de quedarse callado"
+              ]
 }
