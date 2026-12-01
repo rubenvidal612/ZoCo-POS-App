@@ -1,8 +1,8 @@
 {
-    "version":  "2.94.0",
+    "version":  "2.95.0",
     "date":  "2026-12-01",
     "notes":  [
-                  "El modulo del giro (ZoCo Food, Belleza, Lavanderia, Digital) ahora va casi arriba del menu, no al final",
-                  "El giro actual se ve siempre en la barra superior, tambien fuera del modo DEMO"
+                  "El modo DEMO tiene su propio link (/demo) y se abre en otra pestaña: tu negocio no se toca",
+                  "En el demo hay boton \"Mi negocio\" para regresar al POS real"
               ]
 }

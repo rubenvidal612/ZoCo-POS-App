@@ -637,9 +637,14 @@ function paintShell() {
     });
   });
   const exploreDemos = () => {
-    // Otra página y otra clave de almacenamiento: los datos del negocio no se tocan.
+    // El demo tiene su propio link y se abre aparte: tu negocio queda intacto
+    // en esta pestaña y puedes comparar los dos.
     const giro = encodeURIComponent(state.company?.mode || 'general');
-    location.href = '/demo.html?giro=' + giro;
+    const url = '/demo?giro=' + giro;
+    let ventana = null;
+    try { ventana = window.open(url, '_blank'); } catch { ventana = null; }
+    if (ventana) { try { ventana.opener = null; } catch {} ventana.focus?.(); }
+    else location.href = url; // el navegador bloqueó la pestaña nueva
   };
   $('#explore-demos-side')?.addEventListener('click', exploreDemos);
   $('#zoco-demo-toggle')?.addEventListener('click', exploreDemos);

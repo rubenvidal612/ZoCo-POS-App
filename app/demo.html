@@ -56,6 +56,7 @@
   <select id="demo-giro" aria-label="Elegir giro" style="max-width:215px;padding:9px;border-radius:10px;border:1px solid #64748b;background:#1e293b;color:white;font-weight:700"></select>
   <span class="d-txt" id="demo-description">Los datos de ejemplo no modifican tu negocio.</span>
   <button class="d-reset" id="demo-reset">↺ Reiniciar demo</button>
+  <button class="d-reset" id="demo-back" title="Volver a mi negocio">← Mi negocio</button>
   <button class="d-cta" id="demo-signup">🚀 Usar este giro</button>
 </div>
 <script src="./js/config.js"></script>
@@ -107,6 +108,7 @@
   giroSelect.addEventListener('change',()=>changeGiro(giroSelect.value));
   document.getElementById('demo-reset').onclick=()=>changeGiro(selected);
   document.getElementById('demo-login').onclick=()=>{location.href='/';};
+  document.getElementById('demo-back').onclick=()=>{location.href='/';};
   document.getElementById('demo-signup').onclick=()=>{
     location.href='/?registro=1&giro='+encodeURIComponent(selected);
   };
