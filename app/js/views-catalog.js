@@ -150,8 +150,9 @@ export function productsView(ctx) {
         '<p>Para quitar <b>todos los datos de prueba</b>, entra a <b>Ajustes → Datos de prueba → Empezar de cero</b>. Esto limpia productos, ventas, clientes y movimientos de ejemplo, pero conserva la empresa, los usuarios y la configuración.</p>' +
         '<p><b>Importante:</b> «Empezar de cero» también borra operaciones reales que ya hayas registrado. Descarga primero un respaldo y úsalo únicamente si todavía estás probando ZoCo.</p>' +
         '<p>Después abre <b>Productos → + Producto</b> para cargar tus artículos, o utiliza <b>Importar</b>.</p></div>',
-      actions: [{ label: 'Entendido', onClick: () => m.close() }],
+      foot: '<button class="btn sm" data-start-real-ok>Entendido</button>',
     });
+    m.root.querySelector('[data-start-real-ok]').onclick = () => m.close();
   });
 
   function paintBulk() {
