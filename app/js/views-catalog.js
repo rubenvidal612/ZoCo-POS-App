@@ -40,7 +40,39 @@ export function productsView(ctx) {
   let dateFrom = '', dateTo = '', stockMin = '', stockMax = '';
   const root = el(`
     <div>
-      <div class="panel zoco-products-panel">
+      <style>
+.zoco-mobile-select{display:none}
+@media(max-width:767px){
+.zoco-products-panel{min-width:0;max-width:100%}
+.zoco-products-panel .zoco-products-table-scroll{overflow:visible!important;width:100%;min-width:0}
+.zoco-products-panel .zoco-products-table{display:block;width:100%!important;min-width:0!important}
+.zoco-products-panel .zoco-products-table thead{display:none}
+.zoco-products-panel .zoco-products-table tbody{display:grid;gap:12px;width:100%}
+.zoco-products-panel .zoco-products-table tr{display:grid;grid-template-columns: minmax(0,1fr) auto 26px;gap:8px;padding:12px;border:1px solid var(--line);border-radius:16px;align-items:center}
+.zoco-products-panel .zoco-products-table td{display:block;padding:0!important;border:0!important;white-space:normal!important;min-width:0}
+.zoco-products-panel .zoco-products-table td:nth-child(1){grid-column:3;grid-row:1;align-self:start}
+.zoco-products-panel .zoco-products-table td:nth-child(2){grid-column:1/3;grid-row:1}
+.zoco-products-panel .zoco-products-table td:nth-child(2) .t-strong{font-size:16px;overflow-wrap:anywhere}
+.zoco-products-panel .zoco-products-table td:nth-child(3){grid-column:1;grid-row:2;color:var(--muted);font-size:13px}
+.zoco-products-panel .zoco-products-table td:nth-child(4){grid-column:1;grid-row:3;font-size:12px}
+.zoco-products-panel .zoco-products-table td:nth-child(4):not(:empty):before{content:'Tallas: '}
+.zoco-products-panel .zoco-products-table td:nth-child(5){grid-column:2/4;grid-row:3;font-size:12px;text-align:right}
+.zoco-products-panel .zoco-products-table td:nth-child(5):before{content:'Stock: '}
+.zoco-products-panel .zoco-products-table td:nth-child(6){grid-column:2/4;grid-row:2;text-align:right;font-size:19px;color:#ea580c}
+.zoco-products-panel .zoco-products-table td:nth-child(7){grid-column:1/-1;font-size:12px}
+.zoco-products-panel .zoco-products-table td:nth-child(7):before{content:'Visible en catálogo: '}
+.zoco-products-panel .zoco-products-table td.zoco-products-actions{grid-column:1/-1;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;border-top:1px solid var(--line)!important;padding-top:10px!important}
+.zoco-products-panel .zoco-products-actions button{height:44px!important;width:100%;padding:4px;font-size:12px}
+.zoco-products-panel .zoco-products-actions [data-kdx]:after{content:' Detalles'}
+.zoco-products-panel .zoco-products-actions [data-del]:after{content:' Eliminar'}
+.zoco-products-panel .zoco-products-table tr.no-sizes td:nth-child(4),.zoco-products-panel .zoco-products-table tr.no-stock td:nth-child(5){display:none}
+.zoco-products-panel .zoco-products-table td[colspan]{grid-column:1/-1}
+.zoco-mobile-select{display:flex;align-items:center;gap:8px;padding:10px 0}
+.zoco-products-panel .zoco-products-advanced{display:none}
+.zoco-products-panel.filters-open .zoco-products-advanced{display:grid}
+.zoco-products-panel .ph-tools{flex-wrap:wrap}
+}
+</style><div class="panel zoco-products-panel">
         <div class="zoco-products-stats" id="product-stats"></div>
         <div class="panel-head zoco-products-head">
           <h2>Productos</h2>
@@ -89,7 +121,7 @@ export function productsView(ctx) {
           <button class="btn ghost sm" id="bulk-del" style="color:var(--danger)">🗑 Eliminar</button>
           <button class="btn ghost sm" id="bulk-clear">Cancelar</button>
         </div>
-        <div class="zoco-products-table-scroll">
+        <div class="zoco-mobile-select"><button class="btn ghost sm" id="mobile-select">Seleccionar todo</button><button class="btn ghost sm" id="mobile-filters">Filtros</button></div><div class="zoco-products-table-scroll">
           <table class="zoco-products-table">
             <thead><tr>
               <th style="width:38px"><input type="checkbox" id="sel-all" title="Seleccionar todo"></th>
@@ -102,6 +134,8 @@ export function productsView(ctx) {
     </div>`);
 
   const rows = $('#rows', root);
+  $('#mobile-filters',root).onclick=()=>root.querySelector('.zoco-products-panel').classList.toggle('filters-open');
+  $('#mobile-select',root).onclick=()=>{const box=$('#sel-all',root);box.checked=!box.checked;box.dispatchEvent(new Event('change'));};
   const pq = $('#pq', root);
   const sel = new Set();
   pq.addEventListener('input', () => { q = pq.value.toLowerCase(); render(); });
@@ -308,7 +342,7 @@ export function productsView(ctx) {
     rows.innerHTML = items.map((p) => {
       const sizes = sizesFor(p.section);
       const withStock = sizes.filter((s) => stockOf(p, s) > 0).length;
-      return `<tr class="${sel.has(p.id) ? 'seled' : ''}">
+      return `<tr class="${sel.has(p.id) ? 'seled' : ''} ${sizes.length===1?'no-sizes':''} ${state.company.mode==='digitales'||/servicio/i.test(sectionOf(p).label)?'no-stock':''}">
         <td><input type="checkbox" data-sel="${p.id}" ${sel.has(p.id) ? 'checked' : ''}></td>
         <td>
           <div style="display:flex;align-items:center;gap:10px">
