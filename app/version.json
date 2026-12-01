@@ -1,7 +1,8 @@
 {
-  "version": "2.80.17",
+  "version": "2.80.18",
   "date": "2026-12-01",
   "notes": [
-    "Corrección de bloqueo durante el arranque de ZoCo"
+    "Vista interactiva aislada de giros comerciales",
+    "Ventas ficticias y regreso al negocio sin alterar datos reales"
   ]
 }
