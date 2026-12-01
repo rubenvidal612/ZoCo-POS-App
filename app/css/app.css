@@ -2434,3 +2434,20 @@ html, body { overscroll-behavior-y: contain; overscroll-behavior-x: none; }
 .sidebar .nav-accordion-items .nav .lbl{font-size:15px!important}
 .sidebar .nav-accordion-items .nav .ic{font-size:16px!important;width:22px!important;flex-basis:22px!important}
 @media(max-width:900px){.sidebar .nav,.sidebar .nav .lbl{font-size:16px!important}.sidebar .nav-accordion-head{font-size:16px!important;min-height:52px}.sidebar .nav-accordion-items .nav .lbl{font-size:15px!important}}
+
+/* ===== Módulo del giro arriba + giro visible siempre ===== */
+.nav-vertical-group{margin:4px 0 12px;padding:9px 9px 10px;border-radius:14px;
+  background:linear-gradient(180deg,rgba(249,115,22,.16),rgba(249,115,22,.05));
+  border:1px solid rgba(249,115,22,.32)}
+.nav-giro-label{margin:0 0 7px 5px;color:#FDBA74;letter-spacing:.6px}
+.nav-vertical{background:rgba(15,23,42,.32);margin-bottom:5px;border-radius:12px}
+.nav-vertical:last-child{margin-bottom:0}
+.nav-vertical.on{background:linear-gradient(180deg,#F97316,#EA580C);color:#fff;box-shadow:0 8px 18px rgba(249,115,22,.34)}
+.nav-vertical.on .ic{color:#fff}
+.tb-giro{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tb-giro-nombre{font-weight:900;color:#FDBA74;font-size:12px;letter-spacing:.3px;text-transform:uppercase}
+.tb-hola{color:var(--muted);font-weight:600;font-size:12px}
+@media (max-width:900px){
+  .tb-giro-nombre{font-size:11px}
+  .nav-vertical-group{margin-top:0}
+}

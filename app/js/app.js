@@ -497,9 +497,23 @@ function paintShell() {
           </div>
         </div>
 
+        ${(() => {
+          // El módulo del giro actual (ZoCo Food, Belleza, Lavandería, Digital…)
+          // va arriba, a la vista: no escondido hasta el final del menú.
+          const modulos = Object.entries(VERTICALES)
+            .filter(([id]) => verticalPermitido(id))
+            .filter(([id]) => (id !== 'food' || (can('food.order') || can('food.kitchen') || can('products.edit'))))
+            .filter(([id, info]) => (!info.perm || can(info.perm)));
+          const giro = MODES[state.company?.mode]?.label || state.company?.mode || 'General';
+          const filas = modulos.map(([id, info]) => `<button class="nav nav-vertical ${route === id ? 'on' : ''}" data-r="${id}">
+            <span class="ic">${info.icon || '▣'}</span><span class="lbl">${info.label}</span></button>`).join('');
+          const cabecera = `<div class="nav-group-label nav-giro-label">TU NEGOCIO · ${esc(giro)}</div>`;
+          return `<div class="nav-group nav-vertical-group">${cabecera}${filas}</div>`;
+        })()}
+
         ${NAV_GROUPS.map((g,groupIndex) => {
-          const items = g.items.filter((n) => (!['WAITER','KITCHEN'].includes(String(u.role || '').toUpperCase()) || n.id === 'food')
-            && (!esVertical(n.id) || verticalPermitido(n.id))
+          const items = g.items.filter((n) => !esVertical(n.id)
+            && (!['WAITER','KITCHEN'].includes(String(u.role || '').toUpperCase()) || n.id === 'food')
             && (n.id !== 'food' || (can('food.order') || can('food.kitchen') || can('products.edit')))
             && (!n.perm || can(n.perm)) && (!n.super || state.superadmin));
           if (!items.length) return '';
@@ -516,7 +530,6 @@ function paintShell() {
           </details>`;
         }).join('')}
 
-        ${Object.entries(VERTICALES).filter(([id])=>verticalPermitido(id)).map(([id,info])=>'<button class="nav" type="button" data-r="'+id+'" style="border:1px solid #f97316;border-radius:12px;margin:8px 12px;font-weight:800"><span class="ic">★</span><span class="lbl">'+info.label+'</span></button>').join('')}
         <button class="nav" type="button" id="explore-demos-side"><span class="ic">🧪</span><span class="lbl">Modo DEMO · Explorar giros</span></button>
         ${state.superadmin ? '<button class="nav" type="button" id="intro-preview-side"><span class="ic">✨</span><span class="lbl">Probar intro</span></button>' : ''}
         <button class="nav logout" data-r="salir"><span class="ic">⏻</span><span class="lbl">Cerrar sesión</span></button>
@@ -528,7 +541,10 @@ function paintShell() {
           <button class="tb-burger" id="burger" title="Mostrar/ocultar menú">☰</button>
           <div class="tb-title">
             <h1 id="ttl">${titles[route] || 'Resumen'}</h1>
-            ${isHome ? `<div class="tb-sub">Hola, ${u.name.split(' ')[0]} 👋</div>` : ''}
+            <div class="tb-sub tb-giro">
+              <span class="tb-giro-nombre">${esc(MODES[state.company?.mode]?.label || state.company?.mode || "General")}</span>
+              ${isHome ? `<span class="tb-hola">· Hola, ${esc(u.name.split(' ')[0])} 👋</span>` : ''}
+            </div>
           </div>
           <div class="spacer"></div>
           <span style="font-size:13px;font-weight:800;white-space:nowrap">${esc(MODES[state.company?.mode]?.label || 'Mi giro')}</span>
