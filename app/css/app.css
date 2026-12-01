@@ -2412,3 +2412,25 @@ html, body { overscroll-behavior-y: contain; overscroll-behavior-x: none; }
 .pl-business-addons strong{font-size:14px}.pl-business-addons span{font-size:13px}.pl-business-addons small{font-size:11px;color:var(--muted,#687589)}
 @media(max-width:580px){.zoco-tour-card{grid-template-columns:1fr;text-align:center;padding:18px;gap:7px}.zoco-tour-character{display:flex;justify-content:center}.zoco-tour-character .zoco-mascot{width:90px;height:90px}.zoco-tour-info h2{font-size:20px}.zoco-tour-buttons{justify-content:center}.zoco-tour-buttons .btn{font-size:12px;padding:9px}.zoco-help-overlay{padding:8px}.zoco-help-card{width:100%}}
 @media(prefers-reduced-motion:reduce){.zoco-tour-overlay .zoco-mascot,.zoco-help-overlay .zoco-mascot{animation:none!important}}
+
+/* Menú ZoCo simplificado: tipografía amplia y submenús accesibles */
+.sidebar .nav-primary{margin-top:8px}
+.sidebar .nav-primary .nav-group-label{font-size:11px!important;letter-spacing:.9px!important;padding:8px 13px!important}
+.sidebar .nav{font-size:16px!important;min-height:48px!important;height:auto!important;padding:11px 13px!important;line-height:1.35!important}
+.sidebar .nav .lbl{font-size:16px!important;font-weight:650!important;line-height:1.35!important}
+.sidebar .nav .ic{font-size:19px!important;width:27px!important;height:27px!important;flex:0 0 27px!important}
+.sidebar .nav-accordion{margin:5px 0;border-radius:12px;overflow:visible}
+.sidebar .nav-accordion-head{display:flex;align-items:center;gap:12px;min-height:52px;padding:11px 13px;cursor:pointer;list-style:none;color:var(--sidebar-text);border-radius:11px;font-size:16px;font-weight:700;line-height:1.35}
+.sidebar .nav-accordion-head::-webkit-details-marker{display:none}
+.sidebar .nav-accordion-head .ic{width:27px;flex:0 0 27px;text-align:center;font-size:19px}
+.sidebar .nav-accordion-head .lbl{flex:1}
+.sidebar .nav-chevron{font-size:21px;transition:transform .2s}
+.sidebar .nav-accordion[open] .nav-chevron{transform:rotate(180deg)}
+.sidebar .nav-accordion[open]>.nav-accordion-head{background:rgba(255,255,255,.08);color:#fff}
+.sidebar .nav-accordion-head:hover{background:rgba(255,255,255,.06);color:#fff}
+.sidebar .nav-accordion-head:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.sidebar .nav-accordion-items{padding:3px 0 7px 13px;border-left:2px solid rgba(255,255,255,.12);margin-left:25px}
+.sidebar .nav-accordion-items .nav{min-height:46px!important;padding:9px 10px!important;gap:9px!important}
+.sidebar .nav-accordion-items .nav .lbl{font-size:15px!important}
+.sidebar .nav-accordion-items .nav .ic{font-size:16px!important;width:22px!important;flex-basis:22px!important}
+@media(max-width:900px){.sidebar .nav,.sidebar .nav .lbl{font-size:16px!important}.sidebar .nav-accordion-head{font-size:16px!important;min-height:52px}.sidebar .nav-accordion-items .nav .lbl{font-size:15px!important}}
