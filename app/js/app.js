@@ -692,6 +692,7 @@ async function bootOAuth() {
 captureRef();
 
   // Migración P6: si hay una llave de IA vieja en el estado, moverla cifrada al servidor
+  async function migrateLegacyAIKey() {
   if (state.settings?.aiKey) {
     try {
       const r = await fetch('/api/secret', {
@@ -702,8 +703,10 @@ captureRef();
       if (j.ok) { state.settings.aiKey = ''; state.settings.aiKeySaved = true; emit(); }
     } catch {}
   }
+  }
 bootOAuth().then(async (oauth) => {
   await hydrate();
+  void migrateLegacyAIKey();
   // ¿Se intentó Google y volvimos SIN tokens? Casi siempre es la URL de Supabase.
   try {
     const pend = sessionStorage.getItem('zoco.oauth.pending');
