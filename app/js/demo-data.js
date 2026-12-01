@@ -56,17 +56,38 @@ function buildDemoProducts() {
 }
 
 export function upgradeDemoCatalog(data) {
-  if (data.photoCatalogVersion === 1) return false;
-  const legacy = data.products.filter(product =>
-    product.isDemo && /^dp[1-8]$/.test(product.id) &&
-    product.image?.startsWith('data:image/svg+xml;charset=utf-8,'));
-  if (legacy.length) {
-    legacy.forEach(product => { product.active = false; product.catalog = false; });
-    const known = new Set(data.products.map(product => product.id));
-    data.products.push(...buildDemoProducts().filter(product => !known.has(product.id)));
+  if (!Array.isArray(data?.products)) return false;
+  let changed = false;
+  if (data.photoCatalogVersion !== 1) {
+    const legacy = data.products.filter(product =>
+      product.isDemo && /^dp[1-8]$/.test(product.id) &&
+      product.image?.startsWith('data:image/svg+xml;charset=utf-8,'));
+    if (legacy.length) {
+      legacy.forEach(product => { product.active = false; product.catalog = false; });
+      const known = new Set(data.products.map(product => product.id));
+      data.products.push(...buildDemoProducts().filter(product => !known.has(product.id)));
+    }
+    data.photoCatalogVersion = 1;
+    changed = true;
   }
-  data.photoCatalogVersion = 1;
-  return true;
+  // La demo pública siempre debe permitir probar ventas: reponer exclusivamente
+  // ejemplos agotados en la sucursal actual, sin modificar productos reales.
+  const branch = data.currentBranch || 'b1';
+  for (const product of data.products) {
+    if (!product.isDemo || product.active === false) continue;
+    product.branchStock ||= {};
+    const stock = product.branchStock[branch] ||= {};
+    if (Object.values(stock).some(qty => Number(qty) > 0)) continue;
+    const sizes = SIZE_SETS[product.section] || ['Único'];
+    const colors = (product.colors || []).filter(Boolean);
+    for (const size of sizes) {
+      if (colors.length) {
+        for (const color of colors) stock[size + '|' + color] = 5;
+      } else stock[size] = 5;
+    }
+    changed = true;
+  }
+  return changed;
 }
 
 export function buildDemoState() {
