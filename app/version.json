@@ -1,8 +1,9 @@
 {
-  "version": "2.80.13",
-  "date": "2026-11-28",
+  "version": "2.80.14",
+  "date": "2026-12-01",
   "notes": [
-    "Catálogo público digital filtrado por giro",
-    "Evita mostrar catálogos de otros negocios cuando falla la carga"
+    "Menú lateral simplificado con cinco accesos directos",
+    "Submenús desplegables para organizar todas las herramientas",
+    "Letras e íconos más grandes para facilitar su uso en celular"
   ]
 }
