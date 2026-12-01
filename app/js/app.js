@@ -51,52 +51,49 @@ import { toast, $, el, money, esc, modal } from './ui.js';
 let oauthNotice = '';
 
 const NAV_GROUPS = [
-  {
-    label: 'OPERACIÓN',
-    items: [
-      { id: 'inicio', label: 'Inicio', icon: '⌂', mobile: true },
-      { id: 'vender', label: 'Vender', icon: '✓', mobile: true, perm: 'sales.sell' },
-      { id: 'ia', label: 'Asistente IA', icon: '✦', perm: 'ai.use' },
-      { id: 'apartados', label: 'Apartados', icon: '⏱' },
-      { id: 'ventas', label: 'Transacciones', icon: '$', mobile: true },
-    ],
-  },
-  {
-    label: 'GESTIÓN',
-    items: [
-      { id: 'productos', label: 'Productos', icon: '▦', mobile: true, perm: 'products.edit' },
-      { id: 'compras', label: 'Compras', icon: '📦', perm: 'products.edit' },
-      { id: 'food', label: 'ZoCo Food', icon: '🍽' },
-      { id: 'beauty', label: 'ZoCo Belleza', icon: '✂', perm: 'products.edit' },
-  { id: 'laundry', label: 'ZoCo Lavandería', icon: '🧺', perm: 'products.edit' },
-      { id: 'digital', label: 'ZoCo Digital', icon: '💻', perm: 'products.edit' },
-      { id: 'cupones', label: 'Cupones', icon: '🎟', perm: 'products.edit' },
-      { id: 'clientes', label: 'Clientes', icon: '👤', perm: 'customers.manage' },
-      { id: 'catalogo', label: 'Catálogo Online', icon: '🛍', perm: 'settings.edit' },
-      { id: 'afiliados', label: 'Afiliados', icon: '🔗' },
-      { id: 'mercado-digital', label: '¿No sabes qué vender?', icon: '💡' },
-      { id: 'plan', label: 'Mi plan', icon: '💳', perm: 'settings.edit' },
-      { id: 'instalar', label: 'Instalar App', icon: '⬇' },
-      { id: 'guia', label: 'Ayuda de ZoCo', icon: '🤖' },
-      { id: 'gastos', label: 'Gastos', icon: '🧾' },
-      { id: 'mifin', label: 'Mis Finanzas', icon: '💵' },
-      { id: 'chat', label: 'ZoCo Chat', icon: '💬' },
-      { id: 'finanzas', label: 'Finanzas', icon: '▤', perm: 'finance.view' },
-    ],
-  },
-  {
-    label: 'ADMINISTRACIÓN',
-    items: [
-      { id: 'reportes', label: 'Reportes', icon: '📊', perm: 'reports.view' },
-      { id: 'checador', label: 'Reloj Checador', icon: '⏱' },
-      { id: 'nomina', label: 'Nómina', icon: '💵', perm: 'finance.view' },
-      { id: 'usuarios', label: 'Usuarios', icon: '👥', perm: 'users.manage' },
-      { id: 'config', label: 'Configuración', icon: '⚙', mobile: true, perm: 'settings.edit' },
-      { id: 'integraciones', label: 'Integraciones', icon: '🔌', perm: 'settings.edit' },
-      { id: 'admin', label: 'Panel maestro', icon: '🛡', super: true },
-      { id: 'partners', label: 'Marca Blanca', icon: '◈', super: true },
-    ],
-  },
+ {label:'PRINCIPAL',items:[
+  {id:'inicio',label:'Inicio',icon:'⌂',mobile:true},
+  {id:'vender',label:'Vender',icon:'✓',mobile:true,perm:'sales.sell'},
+  {id:'productos',label:'Productos',icon:'▦',mobile:true,perm:'products.edit'},
+  {id:'clientes',label:'Clientes',icon:'👤',perm:'customers.manage'},
+  {id:'ia',label:'Asistente IA',icon:'✦',perm:'ai.use'}
+ ]},
+ {label:'VENTAS Y OPERACIONES',icon:'▤',items:[
+  {id:'ventas',label:'Transacciones',icon:'$',mobile:true},
+  {id:'apartados',label:'Apartados',icon:'⏱'},
+  {id:'cupones',label:'Cupones',icon:'🎟',perm:'products.edit'},
+  {id:'catalogo',label:'Catálogo Online',icon:'🛍',perm:'settings.edit'}
+ ]},
+ {label:'ADMINISTRAR NEGOCIO',icon:'▣',items:[
+  {id:'compras',label:'Compras',icon:'📦',perm:'products.edit'},
+  {id:'gastos',label:'Gastos',icon:'🧾'},
+  {id:'mifin',label:'Mis Finanzas',icon:'💵'},
+  {id:'finanzas',label:'Finanzas',icon:'▤',perm:'finance.view'},
+  {id:'reportes',label:'Reportes',icon:'📊',perm:'reports.view'},
+  {id:'food',label:'ZoCo Food',icon:'🍽'},
+  {id:'beauty',label:'ZoCo Belleza',icon:'✂',perm:'products.edit'},
+  {id:'laundry',label:'ZoCo Lavandería',icon:'🧺',perm:'products.edit'},
+  {id:'digital',label:'ZoCo Digital',icon:'💻',perm:'products.edit'}
+ ]},
+ {label:'PERSONAL',icon:'♙',items:[
+  {id:'usuarios',label:'Usuarios',icon:'👥',perm:'users.manage'},
+  {id:'checador',label:'Reloj Checador',icon:'⏱'},
+  {id:'nomina',label:'Nómina',icon:'💵',perm:'finance.view'}
+ ]},
+ {label:'HERRAMIENTAS Y SERVICIOS',icon:'◇',items:[
+  {id:'chat',label:'ZoCo Chat',icon:'💬'},
+  {id:'afiliados',label:'Afiliados y Landings',icon:'🔗'},
+  {id:'mercado-digital',label:'¿No sabes qué vender?',icon:'💡'},
+  {id:'guia',label:'Ayuda de ZoCo',icon:'🤖'},
+  {id:'instalar',label:'Instalar App',icon:'⬇'},
+  {id:'partners',label:'Marca Blanca',icon:'◈',super:true}
+ ]},
+ {label:'CONFIGURACIÓN',icon:'⚙',items:[
+  {id:'plan',label:'Mi plan',icon:'💳',perm:'settings.edit'},
+  {id:'integraciones',label:'Integraciones',icon:'🔌',perm:'settings.edit'},
+  {id:'config',label:'Configuración general',icon:'⚙',mobile:true,perm:'settings.edit'},
+  {id:'admin',label:'Panel maestro',icon:'🛡',super:true}
+ ]}
 ];
 
 const cart = makeCart();
@@ -430,20 +427,23 @@ function paintShell() {
           </div>
         </div>
 
-        ${NAV_GROUPS.map((g) => {
+        ${NAV_GROUPS.map((g,groupIndex) => {
           const items = g.items.filter((n) => (!['WAITER','KITCHEN'].includes(String(u.role || '').toUpperCase()) || n.id === 'food')
             && (!esVertical(n.id) || verticalPermitido(n.id))
             && (n.id !== 'food' || (can('food.order') || can('food.kitchen') || can('products.edit')))
             && (!n.perm || can(n.perm)) && (!n.super || state.superadmin));
           if (!items.length) return '';
-          return `<div class="nav-group">
-            <div class="nav-group-label">${g.label}</div>
-            ${items.map((n) => `
-              <button class="nav ${route === n.id ? 'on' : ''} ${n.mobile ? 'mo' : ''}" data-r="${n.id}">
-                <span class="ic">${n.icon}</span><span class="lbl">${n.label}</span>
-                ${n.soon ? '<span class="soon">PRONTO</span>' : ''}
-              </button>`).join('')}
-          </div>`;
+          const nested = groupIndex > 0;
+          const active = items.some(n => n.id === route);
+          const entries = items.map(n => `<button class="nav ${route === n.id ? 'on' : ''} ${n.mobile ? 'mo' : ''}" data-r="${n.id}">
+            <span class="ic">${n.icon}</span><span class="lbl">${n.label}</span>
+            ${n.soon ? '<span class="soon">PRONTO</span>' : ''}
+          </button>`).join('');
+          if (!nested) return `<div class="nav-group nav-primary"><div class="nav-group-label">ACCESOS DIRECTOS</div>${entries}</div>`;
+          return `<details class="nav-accordion" data-nav-group="${groupIndex}" ${active ? 'open' : ''}>
+            <summary class="nav-accordion-head"><span class="ic">${g.icon}</span><span class="lbl">${g.label.charAt(0)+g.label.slice(1).toLocaleLowerCase('es-MX')}</span><span class="nav-chevron">⌄</span></summary>
+            <div class="nav-accordion-items">${entries}</div>
+          </details>`;
         }).join('')}
 
         ${state.superadmin ? '<button class="nav" type="button" id="intro-preview-side"><span class="ic">✨</span><span class="lbl">Probar intro</span></button>' : ''}
@@ -496,6 +496,11 @@ function paintShell() {
     shellEl.classList.remove('mob-open');
     reactMascot('curious');
     location.hash = '#/' + b.dataset.r;
+  });
+  app.querySelectorAll('.nav-accordion').forEach(group => {
+    group.addEventListener('toggle', () => {
+      if (group.open) app.querySelectorAll('.nav-accordion').forEach(other => { if (other !== group) other.open = false; });
+    });
   });
   $('#intro-preview')?.addEventListener('click', previewFirstBusinessSetup);
   $('#intro-preview-side')?.addEventListener('click', previewFirstBusinessSetup);
