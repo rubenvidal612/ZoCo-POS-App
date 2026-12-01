@@ -79,7 +79,7 @@ export function productsView(ctx) {
           <span style="font-size:12.5px;color:var(--muted)">${state.products.length} artículos</span>
           <div class="sp"></div>
           <button class="btn sm" id="new">+ Producto</button>
-          ${demoCount() ? '<button class="btn ghost sm" id="products-start-real" style="border:1px solid #f97316;color:#ea580c;font-weight:700">🚀 Empezar mi negocio</button>' : ''}
+          ${demoCount() ? '<button class="btn ghost sm" id="products-start-real" style="border:1px solid #f97316;color:#ea580c;font-weight:700">🚀 Agregar mis datos y productos</button>' : ''}
           <div class="sp"></div>
           <div class="search" style="max-width:280px"><span>🔍</span>
             <input id="pq" placeholder="Artículo, código o talla…"><span class="k">F3</span></div>
@@ -141,18 +141,19 @@ export function productsView(ctx) {
   const sel = new Set();
   pq.addEventListener('input', () => { q = pq.value.toLowerCase(); render(); });
   $('#new', root).onclick = () => editProduct(null);
-  // Guía al dueño hacia la configuración completa, sin borrar datos por sorpresa.
-  $('#products-start-real', root)?.addEventListener('click', () => {
-    const m = modal({
-      title: '🚀 Empezar a usar ZoCo con mi negocio',
-      body: '<div style="line-height:1.7;font-size:14px">' +
-        '<p>ZoCo está <b>gratis por ahora</b>. Puedes usar ventas, productos, caja y las demás herramientas de tu giro.</p>' +
-        '<p>Para quitar <b>todos los datos de prueba</b>, entra a <b>Ajustes → Datos de prueba → Empezar de cero</b>. Esto limpia productos, ventas, clientes y movimientos de ejemplo, pero conserva la empresa, los usuarios y la configuración.</p>' +
-        '<p><b>Importante:</b> «Empezar de cero» también borra operaciones reales que ya hayas registrado. Descarga primero un respaldo y úsalo únicamente si todavía estás probando ZoCo.</p>' +
-        '<p>Después abre <b>Productos → + Producto</b> para cargar tus artículos, o utiliza <b>Importar</b>.</p></div>',
-      foot: '<button class="btn sm" data-start-real-ok>Entendido</button>',
+  // Transición explícita: deja el negocio en blanco, nunca borra por accidente.
+  $('#products-start-real', root)?.addEventListener('click', async () => {
+    const ok = await confirmDialog({
+      title: 'Agregar mis datos y productos',
+      message: '¿Quieres dejar ZoCo completamente en blanco para usar tu negocio real?\n\nSe eliminarán productos, ventas, clientes, movimientos y demás datos de prueba. También se borrarán los datos reales que hayas capturado en esta cuenta.\n\nSe conservan tu cuenta, negocio, sucursales, usuarios y configuración. Esta acción no se puede deshacer. Descarga un respaldo desde Ajustes si necesitas guardar algo.',
+      okText: 'Sí, comenzar desde cero',
+      danger: true,
     });
-    m.root.querySelector('[data-start-real-ok]').onclick = () => m.close();
+    if (!ok) return;
+    resetToBlank();
+    toast('Listo. ZoCo está en blanco para tu negocio.');
+    ctx.refreshShell?.();
+    location.hash = '#/productos';
   });
 
   function paintBulk() {
