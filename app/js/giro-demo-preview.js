@@ -18,7 +18,7 @@ export function openGiroDemo(mode) {
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0"><strong>Ventas simuladas: ${sales}</strong><strong>Total simulado: ${money(revenue)}</strong><strong>Carrito: ${cart.length}</strong></div>
     <input data-search placeholder="Buscar productos del demo" aria-label="Buscar productos" style="box-sizing:border-box;width:100%;padding:12px;border:1px solid #aaa;border-radius:10px;margin-bottom:12px"/>
     <div data-products style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px"></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button type="button" data-checkout style="background:#ea580c;color:white;border:0;border-radius:10px;padding:12px">Cobrar venta ficticia (${money(cart.reduce((a,p)=>a+p.price,0))})</button><button type="button" data-reset style="padding:12px;border-radius:10px">Reiniciar demo</button></div>
+    <div data-cart style="margin-top:14px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button type="button" data-checkout style="background:#ea580c;color:white;border:0;border-radius:10px;padding:12px">Cobrar venta ficticia (${money(cart.reduce((a,p)=>a+p.price,0))})</button><button type="button" data-reset style="padding:12px;border-radius:10px">Reiniciar demo</button></div>
     <p style="font-size:13px;opacity:.8;margin-top:16px">¿Quieres usar este giro como otro negocio? La contratación es opcional y tiene un costo adicional de $100 MXN/mes. No se realizará ningún cobro desde esta demostración.</p>`;
     const grid=panel.querySelector('[data-products]');
     const draw=()=>{
@@ -26,6 +26,9 @@ export function openGiroDemo(mode) {
       grid.innerHTML=products.map((p,i)=>({p,i})).filter(({p})=>p.name.toLowerCase().includes(q)).map(({p,i})=>`<div style="border:1px solid #aaa5;border-radius:12px;padding:10px">${p.image ? `<img src="${safe(p.image)}" alt="${safe(p.name)}" loading="lazy" style="width:100%;height:100px;object-fit:cover;border-radius:9px;margin-bottom:7px" onerror="this.remove()">` : ''}<strong>${safe(p.name)}</strong><p style="margin:5px 0">${money(p.price)}</p><button type="button" data-add="${i}" style="padding:9px;border-radius:8px">+ Agregar</button></div>`).join('')||'<p>Sin resultados</p>';
     };
     draw();
+    const cartArea=panel.querySelector('[data-cart]');
+    cartArea.innerHTML=cart.length ? '<h3 style="margin:8px 0">Carrito de demostración</h3>'+cart.map((p,i)=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #aaa5"><span>${safe(p.name)} · ${money(p.price)}</span><button type="button" data-remove="${i}" aria-label="Quitar ${safe(p.name)}" style="padding:8px;border-radius:8px">Quitar</button></div>`).join('') : '<p style="opacity:.7">Agrega un producto para simular una venta.</p>';
+    cartArea.onclick=e=>{const b=e.target.closest('[data-remove]');if(!b)return;cart.splice(Number(b.dataset.remove),1);render()};
     panel.querySelector('[data-search]').oninput=draw;
     grid.onclick=e=>{const b=e.target.closest('[data-add]');if(!b)return;cart.push(products[Number(b.dataset.add)]);render()};
     panel.querySelector('[data-close]').onclick=()=>overlay.remove();
