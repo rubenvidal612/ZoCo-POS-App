@@ -1,10 +1,10 @@
 {
-    "version":  "2.82.4",
-    "date":  "2026-12-01",
-    "notes":  [
-                  "Google: al volver de tu cuenta se bajan tus datos si el dispositivo esta vacio",
-                  "Cuenta nueva con Google: primero pregunta el nombre del negocio y luego el giro",
-                  "Errores de Google en espanol (cancelado, correo ya registrado, red, configuracion)",
-                  "Cerrar sesion ahora tambien cierra la sesion de la nube"
-              ]
+  "version": "2.92.1",
+  "date": "2026-12-01",
+  "notes": [
+    "Nuevo acceso «Empezar mi negocio» desde Productos",
+    "Guía para pasar de datos de prueba al uso real de ZoCo",
+    "ZoCo continúa gratis por ahora; puedes registrar tu inventario",
+    "Mejoras de estabilidad y correcciones de interfaz"
+  ]
 }
