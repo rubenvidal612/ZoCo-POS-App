@@ -1,9 +1,7 @@
 {
-  "version": "2.80.14",
+  "version": "2.80.15",
   "date": "2026-12-01",
   "notes": [
-    "Menú lateral simplificado con cinco accesos directos",
-    "Submenús desplegables para organizar todas las herramientas",
-    "Letras e íconos más grandes para facilitar su uso en celular"
+    "Productos: tarjetas adaptadas a celulares, sin desplazamiento horizontal"
   ]
 }
