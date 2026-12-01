@@ -1,7 +1,8 @@
 {
-  "version": "2.80.15",
+  "version": "2.80.16",
   "date": "2026-12-01",
   "notes": [
+    "Giros comerciales y Asistente IA destacados en el menú principal",
     "Productos: tarjetas adaptadas a celulares, sin desplazamiento horizontal"
   ]
 }
