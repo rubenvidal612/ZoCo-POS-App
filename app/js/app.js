@@ -175,9 +175,7 @@ function paintLogin() {
       const texto = decodeURIComponent(String(crudo)).replace(/\+/g, " ");
       const box = $("#lg-err");
       if (box) {
-        box.textContent = /access_denied|rechaz/i.test(texto)
-          ? "Cancelaste el acceso con Google. Puedes intentarlo otra vez."
-          : texto.slice(0, 200);
+        box.textContent = oauthErrorEs(texto);
       }
       // Limpia la URL para que el mensaje no se repita al recargar.
       try { history.replaceState(null, "", location.origin + location.pathname); } catch {}
@@ -773,7 +771,8 @@ applyTheme();
 async function bootOAuth() {
   try {
     const r = await handleOAuthReturn();
-    if (!r.ok) return false;
+    // Si falló, el motivo se conserva para poder mostrarlo en el login.
+    if (!r.ok) return r.error ? { ok: false, error: r.error } : false;
     // La sesión de Supabase ya está validada; la sesión local se establece
     // después de hydrate(), que puede reemplazar los usuarios locales.
     return { user: r.user };
