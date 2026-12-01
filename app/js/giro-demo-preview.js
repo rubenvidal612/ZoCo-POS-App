@@ -1,0 +1,36 @@
+// Vista interactiva aislada: nunca escribe en store, Supabase ni almacenamiento local.
+import { demoForPreview, MODES } from './store.js';
+export function openGiroDemo(mode) {
+  const title = MODES[mode]?.label || mode;
+  const products = demoForPreview(mode).map(p=>({...p}));
+  const cart = [];
+  let sales = 0, revenue = 0;
+  const overlay = document.createElement('div');
+  overlay.style.cssText='position:fixed;inset:0;z-index:100001;background:#091427d9;display:flex;justify-content:center;align-items:center;padding:12px';
+  const panel = document.createElement('section');
+  panel.style.cssText='background:var(--surface,#fff);color:var(--text,#172033);width:min(700px,100%);max-height:95dvh;overflow:auto;border-radius:20px;padding:20px;box-sizing:border-box';
+  overlay.appendChild(panel);document.body.appendChild(overlay);
+  const safe = v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const money = n=>'$'+Number(n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
+  function render(){
+    panel.innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><div><small style="color:#ea580c;font-weight:700">MODO DEMOSTRACIÓN · SIN DATOS REALES</small><h2 style="margin:5px 0">${safe(title)}</h2></div><button type="button" data-close style="padding:12px;border-radius:10px">Volver a mi negocio</button></div>
+    <p>Prueba productos y ventas ficticias. Nada se guarda en tu negocio.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0"><strong>Ventas simuladas: ${sales}</strong><strong>Total simulado: ${money(revenue)}</strong><strong>Carrito: ${cart.length}</strong></div>
+    <input data-search placeholder="Buscar productos del demo" aria-label="Buscar productos" style="box-sizing:border-box;width:100%;padding:12px;border:1px solid #aaa;border-radius:10px;margin-bottom:12px"/>
+    <div data-products style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button type="button" data-checkout style="background:#ea580c;color:white;border:0;border-radius:10px;padding:12px">Cobrar venta ficticia (${money(cart.reduce((a,p)=>a+p.price,0))})</button><button type="button" data-reset style="padding:12px;border-radius:10px">Reiniciar demo</button></div>
+    <p style="font-size:13px;opacity:.8;margin-top:16px">¿Quieres usar este giro como otro negocio? La contratación es opcional y tiene un costo adicional de $100 MXN/mes. No se realizará ningún cobro desde esta demostración.</p>`;
+    const grid=panel.querySelector('[data-products]');
+    const draw=()=>{
+      const q=panel.querySelector('[data-search]').value.toLowerCase();
+      grid.innerHTML=products.map((p,i)=>({p,i})).filter(({p})=>p.name.toLowerCase().includes(q)).map(({p,i})=>`<div style="border:1px solid #aaa5;border-radius:12px;padding:10px"><strong>${safe(p.name)}</strong><p style="margin:5px 0">${money(p.price)}</p><button type="button" data-add="${i}" style="padding:9px;border-radius:8px">+ Agregar</button></div>`).join('')||'<p>Sin resultados</p>';
+    };
+    draw();
+    panel.querySelector('[data-search]').oninput=draw;
+    grid.onclick=e=>{const b=e.target.closest('[data-add]');if(!b)return;cart.push(products[Number(b.dataset.add)]);render()};
+    panel.querySelector('[data-close]').onclick=()=>overlay.remove();
+    panel.querySelector('[data-reset]').onclick=()=>{cart.length=0;sales=0;revenue=0;render()};
+    panel.querySelector('[data-checkout]').onclick=()=>{if(!cart.length)return;revenue+=cart.reduce((a,p)=>a+p.price,0);sales++;cart.length=0;render()};
+  }
+  render();
+}
