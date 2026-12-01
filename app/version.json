@@ -1,10 +1,9 @@
 {
-  "version": "2.93.2",
+  "version": "2.93.3",
   "date": "2026-12-01",
   "notes": [
-    "Se quitó el interruptor duplicado DEMO/ORIGINAL de la parte superior",
-    "Explorar demos abre o reutiliza una sola ventana separada",
-    "El botón Mi negocio vuelve al negocio original",
-    "Se mantiene el selector de giro en la demostración"
+    "Se quitó Probar intro del menú y la barra superior",
+    "La vista de bienvenida alterna cinco ilustraciones de distintos giros con zoom suave",
+    "Los datos reales no se modifican al previsualizar la bienvenida"
   ]
 }
