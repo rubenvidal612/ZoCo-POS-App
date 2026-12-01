@@ -375,7 +375,8 @@ export function demoPhotoForProduct(p) {
 }
 
 /** Productos de ejemplo del giro (sin tocar el estado). */
-export function demoForMode(mode) {
+export export function demoForPreview(mode) { return demoForMode(mode).map(p => ({ name:p.name, price:p.price, image:p.image || null })); }
+function demoForMode(mode) {
   const list = DEMOS[mode] || DEMOS.general;
   const branchId = state.currentBranch || (state.branches[0] || {}).id;
   return list.map((row, i) => {
