@@ -1,10 +1,10 @@
 {
-  "version": "2.93.0",
+  "version": "2.93.1",
   "date": "2026-12-01",
   "notes": [
-    "Nuevo selector visible DEMO / ORIGINAL",
-    "Explora giros de ejemplo sin tocar los datos de tu negocio",
-    "En DEMO puedes cambiar de giro y usar este giro para registrarte",
-    "Los datos ficticios no se copian al negocio real"
+    "Corregida pantalla blanca al entrar al DEMO",
+    "Selector DEMO / ORIGINAL y giro visible en la parte superior",
+    "Botones de demostración conectados y selector de giros",
+    "Módulo específico del giro visible en el menú lateral"
   ]
 }
