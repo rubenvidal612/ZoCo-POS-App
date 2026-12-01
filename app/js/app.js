@@ -1,5 +1,4 @@
 import { openVisualGiroSelector } from './giro-selector.js';
-import { openGiroDemo } from './giro-demo-preview.js';
 import { mascotMarkup, setupMascotMotion, reactMascot } from './mascot.js';
 import { showZoCoRobotHelp } from './tour.js';
 // Shell + router + login de ZoCo POS
@@ -494,28 +493,19 @@ function paintShell() {
       if (!can('settings.edit')) return;
       shellEl.classList.remove('mob-open');
       openVisualGiroSelector({selected:state.company?.mode||'general',onSelect:mode=>{
-        if(mode===state.company?.mode){toast('Este es tu giro principal actual');return;}
-        const name=MODES[mode]?.label||mode;
-        const dialog=document.createElement('div');
-        dialog.style.cssText='position:fixed;inset:0;z-index:100002;background:#081324c9;display:grid;place-items:center;padding:16px';
-        const card=document.createElement('section');
-        card.style.cssText='width:min(420px,100%);background:var(--surface,#fff);color:var(--text,#172033);padding:24px;border-radius:20px;box-shadow:0 20px 70px #0005';
-        const heading=document.createElement('h2');heading.textContent=name;card.appendChild(heading);
-        const info=document.createElement('p');info.textContent='¿Qué quieres hacer con este giro?';card.appendChild(info);
-        const actions=[['Explorar demostración','demo'],['Establecer como mi giro principal · Gratis','main'],['Cancelar','cancel']];
-        actions.forEach(([label,action])=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.style.cssText='display:block;width:100%;min-height:48px;margin:9px 0;border-radius:12px;padding:10px;border:1px solid #aaa6;cursor:pointer;background:'+(action==='main'?'#ea580c':'transparent')+';color:'+(action==='main'?'#fff':'inherit');button.onclick=()=>{
-          if(action==='cancel'){dialog.remove();return;}
-          if(action==='demo'){dialog.remove();openGiroDemo(mode);return;}
-          const oldName=MODES[state.company?.mode]?.label||'actual';
-          const hasRecords=!!(state.products?.length||state.sales?.length||state.customers?.length);
-          const warning=hasRecords?'Tus productos, ventas y clientes existentes se conservarán. Algunos productos anteriores podrían no aparecer en las secciones del nuevo giro, pero no se borrarán. ':'Este cambio no tiene costo. ';
-          if(!window.confirm(warning+'¿Cambiar tu giro principal de '+oldName+' a '+name+'?'))return;
-          state.company=state.company||{};state.company.mode=mode;
-          state.settings=state.settings||{};state.settings.extraCategoryModes=[];
-          emit();dialog.remove();paintShell();toast('Tu giro principal ahora es '+name+'. No se eliminaron tus datos.');
-        };card.appendChild(button)});
-        dialog.appendChild(card);document.body.appendChild(dialog);
-      
+        if (mode === state.company?.mode) { toast('Este es tu giro actual'); return; }
+        const name = MODES[mode]?.label || mode;
+        // Conservar la experiencia original: se cambia el giro dentro de ZoCo,
+        // sin abrir una ventana de demostración independiente.
+        if (!window.confirm('¿Quieres cambiar a '+name+'? Se cargarán los productos y fotografías de ejemplo de este giro. Tus productos reales, clientes y ventas se conservarán.')) return;
+        state.company = state.company || {};
+        state.company.mode = mode;
+        state.settings = state.settings || {};
+        state.settings.extraCategoryModes = [];
+        // Sustituir exclusivamente los productos DEMO, nunca los reales.
+        loadDemoForMode(mode, { replace: true });
+        paintShell();
+        toast('Ahora estás viendo '+name+' con sus productos de ejemplo.');
       }});
       return;
     }
