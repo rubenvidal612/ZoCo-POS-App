@@ -79,6 +79,7 @@ export function productsView(ctx) {
           <span style="font-size:12.5px;color:var(--muted)">${state.products.length} artículos</span>
           <div class="sp"></div>
           <button class="btn sm" id="new">+ Producto</button>
+          ${demoCount() ? '<button class="btn ghost sm" id="products-start-real" style="border:1px solid #f97316;color:#ea580c;font-weight:700">🛍 Usar mis productos</button>' : ''}
           <div class="sp"></div>
           <div class="search" style="max-width:280px"><span>🔍</span>
             <input id="pq" placeholder="Artículo, código o talla…"><span class="k">F3</span></div>
@@ -140,6 +141,24 @@ export function productsView(ctx) {
   const sel = new Set();
   pq.addEventListener('input', () => { q = pq.value.toLowerCase(); render(); });
   $('#new', root).onclick = () => editProduct(null);
+  // Acceso directo desde Productos: no obliga a buscar Ajustes.
+  // Solo quita filas isDemo; nunca borra productos propios ni ventas.
+  $('#products-start-real', root)?.addEventListener('click', async () => {
+    const count = demoCount();
+    if (!count) { toast('Ya puedes agregar tus propios productos'); return; }
+    const ok = await confirmDialog({
+      title: 'Empezar a vender mis productos',
+      message: 'ZoCo es gratis por ahora. Puedes usar tu propio inventario sin contratar un plan.\n\nSe quitarán únicamente los ' + count + ' productos de ejemplo (DEMO). Tus productos propios, ventas y clientes se conservan.\n\nDespués toca «+ Producto» para agregar lo que vendes, o «Importar» si ya tienes una lista.',
+      okText: 'Sí, quitar ejemplos',
+      danger: false,
+    });
+    if (!ok) return;
+    const removed = removeDemoProducts();
+    toast(removed + ' ejemplos quitados. ¡Ahora agrega tus productos!');
+    ctx.refreshShell?.();
+    location.hash = '#/productos';
+  });
+
 
   function paintBulk() {
     const bar = $('#bulk', root);
