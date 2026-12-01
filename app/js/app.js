@@ -516,6 +516,7 @@ function paintShell() {
           </details>`;
         }).join('')}
 
+        ${Object.entries(VERTICALES).filter(([id])=>verticalPermitido(id)).map(([id,info])=>'<button class="nav" type="button" data-r="'+id+'" style="border:1px solid #f97316;border-radius:12px;margin:8px 12px;font-weight:800"><span class="ic">★</span><span class="lbl">'+info.label+'</span></button>').join('')}
         <button class="nav" type="button" id="explore-demos-side"><span class="ic">🧪</span><span class="lbl">Modo DEMO · Explorar giros</span></button>
         ${state.superadmin ? '<button class="nav" type="button" id="intro-preview-side"><span class="ic">✨</span><span class="lbl">Probar intro</span></button>' : ''}
         <button class="nav logout" data-r="salir"><span class="ic">⏻</span><span class="lbl">Cerrar sesión</span></button>
@@ -530,8 +531,11 @@ function paintShell() {
             ${isHome ? `<div class="tb-sub">Hola, ${u.name.split(' ')[0]} 👋</div>` : ''}
           </div>
           <div class="spacer"></div>
-          <button type="button" class="chip-branch" id="zoco-demo-toggle" style="border:1px solid #f97316;color:#f97316;font-weight:800">🧪 DEMO</button>
-          <span style="font-size:12px;font-weight:800;opacity:.8">● ORIGINAL</span>
+          <span style="font-size:13px;font-weight:800;white-space:nowrap">${esc(MODES[state.company?.mode]?.label || 'Mi giro')}</span>
+          <div style="display:flex;align-items:center;gap:3px;border:1px solid #475569;border-radius:12px;padding:3px">
+            <button type="button" class="chip-branch" id="zoco-demo-toggle" style="font-weight:800">🧪 DEMO</button>
+            <span style="background:#f97316;color:#fff;border-radius:9px;padding:8px 10px;font-size:12px;font-weight:900">🏪 ORIGINAL</span>
+          </div>
           ${state.superadmin ? '<button type="button" class="chip-branch" id="intro-preview">✨ Probar intro</button>' : ''}
           ${u.role === 'OWNER' ? `<button type="button" class="chip-branch" id="brnch"><span class="dot"></span>${esc(br.name)} ▾</button>` : `<div class="chip-branch"><span class="dot"></span>${esc(br.name)}</div>`}
           <div class="avatar">${initials}<span class="av-dot"></span></div>
