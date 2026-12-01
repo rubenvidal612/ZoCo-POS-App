@@ -56,6 +56,7 @@ const NAV_GROUPS = [
   {id:'vender',label:'Vender',icon:'✓',mobile:true,perm:'sales.sell'},
   {id:'productos',label:'Productos',icon:'▦',mobile:true,perm:'products.edit'},
   {id:'clientes',label:'Clientes',icon:'👤',perm:'customers.manage'},
+  {id:'giros',label:'Giros comerciales',icon:'▣',perm:'settings.edit'},
   {id:'ia',label:'Asistente IA',icon:'✦',perm:'ai.use'}
  ]},
  {label:'VENTAS Y OPERACIONES',icon:'▤',items:[
@@ -435,8 +436,8 @@ function paintShell() {
           if (!items.length) return '';
           const nested = groupIndex > 0;
           const active = items.some(n => n.id === route);
-          const entries = items.map(n => `<button class="nav ${route === n.id ? 'on' : ''} ${n.mobile ? 'mo' : ''}" data-r="${n.id}">
-            <span class="ic">${n.icon}</span><span class="lbl">${n.label}</span>
+          const entries = items.map(n => `<button class="nav ${route === n.id ? 'on' : ''} ${n.mobile ? 'mo' : ''}" data-r="${n.id}" ${['giros','ia'].includes(n.id)?'style="border:1px solid #f9731666;border-radius:14px;background:linear-gradient(100deg,#f973161c,transparent)"':''}>
+            <span class="ic" ${['giros','ia'].includes(n.id)?'style="color:#fb923c"':''}>${n.icon}</span><span class="lbl">${n.label}</span>
             ${n.soon ? '<span class="soon">PRONTO</span>' : ''}
           </button>`).join('');
           if (!nested) return `<div class="nav-group nav-primary"><div class="nav-group-label">ACCESOS DIRECTOS</div>${entries}</div>`;
@@ -486,6 +487,16 @@ function paintShell() {
     if (b.dataset.r === 'catalogo') {
       const cid = state.currentCompany || 'default';
       window.open('/catalogo?c=' + encodeURIComponent(cid), '_blank');
+      return;
+    }
+    if (b.dataset.r === 'giros') {
+      if (!can('settings.edit')) return;
+      shellEl.classList.remove('mob-open');
+      openVisualGiroSelector({selected:state.company?.mode||'general',onSelect:mode=>{
+        if(mode===state.company?.mode){toast('Este es tu giro activo');return;}
+        toast('Para cambiar de giro, revisa y guarda la configuración de tu negocio.');
+        location.hash='#/config';
+      }});
       return;
     }
     if (b.dataset.r === 'instalar') { showInstallCard(true); return; }
