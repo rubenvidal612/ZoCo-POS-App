@@ -233,7 +233,11 @@ function paintLogin() {
   }).catch(() => {});
 
   const oauthBox = document.querySelector('#lg-oauth');
-  if (oauthBox && oauthNotice) { oauthBox.style.display = 'block'; oauthBox.textContent = oauthNotice; }
+  if (oauthNotice) {
+    if (oauthBox) { oauthBox.style.display = 'block'; oauthBox.textContent = oauthNotice; }
+    const errBox = document.querySelector('#lg-err');
+    if (errBox) errBox.textContent = oauthNotice;
+  }
 
   // Registro del último intento de Google: solo se muestra con ?diag=1
   try {

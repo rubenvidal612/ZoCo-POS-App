@@ -279,7 +279,7 @@ export function oauthErrorEs(raw) {
   if (/email.*exist|already.*regist|identity.*already|already.*linked|user.*already/.test(t)) {
     return "Ese correo ya tiene una cuenta con contraseña. Entra con tu contraseña o usa “Entrar sin contraseña”. Por seguridad no fusionamos cuentas automáticamente.";
   }
-  if (/code.*(expired|invalid)|invalid.*grant|verifier|otp.*expired/.test(t)) {
+  if (/flow state|no valid flow|invalid flow|code.*(expired|invalid)|invalid.*grant|verifier|otp.*expired/.test(t)) {
     return "El enlace de Google caducó. Vuelve a intentarlo desde este mismo dispositivo.";
   }
   if (/network|failed to fetch|offline|timeout|abort/.test(t)) {
