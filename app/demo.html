@@ -47,15 +47,16 @@
 
 <div class="demo-bar" id="demo-bar">
   <span class="d-tag">● MODO DEMO</span>
-  <span class="d-txt">Estás probando ZoCo con una zapatería de ejemplo. Nada se guarda en tu cuenta.</span>
+  <span class="d-txt">Explora giros sin modificar tus negocios reales.</span><select id="demo-giro" aria-label="Giro de demostración" style="max-width:185px;padding:9px;border-radius:10px;border:1px solid #64748b;background:#1e293b;color:white;font-weight:700"></select>
   <button class="d-reset" id="demo-reset">↺ Reiniciar demo</button>
-  <button class="d-cta" id="demo-signup">Crear mi cuenta</button>
-  <button class="d-login" id="demo-login">Ya tengo cuenta</button>
+  <button class="d-cta" id="demo-signup">Usar este giro en mi negocio</button>
+  <button class="d-login" id="demo-login">Ir a mi negocio</button>
 </div>
 
 <script src="./js/config.js"></script>
 <script type="module">
   import { buildDemoState, upgradeDemoCatalog } from './js/demo-data.js?v=2';
+  import { MODES, state, loadDemoForMode, resetToBlank } from './js/store.js';
 
   const KEY = 'zoco.demo.v1';
   const SKEY = 'zoco.demo.session';
@@ -102,6 +103,41 @@
     if (ref) url.searchParams.set('ref', ref);
     location.href = url.href; };
   document.getElementById('demo-login').onclick = () => { location.href = '/'; };
+
+  // Cada giro se explora en almacenamiento DEMO, separado de la cuenta real.
+  const giroSelect = document.getElementById('demo-giro');
+  giroSelect.innerHTML = Object.entries(MODES).map(([id, item]) =>
+    '<option value="' + id + '">' + item.label + '</option>').join('');
+  const requested = new URLSearchParams(location.search).get('giro');
+  const selected = MODES[requested] ? requested : (MODES[state.company?.mode] ? state.company.mode : 'shoe');
+  const switchGiro = (mode) => {
+    if (!MODES[mode]) return;
+    // Reinicia solo el espacio de prueba, nunca la cuenta real.
+    resetToBlank();
+    state.company.mode = mode;
+    state.company.name = 'Demo · ' + MODES[mode].label;
+    state.settings.extraCategoryModes = [];
+    loadDemoForMode(mode, { replace: true });
+    giroSelect.value = mode;
+    const url = new URL(location.href);
+    url.searchParams.set('giro', mode);
+    history.replaceState(null, '', url);
+    location.reload();
+  };
+  giroSelect.value = selected;
+  if (state.company?.mode !== selected) {
+    resetToBlank();
+    state.company.mode = selected;
+    state.company.name = 'Demo · ' + MODES[selected].label;
+    state.settings.extraCategoryModes = [];
+    loadDemoForMode(selected, { replace: true });
+  }
+  giroSelect.addEventListener('change', () => switchGiro(giroSelect.value));
+  document.getElementById('demo-signup').onclick = () => {
+    const url = new URL('/?registro=1', location.origin);
+    url.searchParams.set('giro', giroSelect.value);
+    location.href = url.href;
+  };
 
   // Arranca la app real en modo demo, directo en el punto de venta
   if (!location.hash) location.hash = '#/vender';
