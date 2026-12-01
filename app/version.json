@@ -1,8 +1,9 @@
 {
-  "version": "2.80.18",
+  "version": "2.80.19",
   "date": "2026-12-01",
   "notes": [
-    "Vista interactiva aislada de giros comerciales",
-    "Ventas ficticias y regreso al negocio sin alterar datos reales"
+    "Corrección gratuita del giro principal desde Giros comerciales",
+    "Opción independiente para explorar demos",
+    "Conserva productos, ventas y clientes al cambiar de giro"
   ]
 }
