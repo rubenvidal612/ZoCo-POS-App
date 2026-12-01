@@ -23,7 +23,7 @@ export function openGiroDemo(mode) {
     const grid=panel.querySelector('[data-products]');
     const draw=()=>{
       const q=panel.querySelector('[data-search]').value.toLowerCase();
-      grid.innerHTML=products.map((p,i)=>({p,i})).filter(({p})=>p.name.toLowerCase().includes(q)).map(({p,i})=>`<div style="border:1px solid #aaa5;border-radius:12px;padding:10px"><strong>${safe(p.name)}</strong><p style="margin:5px 0">${money(p.price)}</p><button type="button" data-add="${i}" style="padding:9px;border-radius:8px">+ Agregar</button></div>`).join('')||'<p>Sin resultados</p>';
+      grid.innerHTML=products.map((p,i)=>({p,i})).filter(({p})=>p.name.toLowerCase().includes(q)).map(({p,i})=>`<div style="border:1px solid #aaa5;border-radius:12px;padding:10px">${p.image ? `<img src="${safe(p.image)}" alt="${safe(p.name)}" loading="lazy" style="width:100%;height:100px;object-fit:cover;border-radius:9px;margin-bottom:7px" onerror="this.remove()">` : ''}<strong>${safe(p.name)}</strong><p style="margin:5px 0">${money(p.price)}</p><button type="button" data-add="${i}" style="padding:9px;border-radius:8px">+ Agregar</button></div>`).join('')||'<p>Sin resultados</p>';
     };
     draw();
     panel.querySelector('[data-search]').oninput=draw;
