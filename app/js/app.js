@@ -416,15 +416,17 @@ function previewFirstBusinessSetup() {
 /* Primer negocio: selector visual, solo para cuentas nuevas. */
 function openFirstBusinessSetup(opts = {}) {
   if (!currentUser()) return;
+  const giroSolicitado = new URLSearchParams(location.search).get('giro');
   const elegirGiro = () => openVisualGiroSelector({
-    selected: state.company?.mode || 'general',
+    selected: MODES[giroSolicitado] ? giroSolicitado : (state.company?.mode || 'general'),
     onSelect: mode => {
       if (!state.company) state.company = {};
       state.company.mode = mode;
       state.settings = state.settings || {};
       state.settings.extraCategoryModes = [];
-      // No reemplazar nunca el inventario existente.
-      if (!state.products?.length) loadDemoForMode(mode, { replace: false });
+      // Si viene desde la demo, comienza sin ejemplos; nunca se copian datos ficticios.
+      // En otras cuentas nuevas se conserva el comportamiento anterior.
+      if (!state.products?.length && !MODES[giroSolicitado]) loadDemoForMode(mode, { replace: false });
       emit();
       paintShell();
       toast('ZoCo configurado para ' + mode + '. Puedes personalizarlo en Ajustes.');
@@ -514,6 +516,7 @@ function paintShell() {
           </details>`;
         }).join('')}
 
+        <button class="nav" type="button" id="explore-demos-side"><span class="ic">🧪</span><span class="lbl">Explorar demos</span></button>
         ${state.superadmin ? '<button class="nav" type="button" id="intro-preview-side"><span class="ic">✨</span><span class="lbl">Probar intro</span></button>' : ''}
         <button class="nav logout" data-r="salir"><span class="ic">⏻</span><span class="lbl">Cerrar sesión</span></button>
         <div class="side-ver"><span id="app-ver">v…</span></div>
