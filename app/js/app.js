@@ -210,9 +210,9 @@ function paintLogin() {
   $('#lg-register').onclick = () => {
     mode = mode === 'login' ? 'register' : 'login';
     paintMode();
-  mostrarErrorOAuth();
   };
   paintMode();
+  mostrarErrorOAuth();
 
   /** Acciones de ayuda cuando el acceso por correo no procede (cuenta de Google). */
   const offerGoogle = (msg) => {
