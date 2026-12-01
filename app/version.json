@@ -1,10 +1,10 @@
 {
-  "version": "2.92.2",
+  "version": "2.93.0",
   "date": "2026-12-01",
   "notes": [
-    "La demo pública repone los productos de ejemplo agotados para poder probar ventas",
-    "Nuevo botón «Agregar mis datos y productos» para comenzar desde cero",
-    "Al confirmar se limpian los datos de prueba y se conservan cuenta y configuración",
-    "ZoCo sigue gratis por ahora"
+    "Nuevo selector visible DEMO / ORIGINAL",
+    "Explora giros de ejemplo sin tocar los datos de tu negocio",
+    "En DEMO puedes cambiar de giro y usar este giro para registrarte",
+    "Los datos ficticios no se copian al negocio real"
   ]
 }
