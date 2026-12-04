@@ -6,6 +6,8 @@
   "description": "Punto de venta para tiendas: sin build, sin dependencias (ES modules + servidor Node mínimo).",
   "scripts": {
     "start": "node tools/serve.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "check:syntax": "node tools/check-syntax.mjs",
+    "verify": "npm run check:syntax && npm test"
   }
 }

@@ -1,0 +1,26 @@
+name: ZoCo · Verificación de estabilidad
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v4
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Revisar sintaxis de JavaScript
+        run: npm run check:syntax
+      - name: Ejecutar pruebas existentes
+        run: npm test
