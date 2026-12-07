@@ -29,20 +29,41 @@ const clean = s => String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
 const esc = s => String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const photo = id => 'https://images.unsplash.com/'+(PHOTOS[id]||PHOTOS.general)+'?auto=format&fit=crop&w=640&q=75';
 
-export function openVisualGiroSelector({ selected = 'general', onSelect } = {}) {
+export function openVisualGiroSelector({ selected = 'general', onSelect, demo = false } = {}) {
+ const previousFocus = document.activeElement;
+ const previousOverflow = document.body.style.overflow;
+ const title = demo ? '¿Qué giro quieres probar?' : 'Descubre tu giro en ZoCo';
+ const description = demo ? 'Toca una tarjeta para abrir la demo de ese negocio.' : 'Elige el negocio que mejor te representa. Busca también por subgiro.';
+ const note = demo ? 'Solo cambian los datos de ejemplo. Tu negocio real no se modifica.' : 'Puedes explorar una demostración sin modificar tu negocio o corregir gratis tu giro principal.';
  const overlay=document.createElement('div');
  overlay.className='zoco-giro-overlay';
  overlay.setAttribute('role','dialog');
  overlay.setAttribute('aria-modal','true');
- overlay.setAttribute('aria-label','Selecciona tu giro de negocio');
- overlay.innerHTML=`<section class="zoco-giro-dialog"><header><div><h2>Descubre tu giro en ZoCo</h2><p>Elige el negocio que mejor te representa. Busca también por subgiro.</p></div><button type="button" class="zoco-giro-close" aria-label="Cerrar">×</button></header><input class="zoco-giro-search" type="search" placeholder="Buscar zapatería, tacos al pastor, perfumería..." aria-label="Buscar giro o subgiro"><div class="zoco-giro-grid"></div><p class="zoco-giro-note">Puedes explorar una demostración sin modificar tu negocio o corregir gratis tu giro principal.</p></section>`;
+ overlay.setAttribute('aria-label', title);
+ overlay.innerHTML=`<section class="zoco-giro-dialog"><header><div><h2>${title}</h2><p>${description}</p></div><button type="button" class="zoco-giro-close" aria-label="Cerrar">×</button></header><input class="zoco-giro-search" type="search" placeholder="Buscar zapatería, tacos al pastor, perfumería..." aria-label="Buscar giro o subgiro"><div class="zoco-giro-grid"></div><p class="zoco-giro-note">${note}</p></section>`;
  const style=document.createElement('style');
- style.textContent=`.zoco-giro-overlay{position:fixed;inset:0;z-index:99990;background:#071224bb;display:grid;place-items:center;padding:14px}.zoco-giro-dialog{width:min(980px,100%);max-height:92dvh;overflow:auto;background:#fff;color:#152238;border-radius:23px;padding:clamp(15px,3vw,27px);box-shadow:0 25px 90px #0005}.zoco-giro-dialog header{display:flex;justify-content:space-between;gap:12px;align-items:start;margin-bottom:17px}.zoco-giro-dialog h2{margin:0 0 6px;font-size:clamp(21px,3vw,29px)}.zoco-giro-dialog p{margin:0;color:#667085;font-size:14px}.zoco-giro-close{background:#f1f5f9;border:0;border-radius:50%;width:38px;height:38px;font-size:26px;cursor:pointer}.zoco-giro-search{width:100%;border:1px solid #cbd5e1;border-radius:13px;padding:13px 15px;font-size:16px;margin-bottom:17px;color:#152238;background:#fff}.zoco-giro-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,195px),1fr));gap:13px}.zoco-giro-card{border:2px solid #e2e8f0;border-radius:15px;background:white;overflow:hidden;text-align:left;padding:0;cursor:pointer;color:#152238;transition:transform .15s,border-color .15s}.zoco-giro-card:hover,.zoco-giro-card:focus-visible{transform:translateY(-2px);border-color:#f97316;outline:none}.zoco-giro-card[aria-pressed=true]{border-color:#f97316;box-shadow:0 0 0 2px #fed7aa}.zoco-giro-card img{display:block;width:100%;height:125px;object-fit:cover}.zoco-giro-card span{display:block;padding:10px 11px;font-weight:700;font-size:16px}.zoco-giro-card small{display:block;color:#667085;font-size:12px;font-weight:400;margin-top:3px}.zoco-giro-note{margin-top:15px!important;font-size:12px!important}@media(max-width:520px){.zoco-giro-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.zoco-giro-card img{height:105px}.zoco-giro-dialog{max-height:95dvh}.zoco-giro-card span{font-size:15px}}`;
+ style.textContent=`.zoco-giro-overlay{position:fixed;inset:0;z-index:99990;background:#071224bb;display:grid;place-items:center;padding:14px}.zoco-giro-dialog{width:min(980px,100%);max-height:92dvh;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;background:#fff;color:#152238;border-radius:23px;padding:clamp(15px,3vw,27px);box-shadow:0 25px 90px #0005}.zoco-giro-dialog header{display:flex;justify-content:space-between;gap:12px;align-items:start;margin-bottom:17px}.zoco-giro-dialog h2{margin:0 0 6px;font-size:clamp(21px,3vw,29px)}.zoco-giro-dialog p{margin:0;color:#667085;font-size:14px}.zoco-giro-close{flex:none;background:#f1f5f9;border:0;border-radius:50%;width:38px;height:38px;font-size:26px;cursor:pointer}.zoco-giro-search{width:100%;border:1px solid #cbd5e1;border-radius:13px;padding:13px 15px;font-size:16px;margin-bottom:17px;color:#152238;background:#fff}.zoco-giro-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,195px),1fr));gap:13px}.zoco-giro-card{border:2px solid #e2e8f0;border-radius:15px;background:white;overflow:hidden;text-align:left;padding:0;cursor:pointer;color:#152238;transition:transform .15s,border-color .15s}.zoco-giro-card:hover,.zoco-giro-card:focus-visible{transform:translateY(-2px);border-color:#f97316;outline:none}.zoco-giro-card[aria-pressed=true]{border-color:#f97316;box-shadow:0 0 0 2px #fed7aa}.zoco-giro-card img{display:block;width:100%;height:125px;object-fit:cover}.zoco-giro-card span{display:block;padding:10px 11px;font-weight:700;font-size:16px}.zoco-giro-card small{display:block;color:#667085;font-size:12px;font-weight:400;margin-top:3px}.zoco-giro-note{margin-top:15px!important;font-size:12px!important}@media(max-width:520px){.zoco-giro-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.zoco-giro-card img{height:105px}.zoco-giro-dialog{max-height:95dvh}.zoco-giro-card span{font-size:15px}}`;
  document.head.appendChild(style);document.body.appendChild(overlay);
- const close=()=>{overlay.remove();style.remove();document.removeEventListener('keydown',key)};
- const key=e=>{if(e.key==='Escape')close()};
+ if (demo) document.body.style.overflow = 'hidden';
+ const closeButton = overlay.querySelector('.zoco-giro-close');
+ const close = () => {
+  overlay.remove(); style.remove(); document.removeEventListener('keydown', key);
+  if (demo) document.body.style.overflow = previousOverflow;
+  if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus({preventScroll:true});
+ };
+ const key = e => {
+  if (e.key === 'Escape') { close(); return; }
+  if (!demo || e.key !== 'Tab') return;
+  const focusable = [...overlay.querySelectorAll('button, input')];
+  const target = document.activeElement;
+  if (e.shiftKey && (target === focusable[0] || !overlay.contains(target))) {
+   e.preventDefault(); focusable.at(-1)?.focus();
+  } else if (!e.shiftKey && (target === focusable.at(-1) || !overlay.contains(target))) {
+   e.preventDefault(); focusable[0]?.focus();
+  }
+ };
  document.addEventListener('keydown',key);
- overlay.querySelector('.zoco-giro-close').onclick=close;
+ closeButton.onclick=close;
  overlay.addEventListener('click',e=>{if(e.target===overlay)close()});
  const input=overlay.querySelector('.zoco-giro-search'),grid=overlay.querySelector('.zoco-giro-grid');
  const render=()=>{
@@ -53,5 +74,6 @@ export function openVisualGiroSelector({ selected = 'general', onSelect } = {}) 
   if(!entries.length)grid.innerHTML='<p>No encontramos resultados. Selecciona Otro negocio.</p>';
   grid.querySelectorAll('[data-mode]').forEach(btn=>btn.onclick=()=>{onSelect?.(btn.dataset.mode);close()});
  };
- input.addEventListener('input',render);render();input.focus();
+ input.addEventListener('input',render);render();
+ if (demo) closeButton.focus({preventScroll:true}); else input.focus();
 }

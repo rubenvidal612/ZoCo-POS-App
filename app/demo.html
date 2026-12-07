@@ -30,13 +30,22 @@
   .demo-bar button{border:0;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:800;cursor:pointer}
   .demo-bar .d-reset{background:#1E293B;color:#E2E8F0}
   .demo-bar .d-cta{background:#F97316;color:#fff}
+  .demo-bar .d-picker{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;
+    border:1px solid #64748B;background:#1E293B;color:#fff;font-size:14px;white-space:nowrap}
+  .demo-bar .d-picker:focus-visible{outline:2px solid #FDBA74;outline-offset:2px}
+  .demo-bar .d-picker svg{width:15px;height:15px;flex:none}
+  .demo-bar .d-mode{display:flex;align-items:center;gap:8px;min-width:0}
+  .demo-bar .d-mode-label{font-size:15px;line-height:1.2;overflow-wrap:anywhere}
+  .demo-bar .d-mode-pill{color:#FDBA74;font-size:10px;letter-spacing:.06em;font-weight:900}
   .demo-bar .d-login{background:transparent;color:#94A3B8;text-decoration:underline;padding:8px 4px}
   body.demo-on{padding-bottom:64px}
   @media (max-width:640px){
     .demo-bar{gap:6px;padding:8px 10px}
     .demo-bar .d-txt{display:none}
-    .demo-bar button{flex:1}
-    body.demo-on{padding-bottom:76px}
+    .demo-bar .d-mode{width:100%;justify-content:space-between;gap:6px}
+    .demo-bar .d-picker{flex:none;padding:7px 10px}
+    .demo-bar > button{flex:1 1 0;min-width:0;padding-inline:5px}
+    body.demo-on{padding-bottom:110px}
   }
 </style>
 </head>
@@ -46,11 +55,13 @@
 <div id="toast-root"></div>
 
 <div class="demo-bar" id="demo-bar">
-  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-    <strong id="demo-giro-title" style="font-size:15px">Giro de demostración</strong>
-
+  <div class="d-mode">
+    <div><span class="d-mode-pill">DEMO</span> <strong id="demo-giro-title" class="d-mode-label">Giro de demostración</strong></div>
+    <button type="button" class="d-picker" id="demo-giro" aria-haspopup="dialog" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Cambiar giro
+    </button>
   </div>
-  <select id="demo-giro" aria-label="Elegir giro" style="max-width:215px;padding:9px;border-radius:10px;border:1px solid #64748b;background:#1e293b;color:white;font-weight:700"></select>
   <span class="d-txt" id="demo-description">Los datos de ejemplo no modifican tu negocio.</span>
   <button class="d-reset" id="demo-reset">↺ Reiniciar demo</button>
   <button class="d-reset" id="demo-back" title="Volver a mi negocio">← Mi negocio</button>
@@ -74,12 +85,13 @@
   } catch (e) { console.error('Reiniciando demo dañada',e); seed(); }
   // Importación dinámica: store lee exclusivamente la clave aislada de demo.
   const { MODES, state, emit, loadDemoForMode, resetToBlank } = await import('./js/store.js');
-  const giroSelect = document.getElementById('demo-giro');
-  giroSelect.innerHTML = Object.entries(MODES).map(([id,item])=>'<option value="'+id+'">'+item.label+'</option>').join('');
+  const { openVisualGiroSelector } = await import('./js/giro-selector.js');
+  const giroButton = document.getElementById('demo-giro');
+  const isMode = mode => typeof mode === 'string' && Object.hasOwn(MODES, mode);
   const requested = new URLSearchParams(location.search).get('giro');
-  const selected = MODES[requested] ? requested : (MODES[state.company?.mode] ? state.company.mode : 'shoe');
+  const selected = isMode(requested) ? requested : (isMode(state.company?.mode) ? state.company.mode : 'shoe');
   function changeGiro(mode) {
-    if (!MODES[mode]) return;
+    if (!isMode(mode)) return;
     // Se limpia SOLO el espacio demo, jamás los datos de la cuenta original.
     resetToBlank();
     state.company.mode = mode;
@@ -99,10 +111,14 @@
     loadDemoForMode(selected,{replace:true});
     emit();
   }
-  giroSelect.value = selected;
-  document.getElementById('demo-giro-title').textContent = 'DEMO · '+MODES[selected].label;
+  document.getElementById('demo-giro-title').textContent = MODES[selected].label;
   document.getElementById('demo-description').textContent = 'Prueba '+MODES[selected].label+' sin modificar tu negocio real.';
-  giroSelect.addEventListener('change',()=>changeGiro(giroSelect.value));
+  giroButton.addEventListener('click', () => openVisualGiroSelector({
+    selected,
+    demo: true,
+    onSelect: (mode) => { if (mode !== selected) changeGiro(mode); },
+  }));
+  giroButton.disabled = false;
   document.getElementById('demo-reset').onclick=()=>changeGiro(selected);
 
   document.getElementById('demo-back').onclick=()=>{ if (window.opener && !window.opener.closed) { window.opener.focus(); window.close(); } else { location.href='/'; } };
