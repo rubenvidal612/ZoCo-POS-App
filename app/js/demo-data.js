@@ -70,23 +70,6 @@ export function upgradeDemoCatalog(data) {
     data.photoCatalogVersion = 1;
     changed = true;
   }
-  // La demo pública siempre debe permitir probar ventas: reponer exclusivamente
-  // ejemplos agotados en la sucursal actual, sin modificar productos reales.
-  const branch = data.currentBranch || 'b1';
-  for (const product of data.products) {
-    if (!product.isDemo || product.active === false) continue;
-    product.branchStock ||= {};
-    const stock = product.branchStock[branch] ||= {};
-    if (Object.values(stock).some(qty => Number(qty) > 0)) continue;
-    const sizes = SIZE_SETS[product.section] || ['Único'];
-    const colors = (product.colors || []).filter(Boolean);
-    for (const size of sizes) {
-      if (colors.length) {
-        for (const color of colors) stock[size + '|' + color] = 5;
-      } else stock[size] = 5;
-    }
-    changed = true;
-  }
   return changed;
 }
 

@@ -295,7 +295,14 @@ export function posView(ctx) {
   function pickSize(product) {
     if (!product) return;
     const sizes = sizesFor(product.section);
-    if (sizes.length === 1) { add(product, sizes[0]); return; }
+    if (sizes.length === 1) {
+      if (window.__ZOCO_DEMO__ === true && product.isDemo && (product.colors || []).some(Boolean)) {
+        pickColor(product, fmtSize(sizes[0]));
+      } else {
+        add(product, sizes[0]);
+      }
+      return;
+    }
     const m = modal({
       title: 'Selecciona la talla',
       body: `

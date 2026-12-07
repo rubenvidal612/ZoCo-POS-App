@@ -39,6 +39,7 @@
   .demo-bar .d-mode-pill{color:#FDBA74;font-size:10px;letter-spacing:.06em;font-weight:900}
   .demo-bar .d-login{background:transparent;color:#94A3B8;text-decoration:underline;padding:8px 4px}
   body.demo-on{padding-bottom:64px}
+  body.demo-on #modal-root .overlay{z-index:10001}
   @media (max-width:640px){
     .demo-bar{gap:6px;padding:8px 10px}
     .demo-bar .d-txt{display:none}
@@ -69,7 +70,7 @@
 </div>
 <script src="./js/config.js"></script>
 <script type="module">
-  import { buildDemoState, upgradeDemoCatalog } from './js/demo-data.js?v=2';
+  import { buildDemoState, upgradeDemoCatalog } from './js/demo-data.js?v=3';
   const KEY = 'zoco.demo.v1', SKEY = 'zoco.demo.session';
   function seed() {
     const data = buildDemoState();

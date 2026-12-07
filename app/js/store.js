@@ -406,7 +406,11 @@ function demoForMode(mode) {
       p.recipe = { concId: null, alcoholId: null, bottleId: null, bottleMl: 50, pct: 20, waste: 3 };
       p.prepararAlVender = true;
     }
-    if (section === 'perf_frascos') p.branchStock[branchId] = { 'Único': 200 };
+    if (section === 'perf_frascos') {
+      // El catálogo de pruebas vende el frasco por tamaño, no como «Único».
+      const size = DEMO ? (sizes.find((s) => name.endsWith(s)) || sizes[0]) : 'Único';
+      p.branchStock[branchId] = { [size]: 200 };
+    }
     return p;
   });
 }
@@ -1193,12 +1197,42 @@ function load() {
   } catch { return seed(); }
 }
 
+// Solo el demo público repone ejemplos sin existencias. Se ejecuta después
+// de resolver la sucursal por giro, usando las mismas variantes que la caja.
+function restockPublicDemo() {
+  if (!DEMO || !state.currentBranch) return false;
+  let changed = false;
+  for (const p of state.products || []) {
+    if (!p.isDemo || p.active === false) continue;
+    const variants = variantsOf(p);
+    const old = p.branchStock?.[state.currentBranch] || {};
+    if (variants.some(({ key }) => Number(old[key]) > 0)) continue;
+    const preferred = p.section === 'perf_frascos'
+      ? variants.find(({ size }) => p.name.endsWith(size))
+      : null;
+    const variant = preferred || variants[0];
+    if (!variant) continue;
+    const sampleQty = p.section === 'perf_concentrado' ? 1000
+      : p.section === 'perf_alcohol' ? 5000
+      : p.section === 'perf_frascos' ? Number(old['Único']) || 200 : 5;
+    p.branchStock ||= {};
+    p.branchStock[state.currentBranch] = { ...old, [variant.key]: Math.max(5, sampleQty) };
+    if (p.section === 'perf_frascos') delete p.branchStock[state.currentBranch]['Único'];
+    changed = true;
+  }
+  return changed;
+}
+
 export const state = load();
 applyCustomSections.call(null);
+if (restockPublicDemo()) {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+}
 
 let listeners = [];
 export function subscribe(fn) { listeners.push(fn); return () => (listeners = listeners.filter((f) => f !== fn)); }
 export function emit() {
+  restockPublicDemo();
   if (!state.personal || !Array.isArray(state.personal.movements)) state.personal = { movements: [] };
   save(); listeners.forEach((f) => f());
 }
