@@ -427,7 +427,7 @@ export function productsView(ctx) {
               </label>
               ${p?.image ? '<button type="button" class="btn ghost sm" id="f-img-del">Quitar</button>' : ''}
             </div>
-            <div class="hint" style="margin-top:8px">Se comprime automáticamente (máx 1200px).</div>
+            <div class="hint" style="margin-top:8px">Se comprime automáticamente (máx. 900 px).</div>
           </div>
         </div>
         <div class="row2">
@@ -518,6 +518,7 @@ export function productsView(ctx) {
     });
 
 
+    m.root.classList.add('zoco-product-editor');
     for (const [selectId, group] of [['#f-sec', 'product-section-choice'], ['#f-unit', 'product-unit-choice']]) {
       const select = m.root.querySelector(selectId);
       m.root.querySelectorAll(`input[name="${group}"]`).forEach(input => {
@@ -817,7 +818,7 @@ export function productsView(ctx) {
 /* ================= VENTAS ================= */
 export function salesView() {
   const root = el(`
-    <div class="panel">
+    <div class="panel zoco-sales-panel">
       <div class="panel-head"><h2>Transacciones</h2>
         <span style="font-size:12.5px;color:var(--muted)" id="cnt"></span>
         <div class="sp"></div>
@@ -2747,7 +2748,7 @@ export function usersView() {
               </label>
               ${p?.image ? '<button type="button" class="btn ghost sm" id="f-img-del">Quitar</button>' : ''}
             </div>
-            <div class="hint" style="margin-top:8px">Se comprime automáticamente (máx 1200px).</div>
+            <div class="hint" style="margin-top:8px">Se comprime automáticamente (máx. 260 px).</div>
           </div>
         </div>
         <div class="row2">

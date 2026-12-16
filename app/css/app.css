@@ -2477,3 +2477,83 @@ html, body { overscroll-behavior-y: contain; overscroll-behavior-x: none; }
 .checkout-promo-option p{font-size:14px;margin:7px 0 0;color:var(--text-2)}
 .product-unit-label{min-width:0;overflow-wrap:anywhere;line-height:1.18}
 .product-unit-label small{display:block;color:var(--text-2);font-size:11px;font-weight:700;margin-top:2px}
+
+/* Legibilidad de caja y catálogo: móvil, sin reducir el contenido con zoom. */
+@media (max-width: 900px) {
+  .topbar .tb-title h1 { font-size: 21px; line-height: 1.12; }
+  .topbar .tb-giro-nombre { font-size: 13px; }
+  .topbar .tb-burger { min-height: 44px; width: 44px; flex-basis: 44px; font-size: 21px; margin-right: 2px; }
+  .tabbar { box-sizing: border-box; height: calc(66px + env(safe-area-inset-bottom)); }
+  .tabbar button { min-width: 0; min-height: 44px; padding-inline: 1px; gap: 4px; font-size: 12px; line-height: 1.1; }
+  .tabbar button span { font-size: 22px; line-height: 1; }
+  .main .content { padding-bottom: calc(80px + env(safe-area-inset-bottom)) !important; }
+  .sidebar :is(.nav,.nav-accordion-head) { min-height: 44px; font-size: 15px; }
+  .posv .cart-bar { bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .sell-wrap .sell-tools .search { min-height: 46px; }
+  .sell-wrap #pos-q { font-size: 16px; }
+  .sell-wrap .qr-btn { min-height: 46px; font-size: 14px; letter-spacing: .025em; }
+  .sell-wrap .icon-btn { min-height: 46px; min-width: 44px; flex-basis: 44px; }
+  .sell-wrap .cat { min-height: 44px; padding: 7px 13px; font-size: 14px; }
+  .posv .sell-wrap .pgrid.sq { grid-template-columns: repeat(auto-fill,minmax(148px,1fr)) !important; gap: 10px; }
+  .posv .sell-wrap .sq-card { padding: 9px; gap: 7px; grid-template-rows: auto auto minmax(32px,auto); }
+  .posv .sell-wrap .sq-ph { aspect-ratio: 1.16; font-size: 17px; }
+  .posv .sell-wrap .sq-price { display: block; font-size: 17px; padding: 4px 9px; line-height: 1.16; overflow-wrap: anywhere; }
+  .posv .sell-wrap .sq-price :is(s, span) { font-size: 12px !important; }
+  .posv .sell-wrap .sq-name { font-size: 16px; font-weight: 800; line-height: 1.2; min-height: 0; color: var(--text); }
+  .posv .sell-wrap .sq-out { font-size: 13px; }
+  .posv .sell-wrap .sq-badge { font-size: 12px; }
+  .posv .sell-wrap .pcard-add { min-height: 112px; }
+  .posv .cb-lbl { font-size: 12px; }
+  .posv .cb-total { font-size: 22px; }
+  .posv .cb-btn { font-size: 14px; min-height: 44px; font-family: inherit; }
+  .posv .scr-head { padding-block: 8px; }
+  .posv .scr-head h2 { font-size: 20px; line-height: 1.2; }
+  .posv .scr-head :is(.back,.dots) { min-height: 44px; min-width: 44px; }
+  .posv .ci-name, .posv .ci-price { font-size: 16px; }
+  .posv .ci-name { overflow-wrap: anywhere; min-width: 0; }
+  .posv .ci-name span, .posv .ci-chips .chip { font-size: 14px; }
+  .posv .ci-chips .chip.link, .posv .ci-top .ci-x { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; }
+  .posv .cart-foot2 .btn { font-size: 17px; }
+  .posv .checkout-lines li, .posv .checkout-review .row-kv { font-size: 16px; }
+  .posv .checkout-lines li small { font-size: 14px; }
+  .posv .checkout-actions .btn { font-size: 15px; }
+  .posv .checkout-promo-applied { font-size: 15px; }
+  .posv .checkout-promo-applied strong { min-width: 0; overflow-wrap: anywhere; }
+  .posv .ptc-lbl { font-size: 13px; }
+  .posv .pay-tile { font-size: 16px; min-height: 72px; height: auto; padding: 9px; line-height: 1.16; }
+  .zoco-products-head .ph-tools .btn, .zoco-product-filter { font-size: 14px; min-height: 44px; }
+  .zoco-products-stat small, .zoco-products-advanced label { font-size: 14px; }
+  .zoco-products-advanced input, .zoco-products-head .search input { font-size: 16px; }
+  .product-section-picker legend { font-size: 14px; }
+  .product-section-cards label.product-section-card { min-width: 0; min-height: 52px; font-size: 16px; }
+  .product-section-cards label .product-unit-label small { font-size: 13px; }
+  .product-section-card > span { min-width: 0; overflow-wrap: anywhere; }
+  .product-section-card .selected-check { flex-shrink: 0; }
+  .settings-nav .set-tile { font-size: 17px; }
+  .settings-nav .set-tile .st-txt { white-space: normal; overflow-wrap: anywhere; }
+  .settings-grid > .panel.open .panel-head h2 { font-size: 18px; line-height: 1.2; }
+  .settings-page.in-sec .set-back { min-height: 44px; font-size: 16px; }
+}
+@media (max-width: 515px) {
+  .posv .sell-wrap .pgrid.sq { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  .posv .pay-body { padding-inline: 12px; }
+}
+@media (max-width: 350px) {
+  .product-section-cards label.product-section-card { gap: 5px; padding: 7px; font-size: 15px; }
+  .product-section-card>svg { width: 18px; height: 18px; flex-basis: 18px; }
+  .product-section-card .selected-check { width: 15px; height: 15px; flex-basis: 15px; }
+}
+@media (max-width: 900px) {
+  .zoco-product-editor .modal-head h3 { font-size: 20px; }
+  .zoco-product-editor .field > label { font-size: 14px; }
+  .zoco-product-editor .field :is(input:not([type=checkbox]):not([type=radio]),select,textarea) { font-size: 16px; }
+  .zoco-product-editor .hint { font-size: 13px; line-height: 1.4; }
+  .zoco-product-editor .modal-foot .btn { min-height: 44px; height: auto; font-size: 16px; }
+  .zoco-sales-panel :is(td,th) { font-size: 14px; }
+  .zoco-sales-panel td .badge { font-size: 12px; }
+  .zoco-sales-panel .btn { min-height: 44px; font-size: 14px; }
+  .size-grid .size-cell { min-height: 44px; }
+  .size-grid .size-cell .s { font-size: 15px; }
+  .size-grid .size-cell .q { font-size: 12px; }
+  .posv .cash-total span { font-size: 13px; }
+}
