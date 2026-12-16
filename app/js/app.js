@@ -40,7 +40,7 @@ import { subscribePush } from './notify.js';
 import { stopAllCams } from './camera.js';
 import { startSync, sbReady, pullCloud } from './sync.js';
 import { captureRef, pendingRef, registerReferral } from './store.js';
-import { loadDemoForMode } from './store.js';
+import { loadDemoForMode, syncBranchesForMode } from './store.js';
 import { cloudSignIn, cloudSignUp, cloudSignOut, amISuperadmin, signInWithGoogle, handleOAuthReturn, alignCompany, cloudSession, googleSignIn, ensureCompany, sendMagicLink, sendRecovery, logOauth, claimInvites, oauthErrorEs } from './auth.js';
 import { adminView } from './views-admin.js';
 import { partnersPreviewView } from './views-partners-preview.js';
@@ -440,9 +440,7 @@ function openFirstBusinessSetup(opts = {}) {
       state.company.mode = mode;
       state.settings = state.settings || {};
       state.settings.extraCategoryModes = [];
-      // Si viene desde la demo, comienza sin ejemplos; nunca se copian datos ficticios.
-      // En otras cuentas nuevas se conserva el comportamiento anterior.
-      if (!state.products?.length && !MODES[giroSolicitado]) loadDemoForMode(mode, { replace: false });
+      syncBranchesForMode();
       emit();
       paintShell();
       toast('ZoCo configurado para ' + mode + '. Puedes personalizarlo en Ajustes.');
@@ -598,8 +596,7 @@ function paintShell() {
       openVisualGiroSelector({selected:state.company?.mode||'general',onSelect:mode=>{
         if (mode === state.company?.mode) { toast('Este es tu giro actual'); return; }
         const name = MODES[mode]?.label || mode;
-        // Conservar la experiencia original: se cambia el giro dentro de ZoCo,
-        // sin abrir una ventana de demostración independiente.
+        const demo = window.__ZOCO_DEMO__ === true;
         // Confirmación visual propia de ZoCo: evita el diálogo nativo del navegador.
         const backdrop = document.createElement('div');
         backdrop.setAttribute('role','presentation');
@@ -609,7 +606,7 @@ function paintShell() {
         modal.setAttribute('aria-modal','true');
         modal.setAttribute('aria-labelledby','zoco-giro-confirm-title');
         modal.style.cssText='width:min(410px,100%);background:var(--surface,#fff);color:var(--text,#142033);border-radius:24px;padding:26px 22px 22px;box-sizing:border-box;box-shadow:0 24px 70px #0004;text-align:center;position:relative';
-        modal.innerHTML='<div style="width:60px;height:60px;border-radius:19px;background:#fff0e4;display:grid;place-items:center;margin:0 auto 16px;font-size:29px" aria-hidden="true">🏪</div><div style="font-size:12px;font-weight:800;letter-spacing:1.2px;color:#ea580c;margin-bottom:8px">CAMBIAR DE GIRO</div><h2 id="zoco-giro-confirm-title" style="font-size:23px;line-height:1.2;margin:0 0 12px">¿Quieres explorar este giro?</h2><p data-giro-name style="font-size:19px;font-weight:800;margin:0 0 13px"></p><p style="font-size:15px;line-height:1.5;opacity:.8;margin:0 0 18px">ZoCo cargará los productos y fotografías de ejemplo de este giro, con la misma interfaz de siempre.</p><div style="background:#f1f5f9;color:#334155;border-radius:12px;padding:12px;text-align:left;font-size:13px;line-height:1.5;margin-bottom:20px">🔒 Tus productos reales, clientes y ventas se conservarán.</div><div style="display:grid;gap:10px"><button type="button" data-confirm-giro style="background:#f97316;color:white;border:0;border-radius:13px;min-height:50px;font-size:16px;font-weight:800;cursor:pointer">Sí, cambiar de giro</button><button type="button" data-cancel-giro style="background:transparent;color:inherit;border:1px solid #cbd5e1;border-radius:13px;min-height:46px;font-size:15px;font-weight:700;cursor:pointer">Cancelar</button></div>';
+        modal.innerHTML='<div style="width:60px;height:60px;border-radius:19px;background:#fff0e4;display:grid;place-items:center;margin:0 auto 16px;font-size:29px" aria-hidden="true">🏪</div><div style="font-size:12px;font-weight:800;letter-spacing:1.2px;color:#ea580c;margin-bottom:8px">CAMBIAR DE GIRO</div><h2 id="zoco-giro-confirm-title" style="font-size:23px;line-height:1.2;margin:0 0 12px">¿Quieres cambiar de giro?</h2><p data-giro-name style="font-size:19px;font-weight:800;margin:0 0 13px"></p><p style="font-size:15px;line-height:1.5;opacity:.8;margin:0 0 18px">' + (demo ? 'Aquí se cargarán los ejemplos de este giro.' : 'Se cambiarán las secciones disponibles. Si quieres ver productos de ejemplo, abre el apartado Demo.') + '</p><div style="background:#f1f5f9;color:#334155;border-radius:12px;padding:12px;text-align:left;font-size:13px;line-height:1.5;margin-bottom:20px">🔒 Tus productos reales, clientes y ventas se conservarán.</div><div style="display:grid;gap:10px"><button type="button" data-confirm-giro style="background:#f97316;color:white;border:0;border-radius:13px;min-height:50px;font-size:16px;font-weight:800;cursor:pointer">Sí, cambiar de giro</button><button type="button" data-cancel-giro style="background:transparent;color:inherit;border:1px solid #cbd5e1;border-radius:13px;min-height:46px;font-size:15px;font-weight:700;cursor:pointer">Cancelar</button></div>';
         modal.querySelector('[data-giro-name]').textContent=name;
         backdrop.appendChild(modal);
         document.body.appendChild(backdrop);
@@ -624,10 +621,11 @@ function paintShell() {
           state.company.mode = mode;
           state.settings = state.settings || {};
           state.settings.extraCategoryModes = [];
-          // Sustituir exclusivamente los productos DEMO, nunca los reales.
-          loadDemoForMode(mode, { replace: true });
+          syncBranchesForMode();
+          if (demo) loadDemoForMode(mode, { replace: true });
+          else emit();
           paintShell();
-          toast('Ahora estás viendo '+name+' con sus productos de ejemplo.');
+          toast('Ahora estás viendo '+name+(demo ? ' con sus productos de ejemplo.' : '. Tu inventario se conservó.'));
         };
         modal.querySelector('[data-confirm-giro]').focus();
       }});

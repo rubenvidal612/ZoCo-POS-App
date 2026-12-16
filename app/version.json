@@ -1,8 +1,5 @@
 {
-  "version": "2.93.6",
+  "version": "2.93.7",
   "date": "2026-12-15",
-  "notes": [
-    "La promoción de bolsas en Cobrar solo está disponible en la zapatería RAMBER.",
-    "Sección y Se vende por ahora usan tarjetas con íconos al crear o editar productos."
-  ]
+  "notes": ["El inventario de cada giro queda libre de productos de ejemplo. Los ejemplos siguen disponibles en Demo."]
 }

@@ -12,12 +12,12 @@ import { cloudSession, cloudSignIn, cloudSignUp, cloudSignOut, ensureCompany, si
 import { openReturnModal, openAdjustmentModal, openTransferModal, openMixCalculator, openProduceModal, openKardex } from './views-inventory.js';
 import {
   state, emit, sectionsForMode, sizesFor, stockOf, totalStock, upsertProduct, deleteProduct,
-  cancelSale, sectionOf, resetDemo, fmtSize, upsertCustomer, ROLES, PERMS, can, currentUser,
+  cancelSale, sectionOf, fmtSize, upsertCustomer, ROLES, PERMS, can, currentUser,
   layawayPayment, cancelLayaway, upsertCoupon, registerSummary, upsertExpense, payExpense,
-  personalSummary, fixedMonthlyTotal, expenseMonthly, setSavingGoal, recordImport, undoImport, undoRecentProducts, resetToBlank, exportBackup,
+  personalSummary, fixedMonthlyTotal, expenseMonthly, setSavingGoal, recordImport, undoImport, undoRecentProducts, exportBackup,
   switchCompany, createCompany, MODES, CATEGORY_GROUPS, BUSINESS_FAMILIES, familyForMode, timeAction, dayStats, weekStats, payFor, hhmm, TIME_TYPES, payroll,
   addUserDoc, removeUserDoc, setUserCredential, setGoal, goalFor, goalProgress, sellerStats, commissionOf, addBaseCatalog,
-  returnSale, registerAdjustment, transferStock, productById, SECTIONS, saveSectionDef, sectionsForModeNow, loadDemoForMode, fillMissingDemoCategories, demoPhotoForProduct, removeDemoProducts, demoCount, addBranch, renameBranch, removeBranch, setCurrentBranch, UNITS, unitOf, fmtQty, isFractional, variantKey, variantsOf,
+  returnSale, registerAdjustment, transferStock, productById, SECTIONS, saveSectionDef, sectionsForModeNow, fillMissingDemoCategories, demoPhotoForProduct, addBranch, renameBranch, removeBranch, setCurrentBranch, UNITS, unitOf, fmtQty, isFractional, variantKey, variantsOf,
   PLANS, PLAN_ORDER, estimateBusinessTotal, currentPlan, planLimits, planUsage, canAdd, setPlan, migratePlan,
   commissionsOf, commissionSummary, recordCommission, voidCommission, setCommissionStatus, subscribe,
   isBetaFree, setBetaFree,
@@ -79,7 +79,7 @@ export function productsView(ctx) {
           <span style="font-size:12.5px;color:var(--muted)">${state.products.length} artículos</span>
           <div class="sp"></div>
           <button class="btn sm" id="new">+ Producto</button>
-          ${demoCount() ? '<button class="btn ghost sm" id="products-start-real" style="border:1px solid #f97316;color:#ea580c;font-weight:700">🚀 Agregar mis datos y productos</button>' : ''}
+          ${window.__ZOCO_DEMO__ === true ? `<a class="btn ghost sm" href="/?registro=1&giro=${encodeURIComponent(state.company.mode)}">🚀 Usar este giro</a>` : ''}
           <div class="sp"></div>
           <div class="search" style="max-width:280px"><span>🔍</span>
             <input id="pq" placeholder="Artículo, código o talla…"><span class="k">F3</span></div>
@@ -141,21 +141,6 @@ export function productsView(ctx) {
   const sel = new Set();
   pq.addEventListener('input', () => { q = pq.value.toLowerCase(); render(); });
   $('#new', root).onclick = () => editProduct(null);
-  // Transición explícita: deja el negocio en blanco, nunca borra por accidente.
-  $('#products-start-real', root)?.addEventListener('click', async () => {
-    const ok = await confirmDialog({
-      title: 'Agregar mis datos y productos',
-      message: '¿Quieres dejar ZoCo completamente en blanco para usar tu negocio real?\n\nSe eliminarán productos, ventas, clientes, movimientos y demás datos de prueba. También se borrarán los datos reales que hayas capturado en esta cuenta.\n\nSe conservan tu cuenta, negocio, sucursales, usuarios y configuración. Esta acción no se puede deshacer. Descarga un respaldo desde Ajustes si necesitas guardar algo.',
-      okText: 'Sí, comenzar desde cero',
-      danger: true,
-    });
-    if (!ok) return;
-    resetToBlank();
-    toast('Listo. ZoCo está en blanco para tu negocio.');
-    ctx.refreshShell?.();
-    location.hash = '#/productos';
-  });
-
   function paintBulk() {
     const bar = $('#bulk', root);
     const n = $('#bulk-n', root);
@@ -1633,18 +1618,12 @@ ${(Object.keys(state.branchesByMode || {}).length > 1) ? `
         </div>
       </div>
       <div class="panel">
-        <div class="panel-head"><h2>Datos de prueba</h2></div>
+        <div class="panel-head"><h2>Demostración y respaldo</h2></div>
         <div style="padding:16px">
-          <div style="font-size:12.5px;color:var(--muted);margin-bottom:12px">
-            ¿Ya vas a usar tu negocio de verdad? Empieza de cero: borra el catálogo y las ventas de ejemplo.
-            Se conservan tu empresa, sucursales, usuarios y configuración.
-          </div>
+          <div style="font-size:12.5px;color:var(--muted);margin-bottom:12px">Los ejemplos están separados de tu inventario real.</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn sm" id="blank">🧹 Empezar de cero</button>
-            <button class="btn ghost sm" id="demo-mode">🧪 Cargar ejemplos de mi giro</button>
-            <button class="btn ghost sm" id="demo-off" style="color:var(--danger)">🗑 Quitar ejemplos (demo)</button>
+            <a class="btn ghost sm" href="/demo.html?giro=${encodeURIComponent(state.company?.mode || 'shoe')}" target="_blank" rel="noopener">🧪 Abrir Demo de mi giro</a>
             <button class="btn ghost sm" id="backup">⬇ Descargar respaldo</button>
-            <button class="btn ghost sm" id="reset" style="color:var(--danger)">Restablecer demo</button>
           </div>
           <div class="hint" style="margin-top:8px">El respaldo guarda TODO en un archivo JSON por si quieres volver atrás.</div>
         </div>
@@ -1849,87 +1828,10 @@ ${(Object.keys(state.branchesByMode || {}).length > 1) ? `
     state.settings = state.settings || {};
     state.settings.extraCategoryModes = [...new Set(chosenCategories)]
       .filter(m => (CATEGORY_GROUPS[mode] || []).includes(m) && m !== mode);
-    // Si ya se está usando el catálogo de demostración, completar automáticamente
-    // las nuevas categorías seleccionadas, sin tocar productos reales.
-    const publicDemo = window.__ZOCO_DEMO__ === true;
-    const demoAdded = publicDemo || demoCount() > 0 ? fillMissingDemoCategories() : 0;
+    if (cambioGiro) syncBranchesForMode();
+    const demoAdded = fillMissingDemoCategories();
     toast(demoAdded ? 'Datos guardados · ' + demoAdded + ' ejemplos añadidos a las categorías' : 'Datos guardados');
     ctx.persist(); ctx.refreshShell?.();
-
-    // Al cambiar de giro: ofrece cargar ejemplos de ese giro
-    if (cambioGiro && !publicDemo) setTimeout(() => {
-      const m = modal({
-        title: 'Cambiaste a ' + (MODES[mode]?.label || mode),
-        body: `<div style="font-size:13px;line-height:1.5">
-          ¿Quieres cargar <b>productos de ejemplo</b> de este giro?
-          <div class="hint" style="margin-top:8px">
-            Solo reemplazan a otros ejemplos. <b>Tus productos reales no se tocan.</b>
-          </div>
-          <div class="hint" style="margin-top:6px">Tienes ${state.products.length} producto(s) en total y ${demoCount()} de ejemplo.</div>
-          <div class="hint" style="margin-top:8px"><b>Cada giro es un negocio aparte.</b>
-            En este giro, ${esc(state.company?.name || "tu negocio")} tendrá sus propias sucursales,
-            su catálogo y sus ventas, por separado de tus otros giros.</div>
-          ${state.products.length ? `<div class="hint" style="margin-top:10px">
-            ¿Quieres que <b>tus ${state.products.length} productos actuales</b> (por ejemplo zapatos) se quiten para empezar limpio con este giro?
-            Se guarda una copia por si te arrepientes.</div>` : ''}
-        </div>`,
-        foot: `<button class="btn ghost sm" data-close>Mantener mi catálogo</button>
-               <button class="btn ghost sm" id="demo-blank">Empezar en blanco</button>
-               <button class="btn sm" id="demo-load">Cargar ejemplos</button>
-               ${state.products.length ? '<button class="btn sm" id="demo-replace" style="background:var(--danger)">Reemplazar TODO</button>' : ''}`,
-      });
-      // Cada giro tiene sus propias sucursales: al cambiar, se activa su lista.
-      if (typeof syncBranchesForMode === 'function') syncBranchesForMode();
-      ctx.persist();
-      ctx.refreshShell?.();
-      m.root.classList.add('mode-demo-overlay');
-      m.root.querySelector('#demo-load').onclick = async () => {
-        // Para abarrotes se carga el catálogo base completo (103 con foto)
-        if (mode === 'abarrotes' || mode === 'farmacia' || mode === 'papeleria') {
-          try {
-            const lista = mode === 'farmacia'
-              ? (await import('./catalog-farmacia.js')).CATALOGO_FARMACIA
-              : mode === 'papeleria'
-                ? (await import('./catalog-papeleria.js')).CATALOGO_PAPELERIA
-                : (await import('./catalog-abarrotes.js')).CATALOGO_ABARROTES;
-            const r = addBaseCatalog(lista, { removeDemo: true });
-            m.close();
-            toast(r.nuevos + ' productos cargados · ponles precio');
-            ctx.refreshShell?.();
-            location.hash = '#/productos';
-            return;
-          } catch { /* si falla, cae al demo normal */ }
-        }
-        const n = loadDemoForMode(mode, { replace: true });
-        m.close();
-        toast(n + ' productos de ejemplo cargados · tus productos se conservaron');
-        ctx.refreshShell?.();
-        location.hash = '#/productos';
-      };
-      m.root.querySelector('#demo-replace')?.addEventListener('click', async () => {
-        const ok = await confirmDialog({
-          title: 'Reemplazar todo el catálogo',
-          message: `Se quitarán tus ${state.products.length} productos actuales y se cargarán los ejemplos de ${MODES[mode]?.label || mode}. Se guarda una copia en Respaldo por si te arrepientes.`,
-          okText: 'Sí, reemplazar', danger: true,
-        });
-        if (!ok) return;
-        try { localStorage.setItem('zoco.pos.antes-de-cambiar-giro', localStorage.getItem('zoco.pos.v1') || ''); } catch {}
-        state.products = [];
-        emit();
-        const n = loadDemoForMode(mode, { replace: false });
-        m.close();
-        toast('Catálogo reemplazado: ' + n + ' productos de ' + (MODES[mode]?.label || mode));
-        ctx.refreshShell?.();
-        location.hash = '#/productos';
-      });
-      m.root.querySelector('#demo-blank').onclick = () => {
-        state.products = [];
-        emit();
-        m.close();
-        toast('Catálogo vacío, listo para tu inventario');
-        location.hash = '#/productos';
-      };
-    }, 350);
   };
 
   $('#ai-k-show', root)?.addEventListener('click', () => {
@@ -1961,11 +1863,6 @@ ${(Object.keys(state.branchesByMode || {}).length > 1) ? `
       }
     } catch {}
     toast('Llave guardada en este dispositivo');
-  };
-
-  $('#reset', root).onclick = async () => {
-    const ok = await confirmDialog({ title: 'Restablecer demo', message: 'Se borrarán productos y ventas de prueba.', okText: 'Sí, borrar', danger: true });
-    if (ok) resetDemo();
   };
 
   // Impresora
@@ -2633,38 +2530,7 @@ ${(Object.keys(state.branchesByMode || {}).length > 1) ? `
     toast('Respaldo descargado');
   });
 
-  $('#demo-off', root)?.addEventListener('click', async () => {
-    const n = demoCount();
-    if (!n) { toast('No hay productos de ejemplo cargados'); return; }
-    const ok = await confirmDialog({
-      title: 'Quitar productos de ejemplo',
-      message: `Se eliminarán los ${n} productos de ejemplo (marcados DEMO). Tus productos reales no se tocan.`,
-      okText: 'Sí, quitarlos', danger: true,
-    });
-    if (!ok) return;
-    const del = removeDemoProducts();
-    toast(del + ' ejemplos eliminados · tus productos siguen ahí');
-    ctx.refreshShell?.();
-  });
 
-  $('#demo-mode', root)?.addEventListener('click', () => {
-    const n = loadDemoForMode(state.company.mode, { replace: true });
-    toast(n + ' ejemplos de ' + (MODES[state.company.mode]?.label || 'tu giro') + ' cargados');
-    ctx.refreshShell?.();
-    location.hash = '#/productos';
-  });
-
-  $('#blank', root)?.addEventListener('click', async () => {
-    const ok = await confirmDialog({
-      title: 'Empezar de cero',
-      message: 'Se borran los datos del DEMO: productos, ventas, clientes, apartados, cupones, gastos, caja, checador y metas.\n\nNO se toca: tu empresa, sucursales, usuarios y sus roles, tema, configuración ni la llave de IA. Las pestañas siguen igual.\n\nDespués carga tu inventario con "Importar". ¿Continuar?',
-      okText: 'Sí, empezar de cero', danger: true,
-    });
-    if (!ok) return;
-    resetToBlank();
-    ctx.refreshShell?.();
-    toast('Listo: tu negocio está en blanco');
-  });
   // Notificaciones y checador
   const notifBtn = $('#notif-enable', root);
   const notifState = $('#notif-state', root);

@@ -432,6 +432,7 @@ export function demoCount() {
 /** Completa solo las categorías activas que todavía no tienen ejemplos.
  * No elimina productos ni duplica ejemplos al guardar la configuración. */
 export function fillMissingDemoCategories() {
+  if (!DEMO) return 0;
   const modes = enabledCategoryModes();
   let added = 0;
   let photosUpdated = 0;
@@ -467,6 +468,7 @@ export function fillMissingDemoCategories() {
 }
 
 export function loadDemoForMode(mode, { replace = true } = {}) {
+  if (!DEMO) return 0;
   const allowedExtras = CATEGORY_GROUPS[mode] || [];
   const extras = (Array.isArray(state.settings?.extraCategoryModes) ? state.settings.extraCategoryModes : [])
     .filter((m) => m !== mode && allowedExtras.includes(m));
@@ -902,7 +904,7 @@ function seed() {
     ['Cartera Mini', 'carteras', 690, 'CAR'],
   ];
 
-  const products = base.map(([name, section, price, tag], i) => {
+  const products = DEMO ? base.map(([name, section, price, tag], i) => {
     const stock = {};
     sizesFor(section).forEach((s, ix) => {
       const n = ((ix * 7 + i * 3) % 5);
@@ -916,9 +918,9 @@ function seed() {
     return {
       id: uid('p'), name, section, price, cost: Math.round(price * 0.55),
       code: tag + '-' + (100 + i), color: COLORS[i % COLORS.length],
-      branchStock, active: true, catalog: true,
+      branchStock, active: true, catalog: true, isDemo: true,
     };
-  });
+  }) : [];
 
   return {
     version: 2,
@@ -1150,6 +1152,12 @@ function scopearSucursales(s) {
   if (!lista.some((b) => b.id === s.currentBranch)) s.currentBranch = lista[0].id;
   return s;
 }
+// La marca de origen, no el nombre ni la existencia, distingue los ejemplos.
+function removeRealCatalogExamples(snapshot) {
+  if (!DEMO && Array.isArray(snapshot.products) && snapshot.products.some(p => p?.isDemo === true)) {
+    snapshot.products = snapshot.products.filter(p => p?.isDemo !== true);
+  }
+}
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
@@ -1191,6 +1199,7 @@ function load() {
       }
     });
     try { scopearSucursales(migrated); } catch {}
+    removeRealCatalogExamples(migrated);
     // guarda reparaciones (usuarios, etc.) de inmediato
     try { localStorage.setItem(KEY, JSON.stringify(migrated)); } catch {}
     return migrated;
@@ -1232,6 +1241,7 @@ if (restockPublicDemo()) {
 let listeners = [];
 export function subscribe(fn) { listeners.push(fn); return () => (listeners = listeners.filter((f) => f !== fn)); }
 export function emit() {
+  removeRealCatalogExamples(state);
   restockPublicDemo();
   if (!state.personal || !Array.isArray(state.personal.movements)) state.personal = { movements: [] };
   save(); listeners.forEach((f) => f());
@@ -1274,6 +1284,8 @@ export async function hydrate() {
             merged.settings = { ...(merged.settings || {}), ...local.settings };
           }
         } catch {}
+        removeRealCatalogExamples(merged);
+        if (!merged.products.length && state.products.length) return 'local';
         Object.assign(state, merged);
         try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
         return 'server';
@@ -1399,6 +1411,7 @@ export function importBackup(text) {
 
   const merged = Array.isArray(datos.products) ? datos : { ...datos, products: datos.products || [] };
   Object.keys(state).forEach((k) => { delete state[k]; });
+  removeRealCatalogExamples(merged);
   Object.assign(state, merged);
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
   try { window.dispatchEvent(new CustomEvent('zoco:save')); } catch {}

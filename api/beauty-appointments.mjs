@@ -25,7 +25,7 @@ function withinHours(start,end,hours) {
 const sameTime=(start,duration)=>new Date(new Date(start).getTime()+duration*60000);
 function overlap(row,start,end) {return new Date(row.start_at)<end && new Date(row.end_at)>start}
 function commissionFor(data,service,professionalId) {
-  const p=(data?.products||[]).find(x=>x?.id===service.id);
+  const p=(data?.products||[]).find(x=>x?.isDemo!==true&&x?.id===service.id);
   const override=p?.beautyCommissionOverrides?.[professionalId];
   if(override&&['pct','fixed'].includes(override.type)&&Number.isFinite(Number(override.value))&&Number(override.value)>=0){
     return {type:override.type,value:override.type==='pct'?Math.min(100,Number(override.value)):Number(override.value)};
@@ -37,7 +37,7 @@ function cfgFor(data) {
   const active=beauty && data?.settings?.beautyBookingEnabled === true;
   const start=/^([01]\d|2[0-3]):[0-5]\d$/.test(data?.settings?.beautyStartHour||'')?data.settings.beautyStartHour:'09:00';
   const end=/^([01]\d|2[0-3]):[0-5]\d$/.test(data?.settings?.beautyEndHour||'')?data.settings.beautyEndHour:'20:00';
-  const services=(data?.products||[]).filter(p=>p?.section==='servicios'&&p.active!==false&&Number(p.price)>0).map(p=>({
+  const services=(data?.products||[]).filter(p=>p?.isDemo!==true&&p?.section==='servicios'&&p.active!==false&&Number(p.price)>0).map(p=>({
     id:clean(p.id,100),name:clean(p.name,100),price:Number(p.price),
     minutes:Math.min(480,Math.max(15,Number(p.bookingMinutes)||30)),
     commissionType:p.beautyCommissionType==='fixed'?'fixed':'pct',

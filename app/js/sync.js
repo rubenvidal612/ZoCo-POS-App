@@ -85,7 +85,7 @@ async function pushCloudOnce() {
 /** Cuenta registros "reales" de un estado (para saber si tiene negocio dentro). */
 function peso(d) {
   if (!d || typeof d !== 'object') return 0;
-  return (d.products || []).length + (d.sales || []).length + (d.customers || []).length
+  return (d.products || []).filter(p => p?.isDemo !== true).length + (d.sales || []).length + (d.customers || []).length
     + (d.purchases || []).length + (d.expenses || []).length + (d.layaways || []).length;
 }
 

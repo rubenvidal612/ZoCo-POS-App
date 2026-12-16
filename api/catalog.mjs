@@ -23,7 +23,7 @@ const json = (body, status = 200, cache = 'public, s-maxage=60, stale-while-reva
 
 /** Solo campos públicos de un producto. */
 function publicProduct(p) {
-  if (!p || p.active === false || p.catalog === false) return null;
+  if (!p || p.isDemo === true || p.active === false || p.catalog === false) return null;
   const branchStock = p.branchStock || {};
   const firstBranch = Object.values(branchStock)[0] || {};
   const sizes = Object.entries(firstBranch)
