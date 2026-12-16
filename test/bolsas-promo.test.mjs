@@ -64,3 +64,12 @@ test('solo RAMBER en su sección Zapatería recibe la promoción', async () => {
   s.state.company.nameByMode.shoe='Zapatería Ramber';
   assert.equal(s.cartTotals(c).total,500);
 });
+
+
+test('un producto nuevo del formulario conserva un ID aun si el borrador envía undefined', async () => {
+  const s=await load();
+  s.upsertProduct({id:undefined,name:'Bolsa nueva',section:'bolsas',price:280,sellBy:'pza'});
+  const p=s.state.products.find(x=>x.name==='Bolsa nueva');
+  assert.ok(p.id);
+  assert.equal(s.productById(p.id),p);
+});

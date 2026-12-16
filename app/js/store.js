@@ -1899,8 +1899,8 @@ export function upsertProduct(data) {
     Object.assign(p, data);
   } else {
     const p = {
-      id: uid('p'), active: true, catalog: true, color: COLORS[state.products.length % COLORS.length],
-      branchStock: {}, ...data,
+      active: true, catalog: true, color: COLORS[state.products.length % COLORS.length],
+      branchStock: {}, ...data, id: uid('p'),
     };
     state.products.push(p);
   }

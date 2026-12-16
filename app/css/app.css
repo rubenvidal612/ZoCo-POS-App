@@ -2475,3 +2475,5 @@ html, body { overscroll-behavior-y: contain; overscroll-behavior-x: none; }
 .checkout-promo-applied button{border:0;background:none;color:var(--brand-700);text-decoration:underline;min-height:44px;font:inherit;font-weight:800;cursor:pointer}
 .checkout-promo-option{border:1px solid var(--line);border-radius:13px;padding:14px;background:var(--brand-softer);color:var(--text)}
 .checkout-promo-option p{font-size:14px;margin:7px 0 0;color:var(--text-2)}
+.product-unit-label{min-width:0;overflow-wrap:anywhere;line-height:1.18}
+.product-unit-label small{display:block;color:var(--text-2);font-size:11px;font-weight:700;margin-top:2px}

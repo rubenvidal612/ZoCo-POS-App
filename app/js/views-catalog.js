@@ -409,6 +409,13 @@ export function productsView(ctx) {
       escolar: 'M7 7h10a3 3 0 0 1 3 3v10H4V10a3 3 0 0 1 3-3zM9 7V5a3 3 0 0 1 6 0v2M8 14h8',
       bolsas: 'M5 8h14l2 12H3L5 8zM8 9V6a4 4 0 0 1 8 0v3',
       carteras: 'M3 6h17v13H3zM3 9h17m0 3h-5v4h5',
+      pza: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4m-9 4v10m-5-16 9 4',
+      kg: 'M5 9h14l2 11H3zM9 9V7a3 3 0 1 1 6 0v2',
+      g: 'M5 20h14M12 4v16m-7-11h14m-12 0-3 5h6zm10 0-3 5h6z',
+      L: 'M9 3h6v4l3 4v9H6v-9l3-4zM9 7h6m0 8h2',
+      ml: 'M8 4h8v3l-1 2v11H9V9L8 7zm2 9h4m-4 3h3',
+      m: 'M3 14L14 3l7 7-11 11zm5-5 2 2m1-5 2 2m1-5 2 2',
+
     };
     return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[key] || 'M3 6h18v14H3zM3 10h18m-11 4h4'}"/></svg>`;
   };
@@ -451,9 +458,15 @@ export function productsView(ctx) {
                 ${sectionIcon(k)}<span>${esc(info.label)}</span><span class="selected-check" aria-hidden="true">✓</span></label>`).join('')}
             </div>
           </fieldset>
-          <div class="field"><label>Se vende por</label>
-            <select id="f-unit">${Object.entries(UNITS).map(([k, u]) => `<option value="${k}" ${(p?.sellBy || 'pza') === k ? 'selected' : ''}>${esc(u.label)}${k !== 'pza' ? ' (' + u.short + ')' : ''}</option>`).join('')}</select>
-            <div class="hint" style="margin-top:4px">Pieza = normal · kg/L/ml/m = venta a granel</div></div>
+          <fieldset class="field product-section-picker product-unit-picker">
+            <legend>Se vende por</legend>
+            <select id="f-unit" hidden aria-hidden="true" tabindex="-1">${Object.entries(UNITS).map(([k, u]) => `<option value="${esc(k)}" ${(p?.sellBy || 'pza') === k ? 'selected' : ''}>${esc(u.label)}</option>`).join('')}</select>
+            <div class="product-section-cards">
+              ${Object.entries(UNITS).map(([k, u]) => `<label class="product-section-card"><input type="radio" name="product-unit-choice" value="${esc(k)}" ${(p?.sellBy || 'pza') === k ? 'checked' : ''}>
+                ${sectionIcon(k)}<span class="product-unit-label">${esc(u.label)}${k === 'pza' ? '' : `<small>${esc(u.short)}</small>`}</span><span class="selected-check" aria-hidden="true">✓</span></label>`).join('')}
+            </div>
+            <div class="hint" style="margin-top:6px">Usa Pieza para artículos individuales y las demás unidades para venta a granel.</div>
+          </fieldset>
           <div class="field"><label>Precio de venta</label><input id="f-price" type="number" step="0.01" value="${esc(p?.price ?? draft.price ?? '')}" placeholder="0.00"></div>
           <div class="field"><label>Costo</label><input id="f-cost" type="number" step="0.01" value="${p?.cost ?? ''}" placeholder="0.00"></div>
           <div class="field" style="grid-column:1/-1">
@@ -520,14 +533,16 @@ export function productsView(ctx) {
     });
 
 
-    const sectionSelect = m.root.querySelector('#f-sec');
-    m.root.querySelectorAll('input[name="product-section-choice"]').forEach(input => {
-      input.onchange = () => {
-        if (!input.checked || sectionSelect.value === input.value) return;
-        sectionSelect.value = input.value;
-        sectionSelect.dispatchEvent(new Event('change', {bubbles:true}));
-      };
-    });
+    for (const [selectId, group] of [['#f-sec', 'product-section-choice'], ['#f-unit', 'product-unit-choice']]) {
+      const select = m.root.querySelector(selectId);
+      m.root.querySelectorAll(`input[name="${group}"]`).forEach(input => {
+        input.onchange = () => {
+          if (!input.checked || select.value === input.value) return;
+          select.value = input.value;
+          select.dispatchEvent(new Event('change', {bubbles:true}));
+        };
+      });
+    }
 
     // Variantes por color: pinta una rejilla por color
     const paintVariants = () => {
