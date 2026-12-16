@@ -178,3 +178,55 @@ thead { background: var(--ink); color: white; }
   .printing-flyer > .printable-flyer { display: block; max-width: 520px; margin: 1rem auto; border: 2px solid var(--accent); padding: 1.5rem; }
   .printable-flyer img { width: 100%; margin-bottom: 1rem; }
 }
+
+/* Captación: nítido en móvil y con el esquema de pago antes del resto del contenido. */
+.affiliate-landing { --ink:#10182b; --accent:#af410c; --tint:#fff3e6; background:#fffefa; }
+.affiliate-landing .site-header { background:#fffefa; }
+.affiliate-landing .nav > .btn { border-radius:999px; }
+.recruit { position:relative; isolation:isolate; color:#f8fafc; background:radial-gradient(ellipse at 86% 25%,#163447 0%,transparent 42%),radial-gradient(ellipse at 10% 98%,#562722 0%,transparent 53%),#10182b; padding-bottom:clamp(1.2rem,3vw,2.4rem); }
+.recruit .hero { grid-template-columns:minmax(0,1.13fr) minmax(0,1fr); padding-block:clamp(2.6rem,6vw,5.75rem) clamp(1.5rem,4vw,3.6rem); }
+.hero-copy { min-width:0; }
+.hero-kicker { display:flex; align-items:center; gap:.6rem; color:#ffe5c8; font-size:.74rem; font-weight:800; letter-spacing:.15em; }
+.hero-kicker span { width:.57rem; height:.57rem; flex:none; border-radius:50%; background:#27cadd; box-shadow:0 0 0 4px #27cadd30; }
+.recruit h1 { font-weight:875; font-size:clamp(2.65rem,5.7vw,5.55rem); line-height:1.02; text-wrap:initial; }
+.recruit em { color:#ffac4d; }
+.recruit .lead { max-width:33rem; color:#e4eaf2; font-size:clamp(1.06rem,1.9vw,1.25rem); }
+.recruit .actions { gap:.65rem; }
+.recruit .btn { min-height:49px; gap:.7rem; border-color:#ff9e39; border-radius:.85rem; background:#ff9e39; color:#211c25; }
+.recruit .btn:hover { background:#ffc57e; }
+.recruit .btn.secondary { border-color:#dbeafe55; background:#ffffff0d; color:#fff; }
+.recruit .btn.secondary:hover { background:#ffffff25; }
+.hero-status { margin:1rem 0 0; color:#e2e8f0; font-size:.85rem; }
+.hero-status strong { color:#8dedf4; }
+.hero-visual { display:grid; position:relative; min-width:0; align-items:end; }
+.recruit .hero-photo { min-height:0; height:clamp(205px,30vw,410px); width:100%; border-radius:1.65rem; object-position:54% 44%; outline:1px solid #e2e8f038; }
+.hero-example { position:relative; z-index:1; width:min(88%,21rem); justify-self:end; margin:-3.5rem 1rem 0 0; padding:1rem 1.2rem; color:#10182b; background:#fffefa; border:1px solid #ffdcc1; border-top:4px solid #08b9cd; border-radius:1.15rem; box-shadow:0 20px 55px #050d1c55; }
+.hero-example > span { display:block; color:#415468; font-size:.69rem; font-weight:825; letter-spacing:.09em; }
+.hero-example strong { display:block; color:#a53c08; line-height:1.08; font-size:clamp(2.15rem,4vw,3.1rem); letter-spacing:-.06em; }
+.hero-example strong small { font-size:.34em; letter-spacing:0; color:#354259; }
+.hero-example p { margin:.35rem 0 0; font-size:.84rem; }
+.three-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.8rem; }
+.three-steps a { display:flex; align-items:center; gap:.75rem; min-width:0; padding:.75rem .95rem; border-radius:1rem; border:1px solid #dbeafe3b; background:#10182b80; color:#fff; text-decoration:none; }
+.three-steps a:hover { background:#24374a; }
+.three-steps small { display:grid; flex:none; place-items:center; width:2.2rem; height:2.2rem; border-radius:.6rem; color:#9af3fa; background:#16455a; font-weight:800; }
+.three-steps b,.three-steps span span { display:block; }
+.three-steps span span { color:#d8e2ef; font-size:.82rem; }
+.three-steps i { margin-left:auto; color:#92ecf5; font-style:normal; }
+.affiliate-landing #comisiones { background:#f6f9fb; }
+.affiliate-landing .controls,.affiliate-landing .schedule { box-shadow:0 14px 40px #12233d0c; }
+.affiliate-landing .plans button { min-height:80px; }
+.affiliate-landing .closing { background:radial-gradient(ellipse at 10% 20%,#244961,transparent 65%),#10182b; }
+.affiliate-landing .closing .btn:not(.secondary) { background:#ff9e39; color:#211c25; border-color:#ff9e39; }
+
+@media (max-width:820px) {
+  .recruit .hero { grid-template-columns:minmax(0,1fr); gap:1.25rem; }
+  .recruit .hero-photo { height:clamp(165px,42vw,340px); }
+  .three-steps a { padding:.65rem; gap:.55rem; }
+}
+@media (max-width:560px) {
+  .recruit .hero { padding-top:1.75rem; }
+  .recruit .actions > a { width:auto; flex:1 1 142px; padding-inline:.55rem; font-size:.88rem; }
+  .hero-example { margin-right:.65rem; padding:.7rem .85rem; }
+  .three-steps { grid-template-columns:1fr; gap:.45rem; }
+  .three-steps a > span { display:flex; gap:.35rem .6rem; align-items:baseline; flex-wrap:wrap; }
+}

@@ -3555,8 +3555,7 @@ export function affiliatesView(ctx) {
             ${PLAN_ORDER.map((c) => `<div><b>${esc(PLANS[c].name)}</b><span>$${PLANS[c].affiliate} MXN / mes</span></div>`).join('')}
           </div>
           <div class="hint" style="margin-top:10px">
-            La comisión se genera cuando el referido paga su mensualidad, y se repite cada mes mientras siga activo.
-            Si hay reembolso o contracargo, se registra la devolución del mes.
+            Estos son los montos previstos por mensualidad elegible pagada. En la beta gratuita no se generan comisiones. Si un cobro se reembolsa o recibe un contracargo, deja de ser elegible.
           </div>
         </div>
       </div>

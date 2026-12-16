@@ -6,63 +6,77 @@
   <meta name="description" content="Conoce el programa de afiliados de ZoCo POS y calcula tus comisiones mensuales por cada negocio referido.">
   <title>ZoCo POS · Programa de afiliados</title>
   <link rel="icon" href="/zoco-icon.svg">
-  <link rel="stylesheet" href="/assets/landing-3/afiliados.css?v=4">
-  <script defer src="/assets/landing-2/referrals.js?v=3"></script>
+  <link rel="stylesheet" href="/assets/landing-3/afiliados.css?v=5">
+  <script defer src="/assets/landing-3/proyeccion.js?v=2"></script>
   <script defer src="/assets/landing-2/demo.js?v=6"></script>
   <script defer src="/js/landing-referral.js"></script>
-  <script defer src="/assets/landing-3/kit.js"></script>
+  <script defer src="/assets/landing-3/kit.js?v=2"></script>
 </head>
-<body>
+<body class="affiliate-landing">
 <header class="site-header">
   <div class="wrap nav">
-    <a class="brand" href="#inicio"><img src="/zoco-icon.svg" alt="" width="36" height="36"> ZoCo POS</a>
+    <a class="brand" href="#inicio"><img src="/assets/landing-3/zoco-z.svg" alt="" width="36" height="36"> ZoCo POS</a>
     <nav aria-label="Secciones"><a href="#comisiones">Comisiones</a><a href="#marca-blanca">Marca Blanca</a><a href="#giros">Giros</a><a href="#comparativa">Comparativa</a></nav>
     <a class="btn" href="/?registro=1#/afiliados">Quiero ser afiliado</a>
   </div>
 </header>
 <main id="inicio">
-  <section class="wrap hero">
-    <div>
-      <p class="eyebrow">Programa de afiliados · Hecho en México</p>
-      <h1>Construye tu cartera con <em>ZoCo</em></h1>
-      <p class="lead">Lleva tu negocio de afiliado en el celular. Comparte una demo, presenta ZoCo a comercios y da seguimiento desde donde estés.</p>
-      <p>Recibe una comisión cada vez que un negocio que referiste paga su suscripción.</p>
-      <div class="actions"><a class="btn" href="/?registro=1#/afiliados">Quiero ser afiliado</a><a class="btn secondary" href="/demo">Probar demo sin registro</a><a class="partner-link" href="#marca-blanca">Conoce Marca Blanca</a></div>
+  <section class="recruit" aria-labelledby="recruit-title">
+    <div class="wrap hero">
+      <div class="hero-copy">
+        <p class="hero-kicker"><span aria-hidden="true"></span> PROGRAMA DE AFILIADOS · ZOCO POS</p>
+        <h1 id="recruit-title">Recomienda ZoCo.<br><em>Gana cada mes.</em></h1>
+        <p class="lead">Ayuda a comercios a cobrar y controlar su inventario. Cuando un negocio que referiste paga una mensualidad elegible, su plan determina tu comisión.</p>
+        <div class="actions"><a class="btn" href="/?registro=1#/afiliados">Quiero ser afiliado <span aria-hidden="true">↗</span></a><a class="btn secondary" href="#comisiones">Calcula tus comisiones</a></div>
+        <p class="hero-status"><strong>Beta gratuita.</strong> Puedes probar ZoCo y conocer el programa. Hoy no se generan comisiones.</p>
+      </div>
+      <div class="hero-visual">
+        <img class="hero-photo" src="/assets/landing-3/equipo.webp" alt="Equipo de ZoCo en un comercio" width="674" height="386" fetchpriority="high">
+        <aside class="hero-example" aria-label="Ejemplo de comisión mensual">
+          <span>UN EJEMPLO CON ZOCO PRO</span>
+          <strong>$600 <small>MXN / mes</small></strong>
+          <p>5 comercios con mensualidad pagada × $120. No es ingreso garantizado.</p>
+        </aside>
+      </div>
     </div>
-    <img class="hero-photo" src="/assets/landing-3/equipo.webp" alt="Dos personas con polos azul marino de ZoCo en un comercio" width="674" height="386" fetchpriority="high">
+    <div class="wrap three-steps" aria-label="Cómo empezar">
+      <a href="/demo"><small>01</small><span><b>Abre la demo</b><span>Elige el giro del comercio.</span></span><i aria-hidden="true">↗</i></a>
+      <a href="#kit"><small>02</small><span><b>Presenta ZoCo</b><span>Usa los mensajes y flyers.</span></span><i aria-hidden="true">↗</i></a>
+      <a href="#comisiones"><small>03</small><span><b>Genera comisión</b><span>Cuando el comercio paga.</span></span><i aria-hidden="true">↗</i></a>
+    </div>
   </section>
   <section class="band" id="comisiones">
     <div class="wrap">
-      <div class="section-heading"><p class="eyebrow">Comisiones recurrentes</p><h2>¿Cuánto puede generar tu cartera?</h2><p>Elige un plan y desliza el control para revisar tus comisiones mes a mes.</p></div>
+      <div class="section-heading"><p class="eyebrow">Comisiones recurrentes</p><h2>Ponle números a tu cartera.</h2><p>Elige un plan. La comisión es por comercio referido y mensualidad efectivamente pagada.</p></div>
       <div class="sim">
         <div class="controls">
           <div class="plans" role="group" aria-label="Planes de ZoCo">
-            <button data-referral-plan="esencial" aria-pressed="false" type="button">Esencial <strong>$149</strong><small>Comisión $50</small></button>
-            <button data-referral-plan="pro" aria-pressed="true" type="button">Pro <strong>$295</strong><small>Comisión $150</small></button>
-            <button data-referral-plan="empresarial" aria-pressed="false" type="button">Empresarial <strong>$499</strong><small>Comisión $250</small></button>
+            <button data-referral-plan="esencial" aria-pressed="false" type="button">Esencial <strong>$149</strong><small>$50 MXN de comisión</small></button>
+            <button data-referral-plan="pro" aria-pressed="true" type="button">Pro <strong>$295</strong><small>$120 MXN de comisión</small></button>
+            <button data-referral-plan="empresarial" aria-pressed="false" type="button">Empresarial <strong>$499</strong><small>$200 MXN de comisión</small></button>
           </div>
-          <label class="field" for="clients">Negocios nuevos por mes <input id="clients" type="number" inputmode="numeric" min="1" max="40" step="1" value="5" required></label>
-          <label class="field" for="referral-month">Mes <output id="selected-month">12</output> de 12</label>
-          <input id="referral-month" type="range" min="1" max="12" value="12">
-          <p id="referral-rate">ZoCo Pro cuesta $295 MXN al mes y paga $150 MXN al mes por cliente activo.</p>
+          <label class="field" for="clients">Negocios nuevos por mes <input id="clients" type="number" inputmode="numeric" min="0" max="40" step="1" value="5" required></label>
+          <label class="field" for="referral-month">Mes <output id="selected-month">1</output> de 12</label>
+          <input id="referral-month" type="range" min="1" max="12" value="1">
+          <p id="referral-rate">ZoCo Pro cuesta $295 MXN al mes. Comisión prevista: $120 MXN por mensualidad elegible pagada.</p>
           <div class="metrics" aria-live="polite">
-            <div><span id="month-caption">Comisión del mes 12</span><strong id="month-income">$9,000</strong></div>
-            <div><span id="total-caption">Acumulado al mes 12</span><strong id="referral-total">$58,500</strong></div>
+            <div><span id="month-caption">Comisión del mes 1</span><strong id="month-income">$600</strong></div>
+            <div><span id="total-caption">Acumulado al mes 1</span><strong id="referral-total">$600</strong></div>
           </div>
-          <p><strong id="referral-active">60</strong> negocios activos en el mes seleccionado.</p>
+          <p><strong id="referral-active">5</strong> negocios que pagan en el mes seleccionado, según la simulación.</p>
         </div>
         <div class="table-scroll schedule" tabindex="0" role="region" aria-label="Detalle mensual de comisiones">
           <table><thead><tr><th scope="col">Mes</th><th scope="col">Comisión del mes</th><th scope="col">Acumulado</th></tr></thead><tbody id="referral-table"></tbody></table>
         </div>
       </div>
-      <p class="note">Cifras en MXN. La simulación supone que todos pagan desde el mes en que se incorporan y siguen pagando. Para las suscripciones anuales, la comisión se genera al cobrarse la anualidad. Durante la prueba gratuita, la comisión comienza con el primer pago.</p>
+      <p class="note">Simulación, no garantía de ingresos. Supone que todos los comercios nuevos pagan desde el primer mes y siguen pagando. No incluye cancelaciones ni devoluciones. Durante la beta gratuita no se generan comisiones.</p>
     </div>
   </section>
   <section class="wrap section" id="primer-cliente">
     <div class="partner-panel">
       <div><h2>Así consigues tu primer cliente</h2><p>Comparte la demo por WhatsApp con el dueño de una zapatería. Enséñale a consultar existencias por modelo, talla y color, y compártele tu enlace de afiliado.</p>
       <a class="btn" href="#comisiones" id="simulate-five">Simular con 5 negocios</a></div>
-      <p class="lead">Si el comercio contrata <strong>ZoCo Pro por $295 MXN al mes</strong>, recibes <strong>$150 MXN por cada mensualidad pagada</strong>.</p>
+      <p class="lead">Si el comercio contrata <strong>ZoCo Pro por $295 MXN al mes</strong>, la comisión prevista es de <strong>$120 MXN por cada mensualidad elegible que pague</strong>.</p>
     </div>
   </section>
   <section class="wrap section" id="marca-blanca">
@@ -70,7 +84,7 @@
       <div>
         <p class="eyebrow">Marca Blanca</p>
         <h2>Lanza tu propio punto de venta con tu marca</h2>
-        <p class="lead">Ponle tu nombre, logo y colores. Ofrécelo a tiendas, restaurantes, barberías y otros giros con el precio que tú decidas.</p>
+        <p class="lead">Ponle tu nombre, logo y colores. Consulta las condiciones para ofrecerlo a tiendas, restaurantes y otros giros con tu propia marca.</p>
         <div class="actions">
           <a class="btn" href="https://wa.me/529931520202?text=Hola%2C%20me%20interesa%20vender%20ZoCo%20con%20mi%20propia%20marca.%20%C2%BFMe%20puedes%20dar%20informaci%C3%B3n%20sobre%20Marca%20Blanca%3F">Consultar tarifa por WhatsApp</a>
         </div>
@@ -166,12 +180,12 @@
     <p class="note">Precios consultados el 27 de noviembre de 2026, en modalidad mensual. Las funciones incluidas varían por plan.</p>
     <div class="affiliate-highlights">
       <div class="affiliate-payout">
-        <h3>Recibe hasta el 51% del precio mensual como comisión</h3>
-        <p>Por cada negocio referido que mantenga su suscripción pagada.</p>
+        <h3>Hasta $200 MXN por mensualidad pagada</h3>
+        <p>Montos previstos por cada negocio referido que pague su suscripción elegible.</p>
         <dl class="payout-plans">
           <div><dt>Esencial</dt><dd><strong>$50</strong><span>34% de $149</span></dd></div>
-          <div><dt>Pro</dt><dd><strong>$150</strong><span>51% de $295</span></dd></div>
-          <div><dt>Empresarial</dt><dd><strong>$250</strong><span>50% de $499</span></dd></div>
+          <div><dt>Pro</dt><dd><strong>$120</strong><span>41% de $295</span></dd></div>
+          <div><dt>Empresarial</dt><dd><strong>$200</strong><span>40% de $499</span></dd></div>
         </dl>
         <p class="note">Comisiones en MXN. Porcentajes redondeados sobre el precio mensual de cada plan.</p>
         <a class="btn secondary" href="#comisiones">Simular mis comisiones</a>
@@ -187,11 +201,13 @@
     </div>
   </div></section>
   <section class="wrap section faq"><h2>Preguntas frecuentes</h2>
-    <details><summary>¿Cuándo genero una comisión?</summary><p>Cuando un negocio vinculado a tu código paga una suscripción elegible. La simulación muestra pagos mensuales. Para un plan anual, el cobro ocurre al pagar la anualidad.</p></details>
+    <details><summary>¿Cuándo genero una comisión?</summary><p>El esquema previsto requiere que el afiliado esté habilitado y que el negocio vinculado a su código pague una mensualidad elegible. Una prueba, un registro o un mes sin pago no generan comisión.</p></details>
     <details><summary>¿Cómo se vincula un negocio a mi cuenta?</summary><p>En Afiliados puedes copiar tu enlace con tu código. Compártelo para que el registro del comercio quede asociado a ti.</p></details>
+    <details><summary>¿Ya se están pagando comisiones?</summary><p>No. ZoCo está en beta gratuita. La fecha de activación y el calendario de liquidación se comunicarán antes de iniciar los pagos.</p></details>
+    <details><summary>¿Qué pasa si hay un reembolso?</summary><p>Una mensualidad reembolsada o con contracargo no cuenta como pago elegible. Las demás mensualidades elegibles se consideran por separado.</p></details>
     <details><summary>¿Puedo empezar desde el celular?</summary><p>Sí. Desde el navegador puedes abrir la demo, compartir tus enlaces y consultar el panel de Afiliados.</p></details>
   </section>
-  <section class="closing"><div class="wrap"><h2>Empieza con un negocio que ya conoces</h2><p>Muéstrale cómo cobrar y llevar su inventario con ZoCo. Cada renovación pagada puede seguir sumando a tu cartera.</p><div class="actions"><a class="btn" href="/?registro=1#/afiliados">Quiero ser afiliado</a><a class="btn secondary" href="/demo">Probar demo sin registro</a></div></div></section>
+  <section class="closing"><div class="wrap"><h2>Empieza con un negocio que ya conoces</h2><p>Muéstrale cómo cobrar y llevar su inventario con ZoCo. Prueba la demo y prepara tu primera presentación. En la beta gratuita todavía no hay comisiones.</p><div class="actions"><a class="btn" href="/?registro=1#/afiliados">Quiero ser afiliado</a><a class="btn secondary" href="/demo">Probar demo sin registro</a></div></div></section>
 </main>
 <footer class="wrap footer"><a class="brand" href="#inicio"><img src="/zoco-icon.svg" alt="" width="28" height="28"> ZoCo POS</a><a href="/#/afiliados">Entrar a Afiliados</a></footer>
 </body>

@@ -974,7 +974,7 @@ export const PLANS = {
     ],
   },
   pro: {
-    code: 'pro', name: 'ZoCo Pro', price: 295, affiliate: 150, zoco: 199,
+    code: 'pro', name: 'ZoCo Pro', price: 295, affiliate: 120, zoco: 175,
     limits: { branches: 2 },
     hint: 'Hasta 2 sucursales · usuarios ilimitados',
     ideal: 'Para quien ya abrió su segunda sucursal',
@@ -991,7 +991,7 @@ export const PLANS = {
     ],
   },
   empresarial: {
-    code: 'empresarial', name: 'ZoCo Empresarial', price: 499, affiliate: 250, zoco: 349,
+    code: 'empresarial', name: 'ZoCo Empresarial', price: 499, affiliate: 200, zoco: 299,
     limits: { branches: 10 },
     hint: 'Hasta 10 sucursales · usuarios ilimitados',
     ideal: 'Para cadenas con varias puertas',

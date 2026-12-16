@@ -1,12 +1,11 @@
 // Landing comercial dentro de ZoCo POS (fondo blanco, acento naranja).
 // Incluye simulador interactivo de ingresos por afiliación, mes con mes.
 import { el, esc, money, toast } from './ui.js';
+import { PLANS, PLAN_ORDER } from './store.js';
 
-const PAQUETES = [
-  { id: 'esencial', nombre: 'Esencial', precio: 149, comision: 50 },
-  { id: 'pro', nombre: 'Pro', precio: 295, comision: 150 },
-  { id: 'empresarial', nombre: 'Empresarial', precio: 499, comision: 250 },
-];
+const PAQUETES = PLAN_ORDER.map(id => ({
+  id, nombre: PLANS[id].name.replace(/^ZoCo /, ''), precio: PLANS[id].price, comision: PLANS[id].affiliate,
+}));
 
 const GIROS = ['Abarrotes', 'Farmacia', 'Papelería', 'Zapatería', 'Boutique', 'Ferretería',
   'Joyería', 'Óptica', 'Carnicería', 'Frutería', 'Panadería', 'Dulcería', 'Cosméticos', 'Celulares'];
@@ -78,8 +77,8 @@ export function landingView(ctx) {
       <div class="lp-af-head">
         <span class="lp-tag">Programa de afiliados</span>
         <h2>Gana mes con mes, no una sola vez.</h2>
-        <p>Cada negocio que refieras y siga activo te deja una <b>comisión recurrente</b>.
-          Se paga al instante en que el comercio paga su mensualidad o su paquete anual.</p>
+        <p>El programa prevé una <b>comisión recurrente</b> cuando un comercio referido paga una mensualidad elegible.
+          Durante la beta gratuita no se generan comisiones.</p>
       </div>
 
       <div class="lp-calc">
@@ -93,7 +92,7 @@ export function landingView(ctx) {
             </div>
           </div>
           <div class="lp-field">
-            <label>Personas que afilias al mes <b id="lp-people-v">4</b></label>
+            <label>Comercios referidos que empiezan a pagar al mes <b id="lp-people-v">4</b></label>
             <input type="range" id="lp-people" min="1" max="40" value="4" class="lp-range">
             <div class="lp-range-scale"><span>1</span><span>20</span><span>40</span></div>
           </div>

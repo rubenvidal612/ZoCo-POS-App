@@ -2,7 +2,7 @@ document.getElementById('simulate-five').addEventListener('click', () => {
   const clients = document.getElementById('clients');
   const month = document.getElementById('referral-month');
   clients.value = '5';
-  month.value = '12';
+  month.value = '1';
   document.querySelector('[data-referral-plan="pro"]').click();
 });
 
