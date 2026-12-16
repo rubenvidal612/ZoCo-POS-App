@@ -1594,7 +1594,15 @@ export function makeCart() { return { lines: [], discount: 0, coupon: null, bagP
 export const BAG_PAIR_PROMO_LABEL = '2 bolsas por $500';
 const BAG_PAIR_UNIT = 280;
 const BAG_PAIR_DISCOUNT = 60;
+// Solo para la sección de Zapatería del negocio RAMBER, no para otros giros ni demos.
+export function ramberBagPromoAvailable() {
+  if (DEMO || state.company?.mode !== 'shoe') return false;
+  const name = businessName().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+  return ['RAMBER', 'RAMBER CALZADOS Y BOLSAS', 'RAMBER CALZADO Y BOLSAS', 'ZAPATERIA RAMBER'].includes(name);
+}
 export function bagPairOffer(cart) {
+  if (!ramberBagPromoAvailable()) return { count: 0, pairs: 0, discount: 0, unitsByLine: new Map() };
   const eligible = (cart.lines || []).filter(l => {
     const qty = Number(l.qty);
     return productById(l.productId)?.section === 'bolsas' &&

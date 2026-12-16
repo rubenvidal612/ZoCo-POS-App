@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { importarStore } from './helpers/store.mjs';
-const load = async () => (await importarStore()).store;
+const load = async () => {
+  const s = (await importarStore()).store;
+  s.state.company.nameByMode = {shoe:'RAMBER Calzados y Bolsas'};
+  return s;
+};
 function item(s, name, section='bolsas', price=280, colors=[]) {
   s.upsertProduct({name, section, price, colors});
   const p=s.state.products.find(x=>x.name===name);
@@ -42,4 +46,21 @@ test('cobra por separado, baja stock por color y devuelve precio real sin prorra
   assert.equal(devolver(b,'Único|Café'),280);assert.equal(b.branchStock.b1['Único|Café'],4);
   assert.equal(devolver(b,'Único|Negro'),250);assert.equal(b.branchStock.b1['Único|Negro'],3);
   assert.equal(devolver(b,'Único|Negro'),250);assert.equal(sale.refunded,880);
+});
+
+test('solo RAMBER en su sección Zapatería recibe la promoción', async () => {
+  const s=await load(), c=s.makeCart(), p=item(s,'Bolsa');
+  s.addLine(c,p,'Único',2); c.bagPairPromo=true;
+  assert.equal(s.ramberBagPromoAvailable(),true);
+  assert.equal(s.cartTotals(c).total,500);
+  s.state.company.mode='boutique';
+  assert.equal(s.ramberBagPromoAvailable(),false);
+  assert.equal(s.cartTotals(c).total,560);
+  s.state.company.mode='shoe';
+  s.state.company.name='RAMBER';
+  s.state.company.nameByMode.shoe='Zapatería de prueba';
+  assert.equal(s.ramberBagPromoAvailable(),false, 'usa el negocio activo, no un nombre global');
+  assert.equal(s.cartTotals(c).total,560);
+  s.state.company.nameByMode.shoe='Zapatería Ramber';
+  assert.equal(s.cartTotals(c).total,500);
 });

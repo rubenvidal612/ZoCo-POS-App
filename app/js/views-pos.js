@@ -2,7 +2,7 @@
 import { $, el, money, esc, toast, modal, confirmDialog, readImageCompressed } from './ui.js';
 import {
   state, sectionsForMode, sizesFor, stockOf, totalStock, productById,
-  cartTotals, bagPairOffer, BAG_PAIR_PROMO_LABEL, addLine, commitSale, sectionOf, fmtSize, can, createLayaway, applyCoupon,
+  cartTotals, bagPairOffer, BAG_PAIR_PROMO_LABEL, ramberBagPromoAvailable, addLine, commitSale, sectionOf, fmtSize, can, createLayaway, applyCoupon,
   unitOf, isFractional, fmtQty, unitStep, round3, UNITS, variantsOf, variantKey, findByBarcode, upsertProduct, demoPhotoForProduct,
 } from './store.js';
 import { printTicket, ticketText } from './printer.js';
@@ -537,7 +537,7 @@ export function posView(ctx) {
 
   /* ---------------- PAY ---------------- */
   function openCheckoutPromo() {
-    if (!can('sales.discount')) return;
+    if (!can('sales.discount') || !ramberBagPromoAvailable()) return;
     const offer = bagPairOffer(cart);
     const blocked = (Number(cart.discount) > 0) || Boolean(cart.couponCode);
     const m = modal({
@@ -559,7 +559,7 @@ export function posView(ctx) {
     const t = cartTotals(cart);
     const canDiscount = can('sales.discount');
     const applied = cart.bagPairPromo && t.discount > 0;
-    const showPromo = sectionsForMode().some(([key]) => key === 'bolsas');
+    const showPromo = ramberBagPromoAvailable();
     box.className = 'posv pay-bg';
     box.innerHTML = `
       <div class="pay-screen">

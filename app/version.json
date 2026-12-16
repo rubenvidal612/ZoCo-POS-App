@@ -1,8 +1,8 @@
 {
-  "version": "2.93.4",
+  "version": "2.93.5",
   "date": "2026-12-15",
   "notes": [
-    "En Cobrar puedes aplicar 2 bolsas de $280 por $500, o usar un descuento manual.",
+    "La promoción de bolsas en Cobrar solo está disponible en la zapatería RAMBER.",
     "Nuevo selector de secciones con tarjetas e íconos al crear o editar productos."
   ]
 }
