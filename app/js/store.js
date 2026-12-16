@@ -1486,10 +1486,9 @@ export function returnSale(saleId, lines, reason, refundMethod) {
   for (const l of lines) {
     const qty = Number(l.qty) || 0;
     if (qty <= 0) continue;
-    const item = (sale.items || []).find((i) => i.productId === l.productId && String(i.size) === String(l.size));
+    const item = (sale.items || []).find(i => saleItemMatches(i, sale.promoLabel ? l : {...l, vkey: undefined}));
     if (!item) continue;
-    const already = (sale.returns || []).flatMap((r) => r.items)
-      .filter((i) => i.productId === l.productId && String(i.size) === String(l.size))
+    const already = saleReturnedQty(sale, item) + out.filter(i => saleItemMatches(i, item))
       .reduce((a, i) => a + Number(i.qty || 0), 0);
     const maxQty = Number(item.qty) - already;
     const q = Math.min(qty, maxQty);
@@ -1503,14 +1502,13 @@ export function returnSale(saleId, lines, reason, refundMethod) {
     const price = Number(item.price) || 0;
     // Se devuelve lo que el cliente pagó por esa pieza: si la venta tuvo descuento,
     // se prorratea; y nunca se reembolsa más de lo cobrado en la venta.
-    const netoUnitario = round2(price * fraccionCobrada(sale));
-    let subtotalLinea = round2(netoUnitario * q);
+    let subtotalLinea = saleRefundLineAmount(sale, item, q, already);
     const disponible = round2((Number(sale.total) || 0) - (Number(sale.refunded) || 0) - total);
     if (subtotalLinea > disponible) subtotalLinea = Math.max(0, disponible);
     total = round2(total + subtotalLinea);
     out.push({
-      productId: l.productId, name: item.name, size: item.size, qty: q,
-      price, netUnit: netoUnitario, subtotal: subtotalLinea,
+      productId: l.productId, name: item.name, size: item.size, vkey: item.vkey, qty: q,
+      price, netUnit: round2(subtotalLinea / q), subtotal: subtotalLinea,
     });
   }
   if (!out.length) return { ok: false, msg: 'Esas piezas ya fueron devueltas' };
@@ -1591,7 +1589,47 @@ export function transferStock(productId, size, fromId, toId, qty, note) {
 }
 
 /* ================= Carrito ================= */
-export function makeCart() { return { lines: [], discount: 0, coupon: null }; }
+export function makeCart() { return { lines: [], discount: 0, coupon: null, bagPairPromo: false }; }
+
+export const BAG_PAIR_PROMO_LABEL = '2 bolsas por $500';
+const BAG_PAIR_UNIT = 280;
+const BAG_PAIR_DISCOUNT = 60;
+export function bagPairOffer(cart) {
+  const eligible = (cart.lines || []).filter(l => {
+    const qty = Number(l.qty);
+    return productById(l.productId)?.section === 'bolsas' &&
+      (l.unit || 'pza') === 'pza' && Number(l.price) === BAG_PAIR_UNIT && Number.isSafeInteger(qty) && qty > 0;
+  });
+  const count = eligible.reduce((n, l) => n + Number(l.qty), 0);
+  const pairs = Math.floor(count / 2);
+  let left = pairs * 2;
+  const unitsByLine = new Map();
+  for (const l of eligible) {
+    const units = Math.min(left, Number(l.qty));
+    if (units) unitsByLine.set(l, units);
+    left -= units;
+  }
+  return { count, pairs, discount: pairs * BAG_PAIR_DISCOUNT, unitsByLine };
+}
+function appliedBagPairOffer(cart) {
+  // Una sola modalidad de descuento por venta.
+  return cart.bagPairPromo && !(Number(cart.discount) > 0) && !cart.couponCode ? bagPairOffer(cart) : null;
+}
+export function saleItemMatches(item, input) {
+  return item.productId === input.productId && (input.vkey != null
+    ? (item.vkey || fmtSize(item.size)) === input.vkey : String(item.size) === String(input.size));
+}
+export function saleReturnedQty(sale, item) {
+  const lookup = {...item, vkey: sale.promoLabel ? item.vkey : undefined};
+  return (sale.returns || []).flatMap(r => r.items || []).filter(x => saleItemMatches(x, lookup))
+    .reduce((sum, x) => sum + Number(x.qty || 0), 0);
+}
+export function saleRefundLineAmount(sale, item, qty, already = saleReturnedQty(sale, item)) {
+  const price = Number(item.price) || 0;
+  if (!sale.promoLabel) return round2(round2(price * fraccionCobrada(sale)) * qty);
+  const promoQtyRemaining = Math.max(0, Number(item.promoQty || 0) - already);
+  return round2(price * qty - (BAG_PAIR_DISCOUNT / 2) * Math.min(qty, promoQtyRemaining));
+}
 /** Precio de venta con el descuento del producto aplicado. */
 export function salePriceOf(p) {
   const base = Number(p?.price) || 0;
@@ -1639,7 +1677,7 @@ function cashPartOf(sale) {
 export function cartTotals(cart) {
   // round2 en cada paso: con ventas por kg los centavos flotantes rechazaban el importe mostrado.
   const subtotal = round2(cart.lines.reduce((a, l) => a + (Number(l.price) || 0) * (Number(l.qty) || 0), 0));
-  const discount = round2(Math.min(Number(cart.discount) || 0, subtotal));
+  const discount = round2(Math.min(appliedBagPairOffer(cart)?.discount ?? (Number(cart.discount) || 0), subtotal));
   return { subtotal, discount, total: round2(Math.max(0, subtotal - discount)), count: cart.lines.length };
 }
 export function addLine(cart, product, size, qty = 1, color = '') {
@@ -1756,6 +1794,7 @@ export function commitSale({ cart, method, received, customerName, note, custome
   }
   const foodChanges = foodPlan.changes || [];
   const t = cartTotals(cart);
+  const offer = appliedBagPairOffer(cart);
   const hasSplit = Array.isArray(payments) && payments.length;
   const totalReceived = hasSplit ? payments.reduce((a, p) => a + p.amount, 0) : (received ?? t.total);
   const esFiscal = (hasSplit
@@ -1766,7 +1805,8 @@ export function commitSale({ cart, method, received, customerName, note, custome
     branchId: state.currentBranch, branchName: branch().name,
     user: state.user?.name || state.company?.name || 'Caja', customer: customerName || '-', customerId: customerId || null,
     note: note || '',
-    items: cart.lines.map((l) => ({ ...l })),
+    items: cart.lines.map(l => ({...l, ...(offer?.pairs ? {promoQty: offer.unitsByLine.get(l) || 0} : {})})),
+    ...(offer?.pairs ? {promoLabel: BAG_PAIR_PROMO_LABEL, promoPairs: offer.pairs} : {}),
     subtotal: t.subtotal, discount: t.discount, total: t.total,
     method: hasSplit ? 'split' : method,
     payments: hasSplit ? payments : null,

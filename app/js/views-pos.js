@@ -2,7 +2,7 @@
 import { $, el, money, esc, toast, modal, confirmDialog, readImageCompressed } from './ui.js';
 import {
   state, sectionsForMode, sizesFor, stockOf, totalStock, productById,
-  cartTotals, addLine, commitSale, sectionOf, fmtSize, can, createLayaway, applyCoupon,
+  cartTotals, bagPairOffer, BAG_PAIR_PROMO_LABEL, addLine, commitSale, sectionOf, fmtSize, can, createLayaway, applyCoupon,
   unitOf, isFractional, fmtQty, unitStep, round3, UNITS, variantsOf, variantKey, findByBarcode, upsertProduct, demoPhotoForProduct,
 } from './store.js';
 import { printTicket, ticketText } from './printer.js';
@@ -442,7 +442,7 @@ export function posView(ctx) {
     $('#back', box).onclick = () => { screen = 'sell'; render(); };
     $('#clear', box).onclick = async () => {
       const ok = await confirmDialog({ title: 'Vaciar carrito', message: 'Se quitarán todos los artículos.', okText: 'Vaciar', danger: true });
-      if (ok) { cart.lines = []; cart.discount = 0; cart.couponCode = null; cart.couponValue = 0; render(); }
+      if (ok) { cart.lines = []; cart.bagPairPromo = false; cart.discount = 0; cart.couponCode = null; cart.couponValue = 0; render(); }
     };
     box.querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => {
       cart.lines = cart.lines.filter((l) => l.key !== b.dataset.rm); render();
@@ -477,14 +477,17 @@ export function posView(ctx) {
   }
 
   function openDiscount() {
+    if (!can('sales.discount')) return toast('No tienes permiso para descuentos');
     const t = cartTotals(cart);
     const m = modal({
-      title: 'Descuento',
+      title: 'Descuento manual',
       body: `<div class="field"><label>Monto</label><input id="d" type="number" min="0" step="0.01" value="${cart.discount || ''}" placeholder="0.00"></div>
-             <div style="font-size:12px;color:var(--muted)">Subtotal ${money(t.subtotal)}</div>`,
+             <div style="font-size:12px;color:var(--muted)">Subtotal ${money(t.subtotal)}${cart.bagPairPromo ? ' · Si aplicas un descuento manual, se quitará la promo.' : ''}</div>`,
       foot: `<button class="btn ghost sm" id="clear">Quitar</button><button class="btn sm" id="ok">Aplicar</button>`,
     });
     m.root.querySelector('#ok').onclick = () => {
+      cart.bagPairPromo = false;
+      cart.couponCode = null; cart.couponValue = 0;
       cart.discount = Math.max(0, Math.min(Number(m.root.querySelector('#d').value) || 0, t.subtotal));
       m.close(); render();
     };
@@ -492,6 +495,8 @@ export function posView(ctx) {
   }
 
   function openCoupon() {
+    if (!can('sales.discount')) return toast('No tienes permiso para descuentos');
+    if (cart.bagPairPromo) return toast('Quita la promoción antes de aplicar un cupón.');
     const t = cartTotals(cart);
     const m = modal({
       title: 'Aplicar cupón',
@@ -513,6 +518,7 @@ export function posView(ctx) {
   }
 
   function openLayaway() {
+    if (cart.bagPairPromo) return toast('Quita la promoción para apartar. La promoción se aplica al cobrar.');
     const m = modal({
       title: 'Apartar venta',
       body: '<div class="field"><label>Cliente</label><input id="lc" placeholder="Nombre del cliente"></div>'
@@ -522,7 +528,7 @@ export function posView(ctx) {
     m.root.querySelector('#ok').onclick = () => {
       const name = m.root.querySelector('#lc').value.trim() || 'Público';
       const lay = createLayaway({ cart, customerName: name });
-      cart.lines = []; cart.discount = 0; cart.couponCode = null; cart.couponValue = 0;
+      cart.lines = []; cart.bagPairPromo = false; cart.discount = 0; cart.couponCode = null; cart.couponValue = 0;
       m.close();
       toast('Apartado ' + lay.code + ' creado');
       screen = 'sell'; render();
@@ -530,16 +536,50 @@ export function posView(ctx) {
   }
 
   /* ---------------- PAY ---------------- */
+  function openCheckoutPromo() {
+    if (!can('sales.discount')) return;
+    const offer = bagPairOffer(cart);
+    const blocked = (Number(cart.discount) > 0) || Boolean(cart.couponCode);
+    const m = modal({
+      title: 'Aplicar promo',
+      body: `<div class="checkout-promo-option"><strong>${BAG_PAIR_PROMO_LABEL}</strong><p>Mezcla modelos o colores de la sección Bolsas que estén a $280 por pieza.</p>
+        <p>${blocked ? 'Quita el descuento o cupón actual para aplicar la promoción.' : offer.pairs
+          ? `En este carrito: ${offer.pairs * 2} piezas en promo · ahorras ${money(offer.discount)}.`
+          : `Agrega ${2 - offer.count} bolsa(s) de $280 para aplicar la promoción.`}</p></div>`,
+      foot: `<button class="btn ghost sm" data-close>Cancelar</button><button class="btn sm" id="apply-checkout-promo" ${blocked || !offer.pairs ? 'disabled' : ''}>Aplicar promo</button>`,
+    });
+    $('#apply-checkout-promo', m.root).onclick = () => {
+      if (!can('sales.discount') || Number(cart.discount) > 0 || cart.couponCode || !bagPairOffer(cart).pairs) return;
+      cart.bagPairPromo = true;
+      m.close(); render();
+    };
+  }
+
   function renderPay() {
     const t = cartTotals(cart);
+    const canDiscount = can('sales.discount');
+    const applied = cart.bagPairPromo && t.discount > 0;
+    const showPromo = sectionsForMode().some(([key]) => key === 'bolsas');
     box.className = 'posv pay-bg';
     box.innerHTML = `
       <div class="pay-screen">
         <header class="scr-head on-dark">
           <button class="back" id="back">←</button>
-          <h2>Método de Pago</h2>
+          <h2>Cobrar</h2>
         </header>
         <div class="pay-body">
+          <div class="checkout-review">
+            <ul class="checkout-lines">
+              ${cart.lines.map(l => `<li><span>${esc(l.name)}${l.color ? ' · ' + esc(l.color) : ''}<small>${fmtQty(l.qty, l.unit || 'pza')} × ${money(l.price)}</small></span><strong>${money(l.price * l.qty)}</strong></li>`).join('')}
+            </ul>
+            ${canDiscount ? `<div class="checkout-actions">
+              ${showPromo ? '<button type="button" class="btn ghost" id="checkout-promo"><span aria-hidden="true">◇</span> Aplicar promo</button>' : ''}
+              <button type="button" class="btn ghost" id="checkout-discount"><span aria-hidden="true">%</span> Descuento manual</button>
+            </div>` : ''}
+            ${applied ? `<div class="checkout-promo-applied"><strong>${BAG_PAIR_PROMO_LABEL}</strong>${canDiscount ? '<button type="button" id="checkout-remove-promo">Quitar</button>' : ''}</div>` : ''}
+            <div class="row-kv"><span>Subtotal</span><b>${money(t.subtotal)}</b></div>
+            ${t.discount ? `<div class="row-kv"><span>Descuento</span><b>−${money(t.discount)}</b></div>` : ''}
+          </div>
           <div class="pay-total-card">
             <div class="ptc-lbl">TOTAL A PAGAR</div>
             <div class="ptc-val">${money(t.total)}</div>
@@ -554,6 +594,12 @@ export function posView(ctx) {
         </div>
       </div>`;
     $('#back', box).onclick = () => { screen = 'cart'; render(); };
+    const promo = $('#checkout-promo', box);
+    if (promo) promo.onclick = openCheckoutPromo;
+    const discount = $('#checkout-discount', box);
+    if (discount) discount.onclick = openDiscount;
+    const remove = $('#checkout-remove-promo', box);
+    if (remove) remove.onclick = () => { cart.bagPairPromo = false; render(); };
     box.querySelectorAll('.pay-tile').forEach((b) => b.onclick = () => {
       const m = b.dataset.m;
       if (m === 'split') { screen = 'split'; render(); return; }
@@ -642,7 +688,7 @@ export function posView(ctx) {
     let sale;try { sale = commitSale({ cart, method: m, received: recv, customerName: ctx.customer, note: '', fiscalMode }); } catch(err) { if (!foodConfirm(err)) return; try { sale = commitSale({ cart, method: m, received: recv, customerName: ctx.customer, note: '', fiscalMode, allowFoodShortage:true }); } catch(e) { toast(e.message || 'No se pudo registrar la venta'); return; } }
     if (state.settings.saleNotifications && ['owner', 'admin'].includes(state.user.role)) notifySale(sale);
     lastSale = sale;
-    cart.lines = []; cart.discount = 0; cart.couponCode = null; cart.couponValue = 0;
+    cart.lines = []; cart.bagPairPromo = false; cart.discount = 0; cart.couponCode = null; cart.couponValue = 0;
     screen = 'success';
     render();
   }
@@ -860,12 +906,13 @@ export function posView(ctx) {
       let sale;try { sale = commitSale({ cart, method: 'split', received: t.total, payments, customerName: ctx.customer, note: '', fiscalMode }); } catch(err) { if (!foodConfirm(err)) return; try { sale = commitSale({ cart, method: 'split', received: t.total, payments, customerName: ctx.customer, note: '', fiscalMode, allowFoodShortage:true }); } catch(e) { toast(e.message || 'No se pudo registrar la venta'); return; } }
       if (state.settings.saleNotifications && ['owner', 'admin'].includes(state.user.role)) notifySale(sale);
       lastSale = sale;
-      cart.lines = []; cart.discount = 0; cart.couponCode = null; cart.couponValue = 0;
+      cart.lines = []; cart.bagPairPromo = false; cart.discount = 0; cart.couponCode = null; cart.couponValue = 0;
       screen = 'success'; render();
     };
   }
 
   function render() {
+    if (cart.bagPairPromo && (!bagPairOffer(cart).pairs || !can('sales.discount'))) cart.bagPairPromo = false;
     if (screen === 'sell') renderSell();
     else if (screen === 'cart') renderCart();
     else if (screen === 'pay') renderPay();
@@ -902,7 +949,7 @@ export function ticketHTML(sale) {
     ${sale.items.map((l) => `<div class="r"><span>${l.qty}x ${esc(l.name)} T.${esc(l.size)}</span><span>${money(l.price * l.qty)}</span></div>`).join('')}
     <div class="sep"></div>
     <div class="r"><span>Subtotal</span><span>${money(sale.subtotal)}</span></div>
-    ${sale.discount ? `<div class="r"><span>Descuento</span><span>−${money(sale.discount)}</span></div>` : ''}
+    ${sale.discount ? `<div class="r"><span>${esc(sale.promoLabel || 'Descuento')}</span><span>−${money(sale.discount)}</span></div>` : ''}
     <div class="r tot"><span>TOTAL</span><span>${money(sale.total)}</span></div>
     <div class="r"><span>${mName}</span><span>${money(sale.received)}</span></div>
     ${sale.payments ? sale.payments.map((p) => `<div class="r"><span>· ${esc(mName[p.method] || p.method)}</span><span>${money(p.amount)}</span></div>`).join('') : ''}

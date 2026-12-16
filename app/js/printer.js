@@ -104,7 +104,7 @@ export function ticketText(sale) {
 
   rule();
   pair('Subtotal', money(sale.subtotal));
-  if (sale.discount) pair('Descuento', '-' + money(sale.discount));
+  if (sale.discount) pair(sale.promoLabel || 'Descuento', '-' + money(sale.discount));
   line('='.repeat(W));
   pair('TOTAL', money(sale.total));
   const mName = { cash: 'Efectivo', debit: 'Debito', credit: 'Credito', other: 'Otro', split: 'Mixto', credit_sale: 'Credito cliente' };

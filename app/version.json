@@ -1,9 +1,8 @@
 {
-  "version": "2.93.3",
-  "date": "2026-12-01",
+  "version": "2.93.4",
+  "date": "2026-12-15",
   "notes": [
-    "Se quitó Probar intro del menú y la barra superior",
-    "La vista de bienvenida alterna cinco ilustraciones de distintos giros con zoom suave",
-    "Los datos reales no se modifican al previsualizar la bienvenida"
+    "En Cobrar puedes aplicar 2 bolsas de $280 por $500, o usar un descuento manual.",
+    "Nuevo selector de secciones con tarjetas e íconos al crear o editar productos."
   ]
 }

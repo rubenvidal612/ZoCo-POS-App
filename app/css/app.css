@@ -2451,3 +2451,27 @@ html, body { overscroll-behavior-y: contain; overscroll-behavior-x: none; }
   .tb-giro-nombre{font-size:11px}
   .nav-vertical-group{margin-top:0}
 }
+/* ZoCo: secciones de producto y ajustes antes de elegir método de pago */
+.product-section-picker{padding:0;border:0;margin:0;min-width:0;grid-column:1/-1}
+.product-section-picker legend{padding:0;margin:0 0 7px;color:var(--text-2);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.35px}
+.product-section-picker select[hidden]{display:none}
+.product-section-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.product-section-cards label.product-section-card{display:flex;position:relative;align-items:center;gap:8px;min-height:49px;padding:9px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:14px;font-weight:750;text-transform:none;letter-spacing:0;margin:0;cursor:pointer}
+.product-section-card>svg{width:22px;height:22px;flex:0 0 22px}
+.product-section-card>input{position:absolute;clip-path:inset(50%);width:1px;height:1px;opacity:0}
+.product-section-card .selected-check{margin-left:auto;visibility:hidden;width:17px;height:17px;display:grid;place-items:center;color:white;background:var(--brand-700);border-radius:50%;font-size:11px;flex:0 0 17px}
+.product-section-cards .product-section-card:has(input:checked){border-color:var(--brand);background:var(--brand-soft)}
+.product-section-card:has(input:checked) .selected-check{visibility:visible}
+.product-section-card:has(input:focus-visible){outline:2px solid var(--brand-700);outline-offset:2px}
+.checkout-review{padding:14px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:16px;margin-bottom:12px}
+.checkout-lines{padding:0;margin:0 0 12px;list-style:none}
+.checkout-lines li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;font-weight:750;overflow-wrap:anywhere}
+.checkout-lines li small{display:block;color:var(--text-2);font-weight:600;margin-top:3px}
+.checkout-lines li strong{flex:none}
+.checkout-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.checkout-actions .btn{flex:1 1 125px;min-height:44px;height:auto;padding:8px;font-size:13px;white-space:normal}
+.checkout-actions span{color:var(--brand-700);font-size:17px}
+.checkout-promo-applied{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;margin-bottom:12px;padding:0 10px;border-radius:10px;background:var(--brand-soft);font-size:14px}
+.checkout-promo-applied button{border:0;background:none;color:var(--brand-700);text-decoration:underline;min-height:44px;font:inherit;font-weight:800;cursor:pointer}
+.checkout-promo-option{border:1px solid var(--line);border-radius:13px;padding:14px;background:var(--brand-softer);color:var(--text)}
+.checkout-promo-option p{font-size:14px;margin:7px 0 0;color:var(--text-2)}

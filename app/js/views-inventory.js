@@ -2,7 +2,7 @@
 import { el, money, esc, toast, modal, confirmDialog } from './ui.js';
 import {
   state, emit, sizesFor, stockOf, fmtSize, productById, totalStock,
-  returnSale, registerAdjustment, transferStock, recipeNeeds, produceBatch,
+  returnSale, saleReturnedQty, saleRefundLineAmount, registerAdjustment, transferStock, recipeNeeds, produceBatch,
   cashBreakdown, closeRegisterZ, listCuts,
 } from './store.js';
 
@@ -22,10 +22,7 @@ export function openReturnModal(saleId, onDone) {
   const sale = state.sales.find((s) => s.id === saleId);
   if (!sale) return;
 
-  const yaDevuelto = (l) => (sale.returns || [])
-    .flatMap((r) => r.items)
-    .filter((i) => i.productId === l.productId && String(i.size) === String(l.size))
-    .reduce((a, i) => a + Number(i.qty || 0), 0);
+  const yaDevuelto = l => saleReturnedQty(sale, l);
 
   const items = (sale.items || []).map((l, i) => ({ ...l, idx: i, disp: Number(l.qty) - yaDevuelto(l) }));
   const pick = new Map();
@@ -42,7 +39,7 @@ export function openReturnModal(saleId, onDone) {
           <div class="ret-row ${l.disp <= 0 ? 'off' : ''}">
             <div class="ret-info">
               <b>${esc(l.name)}</b>
-              <span>Talla ${esc(fmtSize(l.size))} · ${money0(l.price)} · vendidas ${l.qty}${l.disp < l.qty ? ` · devueltas ${l.qty - l.disp}` : ''}</span>
+              <span>Talla ${esc(fmtSize(l.size))}${l.colorVariant ? ` · ${esc(l.colorVariant)}` : ''} · ${money0(l.price)} · vendidas ${l.qty}${l.disp < l.qty ? ` · devueltas ${l.qty - l.disp}` : ''}</span>
             </div>
             ${l.disp > 0 ? `
               <div class="ret-qty">
@@ -82,7 +79,7 @@ export function openReturnModal(saleId, onDone) {
       const q = Math.max(0, Math.min(Number(inp.value) || 0, items[i].disp));
       if (String(q) !== inp.value) inp.value = q;
       pick.set(i, q);
-      t += q * Number(items[i].price || 0);
+      t += saleRefundLineAmount(sale, items[i], q);
     });
     root.querySelector('#ret-total').textContent = money0(t);
     return t;
@@ -107,12 +104,12 @@ export function openReturnModal(saleId, onDone) {
     const lines = [...pick.entries()]
       .filter(([, q]) => q > 0)
       .map(([i, q]) => ({
-        productId: items[i].productId, size: items[i].size, qty: q,
+        productId: items[i].productId, size: items[i].size, vkey: items[i].vkey, qty: q,
         price: items[i].price, name: items[i].name,
       }));
     if (!lines.length) { toast('Elige al menos una pieza'); return; }
 
-    const total = lines.reduce((a, l) => a + l.price * l.qty, 0);
+    const total = recalc();
     const ok = await confirmDialog({
       title: 'Confirmar devolución',
       message: `Se devolverán ${lines.length} artículo(s) por ${money0(total)} y el inventario se repondrá.`,

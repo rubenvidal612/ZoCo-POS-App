@@ -401,6 +401,18 @@ export function productsView(ctx) {
     });
   }
 
+  const sectionIcon = key => {
+    const paths = {
+      dama: 'M3 17c4-1 8-6 11-11l4 4 2 7h-4l-1-4c-3 4-6 6-12 6z',
+      infantil: 'M5 15c0-1 2-2 4-3l2-6h4l2 7 4 2v4H4v-2zM8 19v-2',
+      caballero: 'M3 15l5-1 5-6 3 3 4 1 1 6H3zM3 18h18M11 11l2 1m0-3 2 1',
+      escolar: 'M7 7h10a3 3 0 0 1 3 3v10H4V10a3 3 0 0 1 3-3zM9 7V5a3 3 0 0 1 6 0v2M8 14h8',
+      bolsas: 'M5 8h14l2 12H3L5 8zM8 9V6a4 4 0 0 1 8 0v3',
+      carteras: 'M3 6h17v13H3zM3 9h17m0 3h-5v4h5',
+    };
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[key] || 'M3 6h18v14H3zM3 10h18m-11 4h4'}"/></svg>`;
+  };
+
   function editProduct(id, draft = {}) {
     const p = id ? state.products.find((x) => x.id === id) : null;
     const secs = sectionsForMode();
@@ -431,8 +443,14 @@ export function productsView(ctx) {
           <div class="field"><label>Marca (opcional)</label><input id="f-brand" value="${esc(p?.brand || '')}" placeholder="Ej. Coca-Cola"></div>
           <div class="field"><label>Código / SKU</label><input id="f-code" value="${esc(p?.code ?? draft.code ?? '')}" placeholder="AIR-100"></div>
           <div class="field"><label>Color / Variante</label><input id="f-color" value="${esc(p?.color ?? draft.color ?? '')}" placeholder="Negro, Rojo…"></div>
-          <div class="field"><label>Sección</label>
-            <select id="f-sec">${secs.map(([k, s]) => `<option value="${k}" ${k === section ? 'selected' : ''}>${esc(s.label)}</option>`).join('')}</select></div>
+          <fieldset class="field product-section-picker">
+            <legend>Sección</legend>
+            <select id="f-sec" hidden aria-hidden="true" tabindex="-1">${secs.map(([k, info]) => `<option value="${esc(k)}" ${k === section ? 'selected' : ''}>${esc(info.label)}</option>`).join('')}</select>
+            <div class="product-section-cards">
+              ${secs.map(([k, info]) => `<label class="product-section-card"><input type="radio" name="product-section-choice" value="${esc(k)}" ${k === section ? 'checked' : ''}>
+                ${sectionIcon(k)}<span>${esc(info.label)}</span><span class="selected-check" aria-hidden="true">✓</span></label>`).join('')}
+            </div>
+          </fieldset>
           <div class="field"><label>Se vende por</label>
             <select id="f-unit">${Object.entries(UNITS).map(([k, u]) => `<option value="${k}" ${(p?.sellBy || 'pza') === k ? 'selected' : ''}>${esc(u.label)}${k !== 'pza' ? ' (' + u.short + ')' : ''}</option>`).join('')}</select>
             <div class="hint" style="margin-top:4px">Pieza = normal · kg/L/ml/m = venta a granel</div></div>
@@ -501,6 +519,15 @@ export function productsView(ctx) {
       foot: `<button class="btn ghost sm" data-close>Cancelar</button><button class="btn sm" id="save">Guardar</button>`,
     });
 
+
+    const sectionSelect = m.root.querySelector('#f-sec');
+    m.root.querySelectorAll('input[name="product-section-choice"]').forEach(input => {
+      input.onchange = () => {
+        if (!input.checked || sectionSelect.value === input.value) return;
+        sectionSelect.value = input.value;
+        sectionSelect.dispatchEvent(new Event('change', {bubbles:true}));
+      };
+    });
 
     // Variantes por color: pinta una rejilla por color
     const paintVariants = () => {
@@ -571,6 +598,7 @@ export function productsView(ctx) {
         <div style="font-size:11px;font-weight:800;color:var(--text-2);margin-bottom:3px">${fmtSize(s)}</div>
         <input class="sz-in" data-size="${fmtSize(s)}" type="number" min="0" step="1" value="0"
           style="width:100%;height:36px;text-align:center;border:1px solid var(--line);border-radius:8px;font-weight:700"></div>`).join('');
+      paintVariants();
     };
 
     let pendingImage = p?.image || null;
