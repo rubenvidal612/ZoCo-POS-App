@@ -2598,3 +2598,53 @@ html, body { overscroll-behavior-y: contain; overscroll-behavior-x: none; }
   .posv .sell-wrap .pgrid.sq:not(.sell-list) .sq-out{font-size:10px}
   .posv .sell-wrap .pcard-add{min-height:100px}
 }
+
+/* Asistente IA: el acceso a la conexión no se desplaza con los mensajes. */
+.ai-shell{display:flex;min-width:0;gap:0}
+.ai-shell>.ai-main{flex:1;min-width:0}
+.ai-connection{flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 12px;background:#fff;border-top:1px solid var(--line);color:var(--muted,#526179);font-size:12px;font-weight:750}
+.ai-connection>span{display:flex;align-items:center;gap:6px}
+.ai-connection>span::before{content:'';width:7px;height:7px;border-radius:50%;background:#758399;flex:none}
+.ai-connection[data-status=ready]>span::before{background:#25824d}
+.ai-connection[data-status=warning]>span::before{background:#bf5c00}
+.ai-connection button{display:flex;gap:7px;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:6px 10px;border:1px solid #fed4ba;border-radius:11px;background:#fff1e7;color:#9a3710;font:inherit;cursor:pointer}
+.ai-connection button img{width:17px;height:17px;object-fit:contain}
+.ai-connection[data-status=ready] button{background:#e9f7ef;border-color:#bbdfcb;color:#145c36}
+.ai-connection[data-status=warning] button{background:#fff3de;border-color:#f2cf9f;color:#843904}
+.ai-connection + .ai-input{border-top:0;padding-top:4px}
+.ai-connect-dialog{width:min(660px,calc(100% - 28px));max-height:min(830px,calc(100dvh - 28px));padding:0;border:1px solid #dbe4ef;border-radius:19px;color:#14203a;background:#fff;overflow:auto;overscroll-behavior:contain;box-shadow:0 18px 60px #13214136}
+.ai-connect-dialog::backdrop{background:#10203c75}
+.ai-connect-top{position:sticky;top:0;z-index:1;background:#fff;padding:10px 18px 12px;border-bottom:1px solid #dfe8f0}
+.ai-connect-top h2{margin:4px 0;font-size:23px}
+.ai-connect-top p{margin:0;color:#536482;font-size:14px}
+.ai-connect-top button{min-height:44px}
+.ai-connect-body{padding:14px 18px 18px}
+.ai-connect-label{font-size:13px;font-weight:800;display:block;margin-bottom:6px}
+.ai-connect-body input,.ai-connect-body select{width:100%;min-width:0;min-height:44px;font-size:16px;padding:8px 10px;border:1px solid #d2deeb;border-radius:11px;background:#fff;color:#14203a}
+.ai-connect-body [hidden]{display:none!important}
+.ai-provider-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:11px}
+.ai-provider-card{display:flex;align-items:center;gap:7px;min-height:58px;min-width:0;padding:8px 9px;text-align:left;color:#15213b;background:#f7faff;border:1px solid #d9e4ef;border-radius:12px;cursor:pointer}
+.ai-provider-card b{font-size:13px;overflow-wrap:anywhere}
+.ai-provider-card img,.ai-credential-form img{width:24px;height:24px;object-fit:contain;flex:none}
+.ai-provider-card[aria-pressed=true]{background:#fff2e8;border-color:#f07a36}
+.ai-check{display:none;margin-left:auto;color:#a44410}
+.ai-provider-card[aria-pressed=true] .ai-check{display:inline}
+.ai-custom{min-height:44px;margin:6px 0}
+.ai-credential-form{border-top:1px solid #dce5ee;padding-top:10px}
+.ai-credential-form h3{display:flex;align-items:center;gap:7px;margin:0 0 12px}
+.ai-credential-form .field label{display:block;color:#14203a}
+.ai-credential-form a{display:inline-block;color:#9b390a;font-weight:800;font-size:12px;margin:7px 0 0}
+.ai-key-note,.ai-no-providers{font-size:13px;line-height:1.4;color:#4a5c78;margin:10px 0}
+.ai-connect-actions{display:flex;gap:7px;flex-wrap:wrap}
+.ai-connect-actions button,.ai-credential-form [data-ai-basic]{min-height:44px}
+.ai-credential-form [data-ai-result]{font-size:13px;color:#17233b;margin:8px 0}
+.ai-credential-form [data-ai-result=error]{color:#a52619}
+.ai-credential-form [data-ai-result=ok]{color:#146539}
+@media(max-width:540px){
+  .ai-connect-dialog{width:100%;height:100dvh;max-height:100dvh;max-width:100%;margin:0;border:0;border-radius:0}
+  .ai-provider-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ai-connect-top{padding-top:max(8px,env(safe-area-inset-top))}
+  .ai-connect-body{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  .ai-main .ai-head{min-height:56px;flex:0 0 auto}
+  .ai-shell .zoco-mascot-header{max-height:45px;max-width:48px;object-fit:contain}
+}

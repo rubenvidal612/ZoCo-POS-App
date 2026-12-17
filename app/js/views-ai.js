@@ -1,40 +1,24 @@
 import { mascotMarkup } from './mascot.js';
 // Agente IA: conoce la plataforma y responde con la API key del cliente.
 import { el, money, esc, toast, modal } from './ui.js';
-import { state, emit, MODES } from './store.js';
+import { state, emit, MODES, currentUser } from './store.js';
 import { ACTIONS, localIntent, parseAction, describeAction, runAction, canRun } from './ai-actions.js';
 import { TOOL_DEFS, runQuery } from './ai-tools.js';
 import { openImportModal } from './importer.js';
 import { readImageCompressed } from './ui.js';
 
 const PROVIDERS = {
-  gemini: {
-    label: 'Google Gemini', keyHint: 'AIza…', default: 'gemini-2.5-flash',
-    models: ['gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'],
-  },
-  openai: {
-    label: 'OpenAI', keyHint: 'sk-…', default: 'gpt-5',
-    models: ['gpt-5', 'gpt-5-mini', 'gpt-4.1', 'gpt-4.1-mini', 'gpt-4o', 'gpt-4o-mini', 'o3'],
-  },
-  deepseek: {
-    label: 'DeepSeek', keyHint: 'sk-…', default: 'deepseek-chat',
-    models: ['deepseek-chat', 'deepseek-reasoner'],
-  },
-  anthropic: {
-    label: 'Anthropic', keyHint: 'sk-ant-…', default: 'claude-sonnet-4-5',
-    models: ['claude-opus-4-1', 'claude-sonnet-4-5', 'claude-3-7-sonnet-latest', 'claude-3-5-haiku-latest'],
-  },
-  custom: {
-    label: 'Compatible OpenAI', keyHint: 'sk-…', default: '', models: [],
-  },
+  gemini: { label:'Google Gemini', keyHint:'Pega tu llave de Google', icon:'gemini-color', default:'gemini-3.5-flash-lite', models:['gemini-3.5-flash-lite','gemini-3.8-flash'], link:'https://aistudio.google.com/apikey' },
+  openai: { label:'OpenAI', keyHint:'sk-…', icon:'openai', default:'gpt-5-mini', models:['gpt-5-mini','gpt-5','gpt-4.1-mini'], link:'https://platform.openai.com/api-keys' },
+  anthropic: { label:'Claude', keyHint:'sk-ant-…', icon:'claude-color', default:'claude-sonnet-4-5', models:['claude-sonnet-4-5','claude-haiku-4-5'], link:'https://console.anthropic.com/settings/keys' },
+  deepseek: { label:'DeepSeek', keyHint:'sk-…', icon:'deepseek-color', default:'deepseek-chat', models:['deepseek-chat','deepseek-reasoner'], link:'https://platform.deepseek.com/api_keys' },
+  grok: { label:'Grok', keyHint:'xai-…', icon:'grok', default:'grok-4.7', models:['grok-4.7'], link:'https://console.x.ai/' },
+  perplexity: { label:'Perplexity', keyHint:'pplx-…', icon:'perplexity-color', default:'perplexity/sonar', models:['perplexity/sonar'], link:'https://www.perplexity.ai/account/api/keys' },
+  mistral: { label:'Mistral', keyHint:'Pega tu llave de Mistral', icon:'mistral-color', default:'mistral-small-latest', models:['mistral-small-latest','mistral-large-latest'], link:'https://console.mistral.ai/api-keys/' },
+  groq: { label:'Groq', keyHint:'gsk_…', icon:'groq', default:'llama-3.3-70b-versatile', models:['llama-3.3-70b-versatile','openai/gpt-oss-20b'], link:'https://console.groq.com/keys' },
+  openrouter: { label:'OpenRouter', keyHint:'sk-or-…', icon:'openrouter', default:'openrouter/free', models:['openrouter/free'], link:'https://openrouter.ai/keys' },
+  custom: { label:'URL compatible', keyHint:'Pega tu llave', default:'', models:[] },
 };
-
-/* ---------- Conversación persistente (sobrevive al cambiar de pestaña) ---------- */
-let CHAT = [];
-try { CHAT = JSON.parse(localStorage.getItem('zoco.ai.chat') || '[]'); } catch { CHAT = []; }
-function saveChat() {
-  try { localStorage.setItem('zoco.ai.chat', JSON.stringify(CHAT.slice(-40))); } catch {}
-}
 
 /* ---------- Contexto real del negocio para el modelo ---------- */
 function catalogForPrompt() {
@@ -51,7 +35,6 @@ function systemPrompt() {
   const data = {
     ...snap,
     catalogo: catalogForPrompt(),
-    clientes: state.customers.slice(0, 30).map((c) => ({ nombre: c.name, saldo: c.balance || 0, limite: c.creditLimit || 0 })),
     sucursales: state.branches.map((x) => x.name),
     fecha_hora_actual_local: new Date().toString(),
     agenda_belleza: state.company.mode === 'barberia' ? {
@@ -144,18 +127,19 @@ function cloudAuthHeader() {
     return s?.access_token ? { Authorization: 'Bearer ' + s.access_token } : {};
   } catch { return {}; }
 }
-async function callModel({ provider, key, model, baseUrl, messages, images }) {
+async function callModel({ provider, key, model, baseUrl, messages, images, check = false, companyId }) {
   const r = await fetch('/api/ai', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(cloudAuthHeader()) },
     body: JSON.stringify({
       provider, key: key || '', model, baseUrl, messages, images: images || [],
-      company: state.currentCompany || 'default',
-      system: systemPrompt(), tools: TOOL_DEFS,
+      company: companyId || state.currentCompany || 'default', check,
+      system: check ? 'Prueba breve de conexión. Responde únicamente OK.' : systemPrompt(), tools: check ? [] : TOOL_DEFS,
     }),
   });
-  if (!r.ok) throw new Error('Servidor ' + r.status + ': ' + (await r.text()).slice(0, 200));
-  const j = await r.json();
+  let j;
+  try { j = await r.json(); } catch { throw new Error('No se pudo conectar con el proveedor.'); }
+  if (!r.ok && !j.error) throw new Error('No se pudo conectar con el proveedor.');
   if (j.error) throw new Error(j.error);
   return { text: j.text || '', calls: j.calls || [] };
 }
@@ -262,45 +246,202 @@ function openGuide() {
 export function aiView() {
   const root = el(`<div class="ai-wrap"></div>`);
   let busy = false;
+  const chatStorage = 'zoco.ai.chat.' + encodeURIComponent(state.currentCompany || 'default') + '.' + encodeURIComponent(currentUser()?.id || 'local');
+  let CHAT = [];
+  try { const saved = JSON.parse(localStorage.getItem(chatStorage) || '[]'); if (Array.isArray(saved)) CHAT = saved; } catch {}
+  function saveChat() { try { localStorage.setItem(chatStorage, JSON.stringify(CHAT.slice(-40))); } catch {} }
+
+  let health = '';
+  let cloud = { known: false, hasKey: false, canEdit: false };
+  let basic = false;
+  const company = () => state.currentCompany || 'default';
+  const selected = () => {
+    const s = state.settings;
+    const provider = s.aiKey ? s.aiProvider : (cloud.provider || s.aiProvider);
+    return Object.hasOwn(PROVIDERS, provider) ? provider : 'gemini';
+  };
+  const active = () => !basic && (Boolean(state.settings.aiKey) || cloud.hasKey);
+  const activeModel = (provider = selected()) =>
+    (state.settings.aiProvider === provider ? state.settings.aiModel : '') || PROVIDERS[provider].default;
+  const modelArgs = () => ({ provider: selected(), model: activeModel(), key: state.settings.aiKey, baseUrl: state.settings.aiBaseUrl });
+  let credentialSeq = 0;
+
+  async function refreshCredential() {
+    if (!cloudAuthHeader().Authorization) return;
+    const tenant = company(), seq = ++credentialSeq;
+    try {
+      const r = await fetch('/api/secret?c=' + encodeURIComponent(tenant), { headers: cloudAuthHeader(), cache: 'no-store' });
+      const j = await r.json();
+      if (!r.ok || !j.ok || tenant !== company() || seq !== credentialSeq) return;
+      cloud = {
+        known: true, hasKey: !!j.hasKey && Object.hasOwn(PROVIDERS, j.provider) && j.provider !== 'custom',
+        provider: Object.hasOwn(PROVIDERS, j.provider) ? j.provider : null, canEdit: !!j.canEdit,
+      };
+      syncConnection();
+    } catch {}
+  }
+  const logo = (p) => PROVIDERS[p].icon ? `<img src="/assets/ai-brands/${PROVIDERS[p].icon}.svg" alt="" width="24" height="24">` : '<span aria-hidden="true">◇</span>';
+  function syncConnection() {
+    const row = root.querySelector('.ai-connection');
+    if (!row) return;
+    const p = selected(), connected = active(), offline = navigator.onLine === false;
+    const warning = connected && (health === 'error' || offline);
+    row.dataset.status = warning ? 'warning' : (connected ? 'ready' : 'setup');
+    row.querySelector('[data-ai-status]').textContent = warning ? (offline ? 'Sin internet' : 'Conexión pendiente') :
+      connected ? (health === 'ready' ? 'Conectado' : 'Llave guardada') : 'Modo básico';
+    row.querySelector('button').innerHTML = (warning ? '<span aria-hidden="true">!</span>' :
+      connected ? logo(p) : '<span aria-hidden="true">◇</span>') +
+      `<strong>${warning ? 'Revisar conexión' : connected ? PROVIDERS[p].label : 'Configurar IA'}</strong><span aria-hidden="true">⌄</span>`;
+  }
+  function openConnection(opener) {
+    if (root.querySelector('dialog[open]')) return;
+    if (busy) { toast('Espera a que termine la respuesta.'); return; }
+    const tenant = company();
+    let provider = selected(), serial = 0, verified = null, pending = false;
+    const host = el(`<dialog class="ai-connect-dialog" aria-labelledby="ai-connect-title">
+      <div class="ai-connect-top"><button class="btn ghost sm" type="button" data-ai-back aria-label="Volver al chat">‹ Volver al chat</button>
+        <h2 id="ai-connect-title">Conecta tu IA</h2><p>Elige un proveedor y configura tu API key aquí mismo.</p></div>
+      <div class="ai-connect-body">
+        <label class="ai-connect-label" for="ai-provider-search">Buscar proveedor</label>
+        <input id="ai-provider-search" type="search" placeholder="Gemini, Claude, Groq…" autocomplete="off">
+        <div class="ai-provider-grid" role="group" aria-label="Proveedores de IA"></div>
+        <p class="ai-no-providers" hidden>No encontramos ese proveedor.</p>
+        <button class="btn ghost sm ai-custom" type="button" data-p="custom">Opciones avanzadas · URL compatible</button>
+        <div class="ai-credential-form"></div>
+      </div>
+    </dialog>`);
+    root.appendChild(host);
+    const find = (s) => host.querySelector(s);
+    const grid = find('.ai-provider-grid');
+    grid.innerHTML = Object.keys(PROVIDERS).filter(p => p !== 'custom').map(p =>
+      `<button type="button" class="ai-provider-card" data-p="${p}" aria-pressed="false">${logo(p)}<b>${PROVIDERS[p].label}</b><span class="ai-check" aria-hidden="true">✓</span></button>`).join('');
+    const normalize = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    find('#ai-provider-search').oninput = (e) => {
+      const needle = normalize(e.target.value.trim());
+      grid.querySelectorAll('button').forEach(b => b.hidden = !normalize(b.textContent + ' ' + b.dataset.p).includes(needle));
+      find('.ai-no-providers').hidden = !!grid.querySelector('button:not([hidden])');
+    };
+    const report = (message, kind = '') => {
+      const r = find('[data-ai-result]');
+      if (r) { r.textContent = message; r.dataset.result = kind; }
+    };
+    const refreshButtons = () => host.querySelectorAll('button:not([data-ai-back])').forEach(b => b.disabled = pending);
+    const invalidate = () => { serial++; verified = null; report(''); };
+    function renderForm() {
+      host.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === provider)));
+      const cfg = PROVIDERS[provider];
+      const same = provider === selected();
+      const model = same ? activeModel(provider) : cfg.default;
+      const saved = same && (cloud.hasKey || state.settings.aiKey);
+      const readonly = cloud.known && !cloud.canEdit;
+      const textOnly = ['grok','mistral','groq','perplexity','openrouter'].includes(provider);
+      find('.ai-credential-form').innerHTML = `
+        <h3>${logo(provider)} ${cfg.label}</h3>
+        <div class="field"><label for="ai-connect-key">API key</label>
+          <input id="ai-connect-key" type="password" maxlength="2048" autocomplete="new-password" autocapitalize="none" spellcheck="false" placeholder="${saved ? 'Llave guardada · solo escribe para cambiarla' : cfg.keyHint}" ${readonly ? 'disabled' : ''}>
+          ${cfg.link ? `<a href="${cfg.link}" target="_blank" rel="noopener noreferrer">Obtener mi API key ↗</a>` : ''}
+        </div>
+        <div class="field"><label for="ai-connect-model">Modelo</label>
+          ${cfg.models.length ? `<select id="ai-connect-model">
+            ${cfg.models.map(m => `<option value="${m}" ${m === model ? 'selected' : ''}>${m}${m === 'openrouter/free' ? ' · opción gratuita' : ''}</option>`).join('')}
+            <option value="__custom" ${model && !cfg.models.includes(model) ? 'selected' : ''}>Escribir otro modelo…</option></select>
+            <input id="ai-connect-model-id" aria-label="ID del modelo" ${cfg.models.includes(model) ? 'hidden' : ''} value="${esc(cfg.models.includes(model) ? '' : model)}" placeholder="ID exacto del modelo">`
+            : `<input id="ai-connect-model" value="${esc(model)}" placeholder="ID exacto del modelo">`}
+        </div>
+        ${provider === 'custom' ? `<div class="field"><label for="ai-connect-url">URL autorizada</label><input id="ai-connect-url" type="url" value="${esc(same ? state.settings.aiBaseUrl || '' : '')}" placeholder="https://proveedor/v1"></div>` : ''}
+        <p class="ai-key-note">${readonly ? 'Solo el dueño puede cambiar la llave del negocio.' : 'Tus consultas se envían al proveedor que elijas. El proveedor aplica sus propios cargos y límites.'}${textOnly ? ' Esta conexión admite texto.' : ''}${provider === 'openrouter' ? ' Si eliges openrouter/free, se usan modelos gratuitos sujetos al cupo de tu cuenta.' : ''}</p>
+        <div class="ai-connect-actions"><button type="button" class="btn ghost sm" data-ai-test>Probar conexión</button>${readonly ? '' : '<button type="button" class="btn sm" data-ai-save>Guardar conexión</button>'}</div>
+        <p data-ai-result role="status" aria-live="polite"></p>
+        <button type="button" class="btn ghost sm" data-ai-basic>Usar modo básico sin llave</button>`;
+      const input = find('#ai-connect-model');
+      input.onchange = () => { const custom = find('#ai-connect-model-id'); if (custom) custom.hidden = input.value !== '__custom'; invalidate(); };
+      find('.ai-credential-form').oninput = invalidate;
+      find('[data-ai-test]').onclick = () => submit(false);
+      const save = find('[data-ai-save]'); if (save) save.onclick = () => submit(true);
+      find('[data-ai-basic]').onclick = () => { basic = true; syncConnection(); host.close(); };
+      refreshButtons();
+    }
+    async function submit(save) {
+      if (pending || tenant !== company()) return;
+      const k = find('#ai-connect-key').value.trim(), current = provider === selected();
+      const modelInput = find('#ai-connect-model');
+      const model = (modelInput.value === '__custom' ? find('#ai-connect-model-id')?.value : modelInput.value)?.trim();
+      const baseUrl = find('#ai-connect-url')?.value.trim() || '';
+      if (!model) return report('Selecciona o escribe el modelo.', 'error');
+      if (provider === 'custom' && !baseUrl) return report('Escribe la URL autorizada.', 'error');
+      const existing = current ? state.settings.aiKey || '' : '';
+      const key = k || existing;
+      if (!key && !(current && cloud.hasKey)) return report('Pega primero una API key del proveedor.', 'error');
+      const signature = JSON.stringify([provider, model, baseUrl, key]);
+      const attempt = ++serial;
+      const valid = () => attempt === serial && tenant === company() && host.open;
+      pending = true;
+      const lock = (v) => { host.querySelectorAll('input,select').forEach(x => { if (v) { x.dataset.before = String(x.disabled); x.disabled = true; } else x.disabled = x.dataset.before === 'true'; }); };
+      lock(true); refreshButtons(); report('Probando conexión…');
+      try {
+        if (verified !== signature) {
+          const result = await callModel({ companyId: tenant, provider, key, model, baseUrl, check: true,
+            messages: [{ role:'user', content:'Responde únicamente: OK' }] });
+          if (!result.text.trim()) throw new Error('El proveedor no devolvió una respuesta. Prueba otro modelo.');
+          if (!valid()) return;
+          verified = signature;
+        }
+        if (!save) {
+          if (current && !k && model === activeModel()) { health = 'ready'; syncConnection(); }
+          report('Conexión correcta. Puedes guardar.', 'ok'); return;
+        }
+        const headers = cloudAuthHeader();
+        if (provider !== 'custom' && headers.Authorization && key) {
+          report('Guardando conexión…');
+          const r = await fetch('/api/secret?c=' + encodeURIComponent(tenant), {
+            method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ provider, key }),
+          });
+          const j = await r.json();
+          if (!r.ok || !j.ok) throw new Error(j.error || 'No se pudo guardar la conexión.');
+          if (tenant !== company()) return;
+          credentialSeq++;
+          cloud = { known: true, hasKey: true, provider, canEdit: true };
+          state.settings.aiKey = '';
+        } else if (key) {
+          state.settings.aiKey = key;
+        }
+        if (tenant !== company()) return;
+        state.settings.aiProvider = provider;
+        state.settings.aiModel = model;
+        state.settings.aiBaseUrl = baseUrl;
+        state.settings.aiKeySaved = provider !== 'custom' && cloud.hasKey && !state.settings.aiKey;
+        persist();
+        basic = false; health = 'ready'; syncConnection();
+        if (host.open) host.close();
+        toast(state.settings.aiKey ? 'Conexión guardada en este dispositivo' : 'Conexión guardada en el negocio');
+      } catch (e) {
+        if (valid()) report(e.message || 'No se pudo verificar la conexión.', 'error');
+        if (current && !k && valid()) { health = 'error'; syncConnection(); }
+      } finally {
+        pending = false; lock(false); refreshButtons();
+      }
+    }
+    host.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
+      if (pending || provider === b.dataset.p) return;
+      provider = b.dataset.p; invalidate(); renderForm();
+      find('.ai-credential-form').scrollIntoView({ block: 'nearest' });
+    });
+    find('[data-ai-back]').onclick = () => { if (!pending) host.close(); };
+    host.addEventListener('cancel', e => { if (pending) e.preventDefault(); });
+    host.addEventListener('close', () => { serial++; host.remove(); opener.focus(); }, { once: true });
+    renderForm();
+    host.showModal();
+    find('[data-ai-back]').focus();
+  }
 
   function render() {
-    const st = state.settings;
-    const cfg = PROVIDERS[st.aiProvider || 'gemini'];
     root.innerHTML = `
       <div class="ai-shell">
-        <aside class="ai-side">
-          <div class="ai-side-h">Agente IA</div>
-          <div class="field"><label>Proveedor</label>
-            <select id="ai-p">${Object.entries(PROVIDERS).map(([k, v]) => `<option value="${k}" ${k === (st.aiProvider || 'gemini') ? 'selected' : ''}>${v.label}</option>`).join('')}</select>
-          </div>
-          <div class="field"><label>Modelo</label>
-            ${cfg.models.length
-              ? `<select id="ai-m">
-                   ${cfg.models.map((m) => `<option value="${m}" ${(st.aiModel || cfg.default) === m ? 'selected' : ''}>${m}</option>`).join('')}
-                   <option value="__custom" ${st.aiModel && !cfg.models.includes(st.aiModel) ? 'selected' : ''}>Otro (escribir)…</option>
-                 </select>
-                 <input id="ai-m2" placeholder="ID exacto del modelo" value="${esc(st.aiModel && !cfg.models.includes(st.aiModel) ? st.aiModel : '')}"
-                   style="margin-top:6px;${st.aiModel && !cfg.models.includes(st.aiModel) ? '' : 'display:none'}">`
-              : `<input id="ai-m" value="${esc(st.aiModel || '')}" placeholder="llama-3.1-70b">`}
-          </div>
-          <div class="field"><label>API key</label><input id="ai-k" type="password" placeholder="${cfg.keyHint}" value="${esc(st.aiKey || '')}">
-            <div class="hint">Se guarda en este dispositivo. Cada negocio usa su propia llave.</div></div>
-          <div class="field" id="ai-url-wrap" style="display:${(st.aiProvider || 'gemini') === 'custom' ? '' : 'none'}">
-            <label>Base URL</label><input id="ai-u" placeholder="https://mi-proxy/v1" value="${esc(st.aiBaseUrl || '')}">
-          </div>
-          <button class="btn sm" id="ai-save">Guardar</button>
-          <button class="btn sm ghost" id="ai-test" style="margin-top:8px">Probar conexión</button>
-          <button class="btn ghost sm" id="ai-guide" style="margin-top:8px;width:100%">❓ ¿Qué puedo hacer?</button>
-          <div class="ai-note">
-            ${st.aiKey ? '✅ Llave configurada' : '⚠️ Sin llave: modo demo local'}
-          </div>
-        </aside>
-
         <main class="ai-main">
           <div class="ai-head">${mascotMarkup('zoco-mascot-header', busy)}<b>Asistente ZoCo</b><span class="badge info">beta</span>
           <button type="button" class="btn ghost sm" id="ai-popout" title="Abrir conversación en otra pestaña">↗ <span class="ai-popout-label">Otra pestaña</span></button>
           <div class="sp"></div>
-          <button type="button" class="btn ghost sm ai-gear" id="ai-gear" title="Configuración del agente">⚙</button>
+          <button type="button" class="btn ghost sm" id="ai-guide" aria-label="Ayuda del asistente">?</button>
             <button class="btn ghost sm" id="ai-clear" style="margin-left:auto;height:30px;font-size:12px">Limpiar</button>
           </div>
           <div class="ai-msgs" id="msgs">
@@ -322,6 +463,7 @@ export function aiView() {
             <button class="chip" data-q="¿Estoy ganando o perdiendo? revisa los últimos 30 días">💰 ¿Estoy ganando?</button>
             <button class="chip" data-q="¿Qué me conviene empujar y qué no se mueve?">👟 ¿Qué empujo?</button>
           </div>
+          <div class="ai-connection"><span data-ai-status aria-live="polite"></span><button type="button" aria-haspopup="dialog"></button></div>
           <form class="ai-input" id="ai-form">
             <button type="button" class="btn ghost sm" id="ai-file" title="Cargar inventario desde Excel/CSV" style="height:42px;padding:0 12px">📎</button>
             <button type="button" class="btn ghost sm" id="ai-img" title="Leer inventario de una foto" style="height:42px;padding:0 12px">📷</button>
@@ -331,29 +473,8 @@ export function aiView() {
         </main>
       </div>`;
 
-    root.querySelector('#ai-p').onchange = (e) => {
-      state.settings.aiProvider = e.target.value;
-      state.settings.aiModel = '';
-      persist(); render();
-    };
-    root.querySelector('#ai-save').onclick = () => {
-      state.settings.aiProvider = root.querySelector('#ai-p').value;
-      const sel = root.querySelector('#ai-m');
-      const txt = root.querySelector('#ai-m2');
-      const model = sel
-        ? (sel.value === '__custom' ? (txt?.value || '').trim() : sel.value)
-        : (sel?.value || '').trim();
-      state.settings.aiModel = model;
-      state.settings.aiKey = root.querySelector('#ai-k').value.trim();
-      state.settings.aiBaseUrl = root.querySelector('#ai-u')?.value.trim() || '';
-      persist(); toast('Configuración guardada');
-      render();
-    };
-    const modelSel = root.querySelector('#ai-m');
-    const modelTxt = root.querySelector('#ai-m2');
-    if (modelSel && modelTxt) {
-      modelSel.onchange = () => { modelTxt.style.display = modelSel.value === '__custom' ? '' : 'none'; };
-    }
+    syncConnection();
+    root.querySelector('.ai-connection button').onclick = e => openConnection(e.currentTarget);
     root.querySelectorAll('[data-q]').forEach((b) => b.onclick = () => send(b.dataset.q));
     root.querySelector('#ai-clear').onclick = () => { if (!CHAT.length) return; if (!window.confirm('¿Eliminar toda la conversación del Asistente IA? Esta acción no se puede deshacer.')) return; CHAT.length = 0; saveChat(); render(); toast('Conversación eliminada'); };
     root.querySelector('#ai-file').onclick = () => {
@@ -378,9 +499,8 @@ export function aiView() {
         }
 
         // PDF: lo interpreta el modelo (Gemini/Claude leen PDF)
-        const st = state.settings;
-        const prov = st.aiProvider || 'gemini';
-        if (!st.aiKey) { toast('Para leer PDF necesitas API key de Gemini o Claude'); return; }
+        const prov = selected();
+        if (!active()) { toast('Para leer PDF necesitas API key de Gemini o Claude'); return; }
         if (prov !== 'gemini' && prov !== 'anthropic') {
           toast('PDF: cambia el proveedor a Gemini o Anthropic (OpenAI y DeepSeek no leen PDF aquí)');
           return;
@@ -395,7 +515,7 @@ export function aiView() {
             r.readAsDataURL(f);
           });
           const r = await callModel({
-            provider: prov, key: st.aiKey, model: st.aiModel, baseUrl: st.aiBaseUrl,
+            ...modelArgs(),
             images: [b64],
             messages: [{
               role: 'user',
@@ -416,10 +536,9 @@ export function aiView() {
     };
 
     root.querySelector('#ai-img').onclick = () => {
-      const st = state.settings;
-      if (!st.aiKey) { toast('Para leer fotos necesitas una API key (Gemini, GPT o Claude)'); return; }
-      if ((st.aiProvider || 'gemini') === 'deepseek') {
-        toast('DeepSeek no lee imágenes: cambia a Gemini, OpenAI o Anthropic');
+      if (!active()) { toast('Para leer fotos necesitas una API key (Gemini, GPT o Claude)'); return; }
+      if (!['gemini','openai','anthropic','custom'].includes(selected())) {
+        toast('Para leer imágenes, elige Gemini, OpenAI o Claude.');
         return;
       }
       const inp = document.createElement('input');
@@ -433,10 +552,7 @@ export function aiView() {
         try {
           const img = await readImageCompressed(f, 1100, 0.75, 160 * 1024);
           const res = await callModel({
-            provider: st.aiProvider || 'gemini',
-            key: st.aiKey,
-            model: st.aiModel,
-            baseUrl: st.aiBaseUrl,
+            ...modelArgs(),
             images: [img.dataUrl],
             messages: [
               { role: 'user', content: 'Lee esta imagen y extrae el inventario. Devuelve SOLO CSV con la primera línea de encabezados: nombre,precio,costo,cantidad,sku,categoria,color. Si la imagen tiene columnas por talla (22, 23, 24...), inclúyelas como columnas. Sin explicaciones, sin ```.' },
@@ -455,20 +571,6 @@ export function aiView() {
       inp.click();
     };
     root.querySelector('#ai-guide').onclick = () => openGuide();
-    root.querySelector('#ai-test').onclick = async () => {
-      const s = state.settings;
-      if (!s.aiKey) { toast('Primero guarda tu API key'); return; }
-      toast('Probando…');
-      try {
-        const r = await callModel({
-          provider: s.aiProvider || 'gemini', key: s.aiKey, model: s.aiModel, baseUrl: s.aiBaseUrl,
-          messages: [{ role: 'user', content: 'Responde solo: OK' }],
-        });
-        toast('Conectado ✓ ' + String(r.text || (r.calls?.length ? 'herramientas OK' : '')).slice(0, 40));
-      } catch (e) {
-        toast('Error: ' + (e.message || e));
-      }
-    };
     root.querySelector('#ai-popout')?.addEventListener('click', () => {
       window.open('/chat.html', '_blank', 'noopener,noreferrer');
     });
@@ -480,9 +582,6 @@ export function aiView() {
       const a = document.createElement('a'); a.href = url; a.download = 'zoco-inventario-' + new Date().toISOString().slice(0, 10) + '.csv';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-    });
-    root.querySelector('#ai-gear')?.addEventListener('click', () => {
-      root.querySelector('.ai-side')?.classList.toggle('open');
     });
     const question = root.querySelector('#ai-q');
     const resizeQuestion = () => {
@@ -589,22 +688,22 @@ export function aiView() {
     saveChat();
     busy = true; render();
 
-    const st = state.settings;
-    const intent = !st.aiKey ? localIntent(text) : null;
+    const intent = !active() ? localIntent(text) : null;
     if (intent) {
       CHAT.push({ role: 'assistant', content: 'Puedo hacer esto:', action: { ...intent, desc: describeAction(intent.action, intent.params) }, done: false });
       saveChat(); busy = false; render(); return;
     }
     try {
       let answer;
-      if (!st.aiKey) {
+      if (!active()) {
         await new Promise((r) => setTimeout(r, 300));
         answer = localAnswer(text);
       } else {
-        const cfgArgs = { provider: st.aiProvider || 'gemini', key: st.aiKey, model: st.aiModel, baseUrl: st.aiBaseUrl };
+        const cfgArgs = modelArgs();
         const convo = () => CHAT.map((m) => ({ role: m.role, content: m.content }));
 
         let res = await callModel({ ...cfgArgs, messages: convo() });
+        health = 'ready';
         let actions = (res.calls || []).filter((c) => c.name !== 'buscar_datos');
 
         // 1) El modelo pidió datos → se los damos y que redacte
@@ -642,18 +741,27 @@ export function aiView() {
       else CHAT.push({ role: 'assistant', content: answer });
       saveChat();
     } catch (e) {
-      CHAT.push({
-        role: 'assistant',
-        content: /authentication fails|api key.*invalid|invalid api key|incorrect api key|401|unauthorized/i.test(String(e.message || e))
-          ? 'La clave API fue rechazada por el proveedor. Revisa en ⚙ Configuración que elegiste el proveedor correcto y vuelve a guardar una clave vigente. No compartas tu clave por chat. Detalle: ' + String(e.message || e).slice(0, 240)
-          : 'No pude conectar con el proveedor: ' + (e.message || e) + '\n\nRevisa la configuración del proveedor y vuelve a probar la conexión.',
-      });
+      health = 'error';
+      CHAT.push({ role: 'assistant',
+        content: 'No pude usar la IA: ' + (e.message || 'conexión no disponible') + '\n\nToca «Revisar conexión» junto al campo de mensaje. También puedes usar el modo básico.' });
+      saveChat();
     } finally {
       busy = false; render();
     }
   }
 
   render();
-  return { root, refresh() {} };
+  const connectivity = () => {
+    if (!root.isConnected) {
+      window.removeEventListener('online', connectivity);
+      window.removeEventListener('offline', connectivity);
+      return;
+    }
+    syncConnection();
+  };
+  window.addEventListener('online', connectivity);
+  window.addEventListener('offline', connectivity);
+  void refreshCredential();
+  return { root, refresh() { syncConnection(); } };
 
 }

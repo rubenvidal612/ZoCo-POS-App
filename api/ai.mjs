@@ -1,6 +1,6 @@
 // Proxy de IA para Vercel (serverless) — evita CORS y problemas de TLS
 export const config = { runtime: 'edge' };
-import { resolveBaseUrl } from './ai-hosts.mjs';
+import { PROVIDER_HOSTS, resolveBaseUrl } from './ai-hosts.mjs';
 
 function upper(s) {
   if (!s || typeof s !== 'object') return s;
@@ -44,7 +44,7 @@ async function decryptKey(b64) {
   return new TextDecoder().decode(buf);
 }
 
-async function storedKey(company, authHeader) {
+async function storedKey(company, authHeader, provider) {
   const url = env('SUPABASE_URL');
   const svc = env('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !svc) return '';
@@ -59,10 +59,11 @@ async function storedKey(company, authHeader) {
     { headers: { apikey: svc, Authorization: 'Bearer ' + svc } });
   const rows = m.ok ? await m.json() : [];
   if (!Array.isArray(rows) || !rows.length) return '';
-  const s = await fetch(`${url}/rest/v1/company_secrets?company_id=eq.${encodeURIComponent(company)}&select=encrypted`,
+  const s = await fetch(`${url}/rest/v1/company_secrets?company_id=eq.${encodeURIComponent(company)}&select=encrypted,provider`,
     { headers: { apikey: svc, Authorization: 'Bearer ' + svc } });
   const sr = s.ok ? await s.json() : [];
   if (!Array.isArray(sr) || !sr.length) return '';
+  if (sr[0].provider !== provider) return '';
   try { return await decryptKey(sr[0].encrypted); } catch { return ''; }
 }
 export default async function handler(req) {
@@ -73,19 +74,26 @@ export default async function handler(req) {
   let body;
   try { body = await req.json(); } catch { body = {}; }
 
-  const { provider, model, baseUrl, messages = [], system = '', tools = [], images = [] } = body;
-  let { key } = body;
-  let serverKey = false;
-
-  // Si el cliente no manda llave, se usa la guardada cifrada de su empresa
-  if (!key && body.company) {
-    try { key = await storedKey(body.company, req.headers.get('authorization') || ''); } catch {}
-    serverKey = !!key;
+  const { baseUrl, messages = [], system = '', tools = [], images = [] } = body || {};
+  const provider = String(body?.provider || '').toLowerCase();
+  const model = String(body?.model || '');
+  const dest = resolveBaseUrl({ provider, baseUrl });
+  if (!dest.ok) return json({ error: dest.error }, 400);
+  if (!/^[a-zA-Z0-9_.:/-]{1,120}$/.test(model) || model.includes('..')) return json({ error: 'Modelo no válido' }, 400);
+  let key = typeof body.key === 'string' ? body.key.trim() : '';
+  // Una llave cifrada solo viaja al proveedor con el que fue guardada.
+  if (!key && body.company && Object.hasOwn(PROVIDER_HOSTS, provider)) {
+    try { key = await storedKey(body.company, req.headers.get('authorization') || '', provider); } catch {}
   }
-  if (serverKey && !['gemini', 'openai', 'deepseek', 'anthropic'].includes(String(provider || '').toLowerCase())) {
-    return json({ error: 'Proveedor no permitido para la llave guardada' }, 400);
+  if (!key || key.length > 2048) return json({ error: 'Configura una API key válida desde Asistente IA.' }, 400);
+  if (images?.length && ['grok','mistral','groq','perplexity','openrouter'].includes(provider)) {
+    return json({ error: 'Esta conexión admite solo texto en ZoCo. Usa Gemini, OpenAI o Claude para fotos.' }, 400);
   }
-  if (!key) return json({ error: 'Falta API key (configúrala en Configuración → Agente IA)' });
+  const send = (url, options) => fetch(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(30000) });
+  const upstreamError = (status) => json({ error: status === 401 || status === 403
+    ? 'El proveedor rechazó la API key o no tienes permiso para usar el modelo.'
+    : status === 429 ? 'El proveedor limitó las solicitudes. Revisa tu cuota o saldo.'
+    : 'El proveedor no pudo responder (' + status + '). Revisa el modelo y vuelve a intentar.' }, status >= 400 && status <= 499 ? status : 502);
 
   const imgs = (Array.isArray(images) ? images : []).map((d) => {
     const m = String(d).match(/^data:([^;]+);base64,(.*)$/);
@@ -94,20 +102,21 @@ export default async function handler(req) {
 
   try {
     if (provider === 'gemini') {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
-      const r = await fetch(url, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+      const url = dest.base + '/models/' + encodeURIComponent(model) + ':generateContent';
+      const r = await send(url, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents: messages.map((m, i) => ({
             role: m.role === 'assistant' ? 'model' : 'user',
             parts: [{ text: m.content }, ...(i === messages.length - 1 && imgs.length ? imgs.map((im) => ({ inline_data: { mime_type: im.mime, data: im.b64 } })) : [])],
           })),
+          ...(body.check && { generationConfig: { maxOutputTokens: 64 } }),
           tools: tools.length ? [{ functionDeclarations: tools.map((t) => ({ name: t.name, description: t.description, parameters: upper(t.parameters) })) }] : undefined,
         }),
       });
+      if (!r.ok) return upstreamError(r.status);
       const j = await r.json();
-      if (!r.ok) return json({ error: 'Gemini ' + r.status + ': ' + JSON.stringify(j).slice(0, 300) });
       const parts = j.candidates?.[0]?.content?.parts || [];
       return json({
         text: parts.filter((p) => p.text).map((p) => p.text).join(''),
@@ -116,11 +125,11 @@ export default async function handler(req) {
     }
 
     if (provider === 'anthropic') {
-      const r = await fetch('https://api.anthropic.com/v1/messages', {
+      const r = await send(dest.base + '/v1/messages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
         body: JSON.stringify({
-          model, max_tokens: 900, system,
+          model, max_tokens: body.check ? 64 : 900, system,
           messages: messages.map((m, i) => ({
             role: m.role === 'assistant' ? 'assistant' : 'user',
             content: (i === messages.length - 1 && imgs.length)
@@ -130,8 +139,8 @@ export default async function handler(req) {
           tools: tools.length ? tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.parameters })) : undefined,
         }),
       });
+      if (!r.ok) return upstreamError(r.status);
       const j = await r.json();
-      if (!r.ok) return json({ error: 'Anthropic ' + r.status + ': ' + JSON.stringify(j).slice(0, 300) });
       const blocks = j.content || [];
       return json({
         text: blocks.filter((b) => b.type === 'text').map((b) => b.text).join(''),
@@ -139,10 +148,34 @@ export default async function handler(req) {
       });
     }
 
-    const dest = resolveBaseUrl({ provider, baseUrl });
-    if (!dest.ok) return json({ error: dest.error }, 400);
+    if (provider === 'perplexity') {
+      const r = await send(dest.base + '/agent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+        body: JSON.stringify({
+          model, instructions: system,
+          input: messages.map(({ role, content }) => ({ role: role === 'assistant' ? 'assistant' : 'user', content })),
+          // Sin búsqueda web ni herramientas remotas para datos del negocio.
+          tools: tools.map(t => ({ type: 'function', name: t.name, description: t.description, parameters: t.parameters })),
+          max_output_tokens: body.check ? 48 : 1200,
+        }),
+      });
+      if (!r.ok) return upstreamError(r.status);
+      const j = await r.json();
+      const output = Array.isArray(j.output) ? j.output : [];
+      return json({
+        text: (typeof j.output_text === 'string' ? j.output_text : '') || output.filter(o => o.type === 'message')
+          .flatMap(o => o.content || []).filter(c => c.type === 'output_text').map(c => c.text).join(''),
+        calls: output.filter(o => o.type === 'function_call').map(o => {
+          let args = {};
+          try { args = JSON.parse(o.arguments || '{}'); } catch {}
+          return { name: o.name, args };
+        }),
+      });
+    }
+
     const base = dest.base;
-    const r = await fetch(base + '/chat/completions', {
+    const r = await send(base + '/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
       body: JSON.stringify({
@@ -154,11 +187,12 @@ export default async function handler(req) {
         ))],
         tools: tools.length ? tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } })) : undefined,
         tool_choice: tools.length ? 'auto' : undefined,
-        temperature: 0.7,
+        ...(provider === 'openrouter' && { provider: { require_parameters: true } }),
+        ...(body.check && (provider === 'openai' || provider === 'groq' || provider === 'grok' ? { max_completion_tokens: 64 } : { max_tokens: 64 })),
       }),
     });
+    if (!r.ok) return upstreamError(r.status);
     const j = await r.json();
-    if (!r.ok) return json({ error: (j.error?.message || JSON.stringify(j)).slice(0, 300) });
     const msg = j.choices?.[0]?.message || {};
     return json({
       text: msg.content || '',
@@ -169,7 +203,7 @@ export default async function handler(req) {
       }),
     });
   } catch (e) {
-    return json({ error: String(e.message || e) });
+    return json({ error: 'No se pudo conectar con el proveedor. Vuelve a intentar.' }, 502);
   }
 }
 

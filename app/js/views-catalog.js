@@ -1332,28 +1332,6 @@ ${(Object.keys(state.branchesByMode || {}).length > 1) ? `
         </div>
       </div>
 
-      <div class="panel">
-        <div class="panel-head"><h2>Agente IA</h2><span class="badge info" style="margin-left:auto">Beta</span></div>
-        <div style="padding:16px">
-          <div class="field"><label>Proveedor</label>
-            <select id="ai-p">
-              <option value="gemini">Google Gemini</option>
-              <option value="openai">OpenAI</option>
-              <option value="deepseek">DeepSeek</option>
-              <option value="anthropic">Anthropic</option>
-              <option value="custom">Compatible OpenAI (URL propia)</option>
-            </select></div>
-          <div class="field"><label>API key</label>
-            <div style="display:flex;gap:6px">
-              <input id="ai-k" type="password" autocomplete="off" placeholder="sk-…" value="${esc(state.settings.aiKey || '')}" style="flex:1">
-              <button class="btn ghost sm" type="button" id="ai-k-show" style="height:38px">👁</button>
-            </div>
-            <div style="font-size:11px;color:var(--muted);margin-top:4px">Se guarda en este negocio. Nadie más la ve.</div>
-            </div>
-          <button class="btn sm" id="save-ai">Guardar llave</button>
-        </div>
-      </div>
-
       <div class="panel" data-sec="Plan y límites">
         <div class="panel-head"><h2>Plan y límites</h2><span class="badge info" style="margin-left:auto" id="pl-badge">—</span></div>
         <div style="padding:16px">
@@ -1898,37 +1876,6 @@ ${(Object.keys(state.branchesByMode || {}).length > 1) ? `
     const demoAdded = fillMissingDemoCategories();
     toast(demoAdded ? 'Datos guardados · ' + demoAdded + ' ejemplos añadidos a las categorías' : 'Datos guardados');
     ctx.persist(); ctx.refreshShell?.();
-  };
-
-  $('#ai-k-show', root)?.addEventListener('click', () => {
-    const i = root.querySelector('#ai-k');
-    i.type = i.type === 'password' ? 'text' : 'password';
-  });
-
-  $('#save-ai', root).onclick = async () => {
-    state.settings.aiProvider = $('#ai-p', root).value;
-    const newKey = $('#ai-k', root).value.trim();
-    state.settings.aiKey = newKey;
-    emit();
-    // la llave se guarda CIFRADA en el servidor, no en el estado sincronizado
-    try {
-      const tok = (() => { try { return JSON.parse(localStorage.getItem('zoco.cloud.session') || 'null')?.access_token || ''; } catch { return ''; } })();
-      const r = await fetch('/api/secret', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) },
-        body: JSON.stringify({ company: state.currentCompany || 'default', key: newKey, provider: state.settings.aiProvider }),
-      });
-      const j = await r.json();
-      if (j.ok) {
-        state.settings.aiKey = '';
-        state.settings.aiKeySaved = !!j.hasKey;
-        $('#ai-k', root).value = '';
-        emit();
-        toast(j.hasKey ? 'Llave guardada cifrada en el servidor ✓' : 'Llave eliminada');
-        return;
-      }
-    } catch {}
-    toast('Llave guardada en este dispositivo');
   };
 
   // Impresora

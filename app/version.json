@@ -1,8 +1,8 @@
 {
-  "version": "2.93.14",
-  "date": "2026-12-16",
+  "version": "2.93.15",
+  "date": "2026-12-17",
   "notes": [
-    "Ticket: Imprimir envía el recibo directo a la impresora configurada sin abrir la vista previa.",
-    "Si no se puede enviar, ZoCo muestra un aviso en vez de abrir una hoja Carta."
+    "Asistente IA: conexión con tarjetas y buscador sin salir del chat.",
+    "Botón fijo que muestra el estado de la conexión y nueve proveedores con llave propia."
   ]
 }

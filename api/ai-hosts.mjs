@@ -13,6 +13,11 @@ export const PROVIDER_HOSTS = {
   openai: ['api.openai.com'],
   deepseek: ['api.deepseek.com'],
   anthropic: ['api.anthropic.com'],
+  grok: ['api.x.ai'],
+  mistral: ['api.mistral.ai'],
+  groq: ['api.groq.com'],
+  perplexity: ['api.perplexity.ai'],
+  openrouter: ['openrouter.ai'],
 };
 
 const PROVIDER_BASE = {
@@ -20,6 +25,11 @@ const PROVIDER_BASE = {
   openai: 'https://api.openai.com/v1',
   deepseek: 'https://api.deepseek.com',
   anthropic: 'https://api.anthropic.com',
+  grok: 'https://api.x.ai/v1',
+  mistral: 'https://api.mistral.ai/v1',
+  groq: 'https://api.groq.com/openai/v1',
+  perplexity: 'https://api.perplexity.ai/v1',
+  openrouter: 'https://openrouter.ai/api/v1',
 };
 
 export function parseHostList(raw) {
@@ -36,9 +46,10 @@ export function parseHostList(raw) {
 export function resolveBaseUrl({ provider, baseUrl, extraHosts = [] } = {}) {
   const p = String(provider || '').toLowerCase();
 
-  const fixed = PROVIDER_BASE[p];
+  const fixed = Object.hasOwn(PROVIDER_BASE, p) ? PROVIDER_BASE[p] : null;
   if (fixed) return { ok: true, base: fixed, host: new URL(fixed).hostname };
 
+  if (p !== 'custom') return { ok: false, error: 'Proveedor no admitido' };
   if (!baseUrl) return { ok: false, error: 'Falta baseUrl para un proveedor personalizado' };
 
   let u;

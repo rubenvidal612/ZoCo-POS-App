@@ -2,10 +2,11 @@
 // Requiere variables de entorno en Vercel:
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ZOCO_KEK (32 bytes en base64)
 // La llave nunca se devuelve al navegador.
+import { PROVIDER_HOSTS } from './ai-hosts.mjs';
 export const config = { runtime: 'edge' };
 
 const json = (o, status = 200) =>
-  new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json' } });
+  new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
 const env = (k) => {
   if (typeof process === 'undefined') return '';
@@ -74,14 +75,14 @@ async function whoAmI(req) {
   return u?.id ? u : null;
 }
 
-async function isMember(userId, companyId) {
+async function membership(userId, companyId) {
   const r = await fetch(
     `${env('SUPABASE_URL')}/rest/v1/members?user_id=eq.${encodeURIComponent(userId)}&company_id=eq.${encodeURIComponent(companyId)}&select=role`,
     { headers: { apikey: env('SUPABASE_SERVICE_ROLE_KEY'), Authorization: 'Bearer ' + env('SUPABASE_SERVICE_ROLE_KEY') } },
   );
   if (!r.ok) return false;
   const rows = await r.json();
-  return Array.isArray(rows) && rows.length > 0;
+  return Array.isArray(rows) ? String(rows[0]?.role || '').toLowerCase() : '';
 }
 
 export default async function handler(req) {
@@ -93,27 +94,29 @@ export default async function handler(req) {
 
   const user = await whoAmI(req);
   if (!user) return json({ ok: false, error: 'Sesión no válida' }, 401);
-  if (!(await isMember(user.id, company))) return json({ ok: false, error: 'Sin acceso a esta empresa' }, 403);
+  const role = await membership(user.id, company);
+  if (!role) return json({ ok: false, error: 'Sin acceso a esta empresa' }, 403);
 
   if (req.method === 'GET') {
     const r = await fetch(
       `${env('SUPABASE_URL')}/rest/v1/company_secrets?company_id=eq.${encodeURIComponent(company)}&select=provider,updated_at`,
       { headers: { apikey: env('SUPABASE_SERVICE_ROLE_KEY'), Authorization: 'Bearer ' + env('SUPABASE_SERVICE_ROLE_KEY') } },
     );
-    const rows = r.ok ? await r.json() : [];
-    return json({ ok: true, hasKey: Array.isArray(rows) && rows.length > 0, provider: rows?.[0]?.provider || null, updatedAt: rows?.[0]?.updated_at || null });
+    if (!r.ok) return json({ ok: false, error: 'No se pudo consultar la conexión' }, 502);
+    const rows = await r.json();
+    return json({ ok: true, hasKey: Array.isArray(rows) && rows.length > 0, provider: rows?.[0]?.provider || null, updatedAt: rows?.[0]?.updated_at || null, canEdit: role === 'owner' });
   }
 
   if (req.method === 'POST') {
+    if (role !== 'owner') return json({ ok: false, error: 'Solo el dueño puede cambiar la llave del negocio.' }, 403);
     let body = {};
     try { body = await req.json(); } catch {}
     const key = String(body.key || '').trim();
     const provider = String(body.provider || '').trim();
     const svc = { apikey: env('SUPABASE_SERVICE_ROLE_KEY'), Authorization: 'Bearer ' + env('SUPABASE_SERVICE_ROLE_KEY'), 'Content-Type': 'application/json' };
 
-    if (!key) {
-      await fetch(`${env('SUPABASE_URL')}/rest/v1/company_secrets?company_id=eq.${encodeURIComponent(company)}`, { method: 'DELETE', headers: svc });
-      return json({ ok: true, hasKey: false });
+    if (!key || key.length > 2048 || !Object.hasOwn(PROVIDER_HOSTS, provider)) {
+      return json({ ok: false, error: 'API key o proveedor no válido.' }, 400);
     }
     const encrypted = await encryptKey(key);
     const r = await fetch(`${env('SUPABASE_URL')}/rest/v1/company_secrets`, {
@@ -121,7 +124,7 @@ export default async function handler(req) {
       headers: { ...svc, Prefer: 'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify([{ company_id: company, encrypted, provider, updated_at: new Date().toISOString() }]),
     });
-    if (!r.ok) return json({ ok: false, error: (await r.text()).slice(0, 200) }, 500);
+    if (!r.ok) return json({ ok: false, error: 'No se pudo guardar la llave cifrada.' }, 500);
     return json({ ok: true, hasKey: true });
   }
 
