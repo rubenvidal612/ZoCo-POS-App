@@ -86,7 +86,7 @@ export default async function handler(req) {
     try { key = await storedKey(body.company, req.headers.get('authorization') || '', provider); } catch {}
   }
   if (!key || key.length > 2048) return json({ error: 'Configura una API key válida desde Asistente IA.' }, 400);
-  if (images?.length && ['grok','mistral','groq','perplexity','openrouter'].includes(provider)) {
+  if (images?.length && ['deepseek','grok','mistral','groq','perplexity','openrouter'].includes(provider)) {
     return json({ error: 'Esta conexión admite solo texto en ZoCo. Usa Gemini, OpenAI o Claude para fotos.' }, 400);
   }
   const send = (url, options) => fetch(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(30000) });
@@ -111,7 +111,7 @@ export default async function handler(req) {
             role: m.role === 'assistant' ? 'model' : 'user',
             parts: [{ text: m.content }, ...(i === messages.length - 1 && imgs.length ? imgs.map((im) => ({ inline_data: { mime_type: im.mime, data: im.b64 } })) : [])],
           })),
-          ...(body.check && { generationConfig: { maxOutputTokens: 64 } }),
+          ...(body.check && { generationConfig: { maxOutputTokens: 256 } }),
           tools: tools.length ? [{ functionDeclarations: tools.map((t) => ({ name: t.name, description: t.description, parameters: upper(t.parameters) })) }] : undefined,
         }),
       });
@@ -129,7 +129,8 @@ export default async function handler(req) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
         body: JSON.stringify({
-          model, max_tokens: body.check ? 64 : 900, system,
+          model, max_tokens: body.check ? 256 : 900, system,
+          ...(/^claude-(haiku-5-5|sonnet-5-5|opus-5-5|fable-5-2)$/.test(model) && body.check && { output_config: { effort: 'low' } }),
           messages: messages.map((m, i) => ({
             role: m.role === 'assistant' ? 'assistant' : 'user',
             content: (i === messages.length - 1 && imgs.length)
@@ -148,6 +149,42 @@ export default async function handler(req) {
       });
     }
 
+    // GPT-6 necesita Responses para las herramientas de ZoCo en los modelos avanzados.
+    if (provider === 'openai' && /^gpt-6(?:[.-]|$)/.test(model)) {
+      const r = await send(dest.base + '/responses', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+        body: JSON.stringify({
+          model, instructions: system, store: false,
+          reasoning: { effort: model === 'gpt-6-luna' ? 'none' : 'low' },
+          max_output_tokens: body.check ? 256 : 1800,
+          input: messages.map((m, i) => ({
+            role: m.role === 'assistant' ? 'assistant' : 'user',
+            content: i === messages.length - 1 && imgs.length && m.role !== 'assistant'
+              ? [{ type: 'input_text', text: m.content || 'Analiza la imagen' }, ...imgs.map(im => ({
+                type: 'input_image', image_url: 'data:' + im.mime + ';base64,' + im.b64, detail: 'auto',
+              }))]
+              : m.content,
+          })),
+          tools: tools.length ? tools.map(t => ({ type: 'function', name: t.name, description: t.description, parameters: t.parameters, strict: false })) : undefined,
+          parallel_tool_calls: tools.length ? true : undefined,
+        }),
+      });
+      if (!r.ok) return upstreamError(r.status);
+      const j = await r.json();
+      const output = Array.isArray(j.output) ? j.output : [];
+      return json({
+        text: output.filter(o => o.type === 'message').flatMap(o => o.content || [])
+          .filter(c => c.type === 'output_text').map(c => c.text).join('')
+          || (typeof j.output_text === 'string' ? j.output_text : ''),
+        calls: output.filter(o => o.type === 'function_call').map(o => {
+          let args = {};
+          try { args = JSON.parse(o.arguments || '{}'); } catch {}
+          return { name: o.name, args };
+        }),
+      });
+    }
+
     if (provider === 'perplexity') {
       const r = await send(dest.base + '/agent', {
         method: 'POST',
@@ -157,7 +194,7 @@ export default async function handler(req) {
           input: messages.map(({ role, content }) => ({ role: role === 'assistant' ? 'assistant' : 'user', content })),
           // Sin búsqueda web ni herramientas remotas para datos del negocio.
           tools: tools.map(t => ({ type: 'function', name: t.name, description: t.description, parameters: t.parameters })),
-          max_output_tokens: body.check ? 48 : 1200,
+          max_output_tokens: body.check ? 256 : 1200,
         }),
       });
       if (!r.ok) return upstreamError(r.status);
@@ -187,8 +224,9 @@ export default async function handler(req) {
         ))],
         tools: tools.length ? tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } })) : undefined,
         tool_choice: tools.length ? 'auto' : undefined,
+        ...(provider === 'deepseek' && /^(deepseek-flash|deepseek-v4-pro)$/.test(model) && { thinking: { type: 'disabled' } }),
         ...(provider === 'openrouter' && { provider: { require_parameters: true } }),
-        ...(body.check && (provider === 'openai' || provider === 'groq' || provider === 'grok' ? { max_completion_tokens: 64 } : { max_tokens: 64 })),
+        ...(body.check && (provider === 'openai' || provider === 'groq' || provider === 'grok' ? { max_completion_tokens: 256 } : { max_tokens: 64 })),
       }),
     });
     if (!r.ok) return upstreamError(r.status);

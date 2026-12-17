@@ -6,20 +6,20 @@ import { resolveBaseUrl } from '../api/ai-hosts.mjs';
 
 const dests = {
   gemini: ['gemini-3.5-flash-lite','generativelanguage.googleapis.com'],
-  openai: ['gpt-5-mini','api.openai.com'],
-  anthropic: ['claude-sonnet-4-5','api.anthropic.com'],
-  deepseek: ['deepseek-chat','api.deepseek.com'],
+  openai: ['gpt-6-luna','api.openai.com'],
+  anthropic: ['claude-haiku-5-5','api.anthropic.com'],
+  deepseek: ['deepseek-flash','api.deepseek.com'],
   grok: ['grok-4.7','api.x.ai'],
   mistral: ['mistral-small-latest','api.mistral.ai'],
-  groq: ['llama-3.3-70b-versatile','api.groq.com'],
-  perplexity: ['perplexity/sonar','api.perplexity.ai'],
+  groq: ['openai/gpt-oss-20b','api.groq.com'],
+  perplexity: ['perplexity/hydra-1-flash','api.perplexity.ai'],
   openrouter: ['openrouter/free','openrouter.ai'],
 };
 const mk = (o, token = '') => new Request('https://test.invalid/api/ai', { method:'POST', body:JSON.stringify(o),headers:token ? { Authorization:'Bearer '+token } : {} });
 function reply(p) {
   if (p === 'gemini') return {candidates:[{content:{parts:[{text:'OK'}]}}]};
   if (p === 'anthropic') return {content:[{type:'text',text:'OK'}]};
-  if (p === 'perplexity') return {output:[{type:'message',content:[{type:'output_text',text:'OK'}]}]};
+  if (p === 'perplexity' || p === 'openai') return {output:[{type:'message',content:[{type:'output_text',text:'OK'}]}]};
   return {choices:[{message:{content:'OK'}}]};
 }
 test('las nueve conexiones usan su propio host, llave y formato', async () => {
@@ -34,6 +34,8 @@ test('las nueve conexiones usan su propio host, llave y formato', async () => {
         const b=JSON.parse(init.body), h=new Headers(init.headers);
         assert.equal(h.get('x-goog-api-key') || h.get('x-api-key') || h.get('Authorization'), ['gemini','anthropic'].includes(provider)?'not-a-real-key':'Bearer not-a-real-key');
         assert.ok(!url.includes('not-a-real-key'));
+        if (provider === 'openai') { assert.match(url,/\/v1\/responses$/); assert.equal(b.store,false); assert.equal(b.reasoning.effort,'none'); assert.equal(b.tools,undefined); }
+        if (provider === 'deepseek') assert.deepEqual(b.thinking,{type:'disabled'});
         if (provider === 'perplexity') { assert.match(url,/\/v1\/agent$/); assert.equal(b.input[0].content,'OK'); assert.deepEqual(b.tools,[]); }
         if (provider === 'openrouter') { assert.match(url,/\/api\/v1\/chat\/completions$/); assert.equal(b.model,'openrouter/free'); }
         return Response.json(reply(provider));
@@ -78,4 +80,22 @@ test('llave cifrada vinculada al negocio y proveedor, sin exposición; solo el d
     const r=await secrets(new Request('https://test.invalid/api/secret?c=company-1',{headers:{Authorization:'Bearer fixture'}}));
     const j=await r.json();assert.equal(j.provider,'grok');assert.equal(j.canEdit,true);assert.equal(j.hasKey,true);assert.equal(j.encrypted,undefined);assert.notEqual(j.key,'new-fixture-key');
   } finally { globalThis.fetch=old;delete process.env.SUPABASE_URL;delete process.env.SUPABASE_SERVICE_ROLE_KEY;delete process.env.ZOCO_KEK; }
+});
+
+test('GPT-6 avanzado manda fotos y herramientas locales por Responses, sin almacenar',async()=>{
+  const old=globalThis.fetch;
+  globalThis.fetch=async (url, init)=>{
+    assert.equal(url,'https://api.openai.com/v1/responses');
+    const b=JSON.parse(init.body);
+    assert.equal(b.store,false);
+    assert.equal(b.tools[0].strict,false);
+    assert.equal(b.tools[0].name,'buscar_datos');
+    assert.equal(b.input.at(-1).content[1].type,'input_image');
+    return Response.json({output:[{type:'reasoning',summary:[]},{type:'message',content:[{type:'output_text',text:'Listo'}]},{type:'function_call',name:'buscar_datos',arguments:'{"tipo":"ventas"}'}]});
+  };
+  try{
+    const r=await handler(mk({provider:'openai',key:'test-key',model:'gpt-6.2-sol',messages:[{role:'user',content:'Consulta'}],images:['data:image/png;base64,AA=='],tools:[{name:'buscar_datos',description:'Local',parameters:{type:'object',properties:{tipo:{type:'string'}}}}]}));
+    assert.equal(r.status,200);
+    assert.deepEqual(await r.json(),{text:'Listo',calls:[{name:'buscar_datos',args:{tipo:'ventas'}}]});
+  }finally{globalThis.fetch=old;}
 });

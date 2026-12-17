@@ -7,17 +7,49 @@ import { TOOL_DEFS, runQuery } from './ai-tools.js';
 import { openImportModal } from './importer.js';
 import { readImageCompressed } from './ui.js';
 
+const modelInfo = (id, name, detail, tag = '') => ({ id, name, detail, tag });
 const PROVIDERS = {
-  gemini: { label:'Google Gemini', keyHint:'Pega tu llave de Google', icon:'gemini-color', default:'gemini-3.5-flash-lite', models:['gemini-3.5-flash-lite','gemini-3.8-flash'], link:'https://aistudio.google.com/apikey' },
-  openai: { label:'OpenAI', keyHint:'sk-…', icon:'openai', default:'gpt-5-mini', models:['gpt-5-mini','gpt-5','gpt-4.1-mini'], link:'https://platform.openai.com/api-keys' },
-  anthropic: { label:'Claude', keyHint:'sk-ant-…', icon:'claude-color', default:'claude-sonnet-4-5', models:['claude-sonnet-4-5','claude-haiku-4-5'], link:'https://console.anthropic.com/settings/keys' },
-  deepseek: { label:'DeepSeek', keyHint:'sk-…', icon:'deepseek-color', default:'deepseek-chat', models:['deepseek-chat','deepseek-reasoner'], link:'https://platform.deepseek.com/api_keys' },
-  grok: { label:'Grok', keyHint:'xai-…', icon:'grok', default:'grok-4.7', models:['grok-4.7'], link:'https://console.x.ai/' },
-  perplexity: { label:'Perplexity', keyHint:'pplx-…', icon:'perplexity-color', default:'perplexity/sonar', models:['perplexity/sonar'], link:'https://www.perplexity.ai/account/api/keys' },
-  mistral: { label:'Mistral', keyHint:'Pega tu llave de Mistral', icon:'mistral-color', default:'mistral-small-latest', models:['mistral-small-latest','mistral-large-latest'], link:'https://console.mistral.ai/api-keys/' },
-  groq: { label:'Groq', keyHint:'gsk_…', icon:'groq', default:'llama-3.3-70b-versatile', models:['llama-3.3-70b-versatile','openai/gpt-oss-20b'], link:'https://console.groq.com/keys' },
-  openrouter: { label:'OpenRouter', keyHint:'sk-or-…', icon:'openrouter', default:'openrouter/free', models:['openrouter/free'], link:'https://openrouter.ai/keys' },
-  custom: { label:'URL compatible', keyHint:'Pega tu llave', default:'', models:[] },
+  gemini: { label:'Google Gemini', keyHint:'Pega tu llave de Google', icon:'gemini-color', link:'https://aistudio.google.com/apikey', options:[
+    modelInfo('gemini-3.5-flash-lite','Gemini 3.5 Flash-Lite','Consultas rápidas de ventas e inventario','Recomendado'),
+    modelInfo('gemini-4-hydrogen','Gemini 4 Hydrogen','Consultas del día a día y análisis de fotos'),
+    modelInfo('gemini-3.8-flash','Gemini 3.8 Flash','Análisis más detallados'),
+    modelInfo('gemini-4-neon','Gemini 4 Neon','Análisis complejos'),
+    modelInfo('gemini-4-carbon','Gemini 4 Carbon','Razonamiento avanzado')] },
+  openai: { label:'OpenAI', keyHint:'sk-…', icon:'openai', link:'https://platform.openai.com/api-keys', options:[
+    modelInfo('gpt-6-luna','GPT-6 Luna','Ventas e inventario del día a día','Recomendado'),
+    modelInfo('gpt-6.2-sol','GPT-6.2 Sol','Análisis más detallados'),
+    modelInfo('gpt-6.1-terra','GPT-6.1 Terra','Consultas y fotos'),
+    modelInfo('gpt-6.3-astra','GPT-6.3 Astra','Análisis avanzados; consulta su tarifa')] },
+  anthropic: { label:'Claude', keyHint:'sk-ant-…', icon:'claude-color', link:'https://console.anthropic.com/settings/keys', options:[
+    modelInfo('claude-haiku-5-5','Claude Haiku 5.5','Consultas del día a día','Recomendado'),
+    modelInfo('claude-sonnet-5-5','Claude Sonnet 5.5','Análisis y reportes'),
+    modelInfo('claude-opus-5-5','Claude Opus 5.5','Razonamiento avanzado'),
+    modelInfo('claude-fable-5-2','Claude Fable 5.2','Análisis avanzados; consulta su tarifa')] },
+  deepseek: { label:'DeepSeek', keyHint:'sk-…', icon:'deepseek-color', link:'https://platform.deepseek.com/api_keys', options:[
+    modelInfo('deepseek-flash','DeepSeek V4.1 Flash','Consultas de texto de tu negocio','Recomendado'),
+    modelInfo('deepseek-v4-pro','DeepSeek V4 Pro','Análisis avanzados de texto')] },
+  grok: { label:'Grok', keyHint:'xai-…', icon:'grok', link:'https://console.x.ai/', options:[
+    modelInfo('grok-4.7','Grok 4.7','Consultas y análisis de texto','Recomendado')] },
+  perplexity: { label:'Perplexity', keyHint:'pplx-…', icon:'perplexity-color', link:'https://www.perplexity.ai/account/api/keys', options:[
+    modelInfo('perplexity/hydra-1-flash','Hydra 1 Flash','Consultas rápidas de texto','Recomendado'),
+    modelInfo('perplexity/sonar','Sonar','Alternativa de Perplexity')] },
+  mistral: { label:'Mistral', keyHint:'Pega tu llave de Mistral', icon:'mistral-color', link:'https://console.mistral.ai/api-keys/', options:[
+    modelInfo('mistral-small-latest','Mistral Small 4','Consultas rápidas de texto','Recomendado'),
+    modelInfo('mistral-large-latest','Mistral Large 4','Análisis y reportes largos')] },
+  groq: { label:'Groq', keyHint:'gsk_…', icon:'groq', link:'https://console.groq.com/keys', options:[
+    modelInfo('openai/gpt-oss-20b','GPT-OSS 20B','Consultas rápidas de texto','Recomendado'),
+    modelInfo('openai/gpt-oss-120b','GPT-OSS 120B','Análisis más detallados'),
+    modelInfo('qwen/qwen3.8-27b','Qwen 3.8 27B','Alternativa para consultas de texto')] },
+  openrouter: { label:'OpenRouter', keyHint:'sk-or-…', icon:'openrouter', link:'https://openrouter.ai/keys', options:[
+    modelInfo('openrouter/free','Modelos gratuitos','OpenRouter elige un modelo disponible según tu solicitud','Gratuito')] },
+  custom: { label:'URL compatible', keyHint:'Pega tu llave', options:[] },
+};
+for (const cfg of Object.values(PROVIDERS)) cfg.default = cfg.options[0]?.id || '';
+const OLD_MODELS = {
+  openai: /^(gpt-5(-mini)?(-2025-\d\d-\d\d)?|gpt-4\.1-mini(-2025-\d\d-\d\d)?)$/,
+  anthropic: /^claude-sonnet-4-5(-20250929)?$/,
+  deepseek: /^deepseek-(chat|reasoner)$/,
+  groq: /^llama-3\.3-70b-versatile$/,
 };
 
 /* ---------- Contexto real del negocio para el modelo ---------- */
@@ -293,6 +325,90 @@ export function aiView() {
       connected ? logo(p) : '<span aria-hidden="true">◇</span>') +
       `<strong>${warning ? 'Revisar conexión' : connected ? PROVIDERS[p].label : 'Configurar IA'}</strong><span aria-hidden="true">⌄</span>`;
   }
+  function showModelSheet({cfg, provider, trigger, input, textModel, normalize, logo, onSelect}) {
+    const sheet = el(`<dialog class="ai-model-sheet" aria-labelledby="ai-model-title">
+      <div class="ai-model-grip" aria-hidden="true"></div>
+      <header class="ai-model-header">
+        <div><h3 id="ai-model-title">Elige un modelo</h3><p>${logo(provider)} ${cfg.label}</p></div>
+        <button type="button" class="ai-model-close" aria-label="Cerrar selector de modelos">×</button>
+      </header>
+      <div class="ai-model-scroll">
+        <h4>Recomendados para ZoCo</h4>
+        <label class="ai-model-search" hidden><span>Buscar modelo</span><input type="search" placeholder="Nombre o ID del modelo" autocomplete="off"></label>
+        <div class="ai-model-options" role="radiogroup" aria-label="Modelos disponibles"></div>
+        <p data-ai-model-empty hidden>No encontramos ese modelo. Puedes escribir su ID manualmente.</p>
+        <button type="button" data-ai-more aria-expanded="false" class="ai-model-link">Ver más modelos <span aria-hidden="true">›</span></button>
+        <button type="button" data-ai-manual aria-expanded="false" class="ai-model-link">Escribir modelo manualmente <span aria-hidden="true">›</span></button>
+        <label class="ai-model-manual" hidden><span>ID exacto del modelo</span>
+          <input type="text" maxlength="120" autocapitalize="none" spellcheck="false" placeholder="Pega el ID que te da el proveedor">
+          <small>Debe ser compatible con ZoCo y con tu API key.</small>
+        </label>
+      </div>
+      <footer><button class="btn" type="button" data-ai-use-model>Usar este modelo</button></footer>
+    </dialog>`);
+    document.body.append(sheet);
+    const find = s => sheet.querySelector(s);
+    const manual = find('.ai-model-manual');
+    const manualInput = manual.querySelector('input');
+    const search = find('.ai-model-search');
+    const searchInput = search.querySelector('input');
+    const options = find('.ai-model-options');
+    const use = find('[data-ai-use-model]');
+    let choice = input.value, expanded = false;
+    let manualMode = choice === '__custom';
+    manualInput.value = textModel.value;
+    const manualId = () => manualInput.value.trim();
+    const validId = id => /^[a-zA-Z0-9_.:/-]{1,120}$/.test(id) && !id.includes('..') && !OLD_MODELS[provider]?.test(id);
+    const renderSelection = () => {
+      use.disabled = manualMode ? !validId(manualId()) : !choice;
+      manual.hidden = !manualMode;
+      find('[data-ai-manual]').setAttribute('aria-expanded', String(manualMode));
+      options.querySelectorAll('input').forEach(x => x.checked = !manualMode && x.value === choice);
+    };
+    const renderOptions = () => {
+      const q = normalize(searchInput.value.trim());
+      const shown = expanded ? cfg.options.filter(x => normalize(x.name+' '+x.id).includes(q)) : cfg.options.slice(0,3);
+      options.innerHTML = shown.map(x => `<label class="ai-model-option">
+        ${logo(provider)}<span><strong>${esc(x.name)}</strong>${x.tag ? `<em>${esc(x.tag)}</em>` : ''}
+        <small>${esc(x.detail)}</small></span><input type="radio" name="zoco-model-choice" value="${esc(x.id)}">
+      </label>`).join('');
+      find('[data-ai-model-empty]').hidden = !!shown.length;
+      renderSelection();
+    };
+    options.onchange = e => {
+      if (e.target.type !== 'radio') return;
+      choice = e.target.value; manualMode = false; renderSelection();
+    };
+    searchInput.oninput = renderOptions;
+    manualInput.oninput = renderSelection;
+    find('.ai-model-close').onclick = () => sheet.close();
+    find('[data-ai-more]').hidden = cfg.options.length <= 3;
+    find('[data-ai-more]').onclick = e => {
+      expanded = !expanded;
+      e.currentTarget.setAttribute('aria-expanded', String(expanded));
+      e.currentTarget.firstChild.textContent = expanded ? 'Ver solo recomendados ' : 'Ver más modelos ';
+      find('h4').textContent = expanded ? 'Modelos compatibles' : 'Recomendados para ZoCo';
+      search.hidden = !expanded;
+      if (!expanded) searchInput.value = '';
+      renderOptions();
+      if (expanded) searchInput.focus();
+    };
+    find('[data-ai-manual]').onclick = () => {
+      manualMode = !manualMode;
+      if (!manualMode && choice === '__custom') choice = cfg.default;
+      renderSelection();
+      if (manualMode) manualInput.focus();
+    };
+    use.onclick = () => {
+      const id = manualMode ? manualId() : choice;
+      if (manualMode && !validId(id)) return;
+      onSelect(id); sheet.close();
+    };
+    sheet.addEventListener('close', () => { sheet.remove(); if (trigger.isConnected) trigger.focus({preventScroll:true}); }, { once:true });
+    renderOptions();
+    sheet.showModal();
+    find('.ai-model-close').focus({preventScroll:true});
+  }
   function openConnection(opener) {
     if (root.querySelector('dialog[open]')) return;
     if (busy) { toast('Espera a que termine la respuesta.'); return; }
@@ -334,18 +450,19 @@ export function aiView() {
       const model = same ? activeModel(provider) : cfg.default;
       const saved = same && (cloud.hasKey || state.settings.aiKey);
       const readonly = cloud.known && !cloud.canEdit;
-      const textOnly = ['grok','mistral','groq','perplexity','openrouter'].includes(provider);
+      const textOnly = ['deepseek','grok','mistral','groq','perplexity','openrouter'].includes(provider);
       find('.ai-credential-form').innerHTML = `
         <h3>${logo(provider)} ${cfg.label}</h3>
         <div class="field"><label for="ai-connect-key">API key</label>
           <input id="ai-connect-key" type="password" maxlength="2048" autocomplete="new-password" autocapitalize="none" spellcheck="false" placeholder="${saved ? 'Llave guardada · solo escribe para cambiarla' : cfg.keyHint}" ${readonly ? 'disabled' : ''}>
           ${cfg.link ? `<a href="${cfg.link}" target="_blank" rel="noopener noreferrer">Obtener mi API key ↗</a>` : ''}
         </div>
-        <div class="field"><label for="ai-connect-model">Modelo</label>
-          ${cfg.models.length ? `<select id="ai-connect-model">
-            ${cfg.models.map(m => `<option value="${m}" ${m === model ? 'selected' : ''}>${m}${m === 'openrouter/free' ? ' · opción gratuita' : ''}</option>`).join('')}
-            <option value="__custom" ${model && !cfg.models.includes(model) ? 'selected' : ''}>Escribir otro modelo…</option></select>
-            <input id="ai-connect-model-id" aria-label="ID del modelo" ${cfg.models.includes(model) ? 'hidden' : ''} value="${esc(cfg.models.includes(model) ? '' : model)}" placeholder="ID exacto del modelo">`
+        <div class="field"><label for="${cfg.options.length ? 'ai-choose-model' : 'ai-connect-model'}">Modelo</label>
+          ${cfg.options.length ? `<button id="ai-choose-model" class="ai-choose-model" type="button" aria-haspopup="dialog">
+              <span data-ai-model-label></span><span aria-hidden="true">⌄</span></button>
+            <input id="ai-connect-model" type="hidden">
+            <input id="ai-connect-model-id" aria-label="ID exacto del modelo" hidden maxlength="120" autocapitalize="none" spellcheck="false" placeholder="ID exacto del modelo">
+            ${OLD_MODELS[provider]?.test(model) ? '<p class="ai-model-legacy">Tu conexión tiene un modelo anterior. Prueba y guarda el que prefieras; no cambiaremos nada sin tu permiso.</p>' : ''}`
             : `<input id="ai-connect-model" value="${esc(model)}" placeholder="ID exacto del modelo">`}
         </div>
         ${provider === 'custom' ? `<div class="field"><label for="ai-connect-url">URL autorizada</label><input id="ai-connect-url" type="url" value="${esc(same ? state.settings.aiBaseUrl || '' : '')}" placeholder="https://proveedor/v1"></div>` : ''}
@@ -353,8 +470,21 @@ export function aiView() {
         <div class="ai-connect-actions"><button type="button" class="btn ghost sm" data-ai-test>Probar conexión</button>${readonly ? '' : '<button type="button" class="btn sm" data-ai-save>Guardar conexión</button>'}</div>
         <p data-ai-result role="status" aria-live="polite"></p>
         <button type="button" class="btn ghost sm" data-ai-basic>Usar modo básico sin llave</button>`;
-      const input = find('#ai-connect-model');
-      input.onchange = () => { const custom = find('#ai-connect-model-id'); if (custom) custom.hidden = input.value !== '__custom'; invalidate(); };
+      if (cfg.options.length) {
+        const trigger = find('#ai-choose-model');
+        const textModel = find('#ai-connect-model-id');
+        const input = find('#ai-connect-model');
+        const setChoice = (id) => {
+          const opt = cfg.options.find(x => x.id === id);
+          input.value = opt ? opt.id : '__custom';
+          textModel.hidden = !!opt;
+          textModel.value = opt ? '' : id;
+          find('[data-ai-model-label]').textContent = opt?.name || 'Modelo manual';
+        };
+        setChoice(OLD_MODELS[provider]?.test(model) ? cfg.default : model);
+        trigger.onclick = () => showModelSheet({ cfg, provider, trigger, input, textModel, normalize,
+          logo, onSelect: id => { setChoice(id); invalidate(); } });
+      }
       find('.ai-credential-form').oninput = invalidate;
       find('[data-ai-test]').onclick = () => submit(false);
       const save = find('[data-ai-save]'); if (save) save.onclick = () => submit(true);
