@@ -140,7 +140,7 @@ export function openChatMascotPicker({get,save,getTheme,saveTheme,focus}) {
    const name=THEMES.find(([id])=>id===themeDraft)[1];
    sheet.innerHTML=`<div class="zcm-grip"></div><header class="zcm-head"><h2 id="zcm-title">Personalizar asistente</h2><button type="button" data-zcm-close aria-label="Cerrar sin guardar">×</button></header>
     ${sections}<div class="zcm-content"><div class="zct-preview-label"><strong>${name}</strong><span>Vista previa</span></div>${themeSample(themeDraft,true)}
-    <div class="zct-theme-grid" aria-label="Temas disponibles">${THEMES.slice(1).map(([id,label])=>`<button type="button" data-zct-choice="${id}" aria-pressed="${id===themeDraft}">${themeSample(id)}<strong>${label}</strong></button>`).join('')}</div><button class="zct-original" type="button" data-zct-choice="classic" aria-pressed="${themeDraft==='classic'}">ZoCo original</button>
+    <div class="zct-theme-grid" aria-label="Temas disponibles">${THEMES.map(([id,label])=>`<button type="button" data-zct-choice="${id}" aria-pressed="${id===themeDraft}">${themeSample(id)}<strong>${label}</strong></button>`).join('')}</div>
     </div><footer class="zcm-footer"><button type="button" data-zct-save>Guardar tema</button></footer>`;
    sheet.querySelector(target||'[data-zct-panel="themes"]')?.focus({preventScroll:true});return;
   }

@@ -1,5 +1,5 @@
 {
-  "version": "2.93.20",
+  "version": "2.93.21",
   "date": "2026-12-17",
-  "notes": ["Los temas del chat muestran miniaturas verticales completas: encabezado, mensajes y barra de escritura."]
+  "notes": ["ZoCo original aparece primero con la misma miniatura alta que los temas retro."]
 }

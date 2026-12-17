@@ -136,8 +136,6 @@
 .zct-sample[data-zct-theme=terminal] .zct-sample-messages span{align-self:flex-start;background:transparent;border:0}
 .zct-sample[data-zct-theme=terminal] .zct-sample-messages span::before{content:"[Tú] ";color:#c4ee87}
 .zct-sample[data-zct-theme=terminal] .zct-sample-messages span+span::before{content:"[ZoCo] ";color:#d1a8ff}
-.zct-original{display:block;width:100%;min-height:38px;margin:5px 0 0;border:1px solid #d9e3f0;border-radius:10px;background:#fff;font-weight:750!important;font-size:.8rem!important}
-.zct-original[aria-pressed=true]{background:#fff1e6;border-color:#f16714}
 .zct-sample-full .zct-sample-messages{padding:7px 9px;gap:5px}
 .zct-sample-full .zct-sample-messages span{padding:5px 8px}
 .zct-theme-grid .zct-sample-messages{gap:2px;padding:4px}
