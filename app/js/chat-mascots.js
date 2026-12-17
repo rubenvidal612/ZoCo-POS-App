@@ -3,11 +3,20 @@ const THEMES = Object.freeze([
 ]);
 export function validChatTheme(value) { return THEMES.some(([id])=>id===value) ? value : 'classic'; }
 export function getChatTheme(key) { try {return validChatTheme(localStorage.getItem(key));} catch {return 'classic';} }
+const THEME_IMAGES = Object.freeze({
+ classic:'/assets/landing-3/zoco-z.svg', azul:'/assets/retro-chat/retro-01.png',
+ pin:'/assets/retro-chat/tema-pin.png', verde:'/assets/retro-chat/retro-02.png',
+ terminal:'/assets/retro-chat/tema-terminal.png'
+});
 function themeSample(id,full=false){
+ const icon=THEME_IMAGES[id];
  return `<div class="zct-sample ${full?'zct-sample-full':''}" data-zct-theme="${id}" aria-hidden="true">
-  <div class="zct-sample-bar"><img src="/assets/landing-3/zoco-z.svg" alt="">Asistente ZoCo<span>···</span></div>
-  <div class="zct-sample-messages"><span>${full?'¿Cómo van mis ventas?':'¿Mis ventas?'}</span><span>${full?'Hoy llevas 5 ventas.':'5 ventas hoy.'}</span></div>
-  ${full?'<div class="zct-sample-input"><span>Escribe tu pregunta…</span><b>Enviar</b></div>':''}
+  <div class="zct-sample-bar"><img src="${icon}" alt="">Asistente ZoCo<span>···</span></div>
+  <div class="zct-sample-messages">
+    <div class="zct-sample-message user"><span class="zct-sample-copy"><b class="zct-sample-name">Tú</b>¿Cómo van mis ventas?</span></div>
+    <div class="zct-sample-message assistant"><img class="zct-sample-avatar" src="${icon}" alt=""><span class="zct-sample-copy"><b class="zct-sample-name">ZoCo</b>Hoy llevas 5 ventas.</span></div>
+  </div>
+  <div class="zct-sample-input"><span>Escribe tu pregunta…</span><b>${full?'Enviar':'➤'}</b></div>
  </div>`;
 }
 const COLORS=['#ff8c12','#34cbd0','#9059ea','#ffcf44','#ff7463','#254a8f','#72dbad','#985d3c','#f4f5fb','#4aaeff','#9cd643'];

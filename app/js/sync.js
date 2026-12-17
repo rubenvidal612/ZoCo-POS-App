@@ -115,7 +115,19 @@ export async function pullCloud(force = false) {
     }
 
     if (row.data && typeof row.data === 'object' && Object.keys(row.data).length) {
-      Object.assign(state, row.data);
+      // La sincronización no contiene llaves de dispositivo. Conserva la configuración local
+      // solo si la respuesta y el estado corresponden a la misma empresa solicitada.
+      if (company() !== c) return { ok: true, skipped: true, reason: 'empresa-cambio' };
+      const local = state.settings || {};
+      const { settings, ...remote } = row.data;
+      const allowed = { ...(settings && typeof settings === 'object' ? settings : local) };
+      delete allowed.aiKey;
+      if (local.aiKey && (!row.data.currentCompany || row.data.currentCompany === c)) {
+        for (const k of ['aiKey','aiProvider','aiModel','aiBaseUrl','aiKeySaved']) {
+          if (Object.hasOwn(local,k)) allowed[k] = local[k];
+        }
+      }
+      Object.assign(state, remote, { settings: allowed });
       state.rev = remoteRev;
       try { localStorage.setItem('zoco.pos.v1', JSON.stringify(state)); } catch {}
       applyingRemote = true;

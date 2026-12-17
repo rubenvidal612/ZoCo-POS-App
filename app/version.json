@@ -1,8 +1,8 @@
 {
-  "version": "2.93.18",
+  "version": "2.93.19",
   "date": "2026-12-17",
   "notes": [
-    "Personaliza el Asistente de ZoCo desde el engrane del chat: personajes animados, iconos retro y creador.",
-    "ZoCo original sigue como tema inicial. Puedes cambiar el tema sin cambiar tu personaje ni la conversación."
+    "Las miniaturas de los temas retro son más altas. Sus iconos aparecen en el encabezado y en las respuestas del chat.",
+    "La llave guardada se muestra con puntos. ZoCo intenta renovar la sesión antes de pedir volver a iniciar sesión."
   ]
 }

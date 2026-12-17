@@ -1,3 +1,4 @@
+import { isCloudSessionExpiring, refreshAiSession } from './ai-session.js';
 import { animateChatMascot, getChatMascot, getChatTheme, openChatMascotPicker, renderChatMascot } from './chat-mascots.js';
 // Agente IA: conoce la plataforma y responde con la API key del cliente.
 import { el, money, esc, toast, modal } from './ui.js';
@@ -153,13 +154,22 @@ function toGeminiSchema(s) {
 }
 
 /* ---------- Llamada al proveedor vía servidor (sin CORS) ---------- */
-function cloudAuthHeader() {
-  try {
-    const s = JSON.parse(localStorage.getItem('zoco.cloud.session') || 'null');
-    return s?.access_token ? { Authorization: 'Bearer ' + s.access_token } : {};
-  } catch { return {}; }
+function aiCloudSession() {
+  try { return JSON.parse(localStorage.getItem('zoco.cloud.session') || 'null'); }
+  catch { return null; }
+}
+function cloudAuthHeader(session = aiCloudSession()) {
+  return session?.access_token ? { Authorization: 'Bearer ' + session.access_token } : {};
 }
 async function callModel({ provider, key, model, baseUrl, messages, images, check = false, companyId }) {
+  const session = aiCloudSession();
+  if (!key && session?.access_token && isCloudSessionExpiring()) {
+    const refreshed = await refreshAiSession(session.access_token);
+    if (refreshed !== 'ready' || session.user?.id !== aiCloudSession()?.user?.id) {
+      throw new Error(refreshed === 'unavailable' ? 'No pude verificar tu sesión. Vuelve a intentar.' :
+        'Renueva tu sesión de ZoCo. No necesitas volver a pegar la llave guardada.');
+    }
+  }
   const r = await fetch('/api/ai', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(cloudAuthHeader()) },
@@ -289,47 +299,101 @@ export function aiView() {
   let lastBusy = false;
   const mascotSlot = (place) => renderChatMascot(character, place, busy ? 'thinking' : 'idle');
   let CHAT = [];
-  try { const saved = JSON.parse(localStorage.getItem(chatStorage) || '[]'); if (Array.isArray(saved)) CHAT = saved; } catch {}
-  function saveChat() { try { localStorage.setItem(chatStorage, JSON.stringify(CHAT.slice(-40))); } catch {} }
+  const historical = new WeakSet();
+  try { const saved = JSON.parse(localStorage.getItem(chatStorage) || '[]'); if (Array.isArray(saved)) { CHAT = saved; saved.forEach(m => { if(m && typeof m==='object') historical.add(m); }); } } catch {}
+  function saveChat() {
+    for(const m of CHAT) if(m && typeof m==='object' && !historical.has(m) && !m.sentAt)m.sentAt=Date.now();
+    try { localStorage.setItem(chatStorage, JSON.stringify(CHAT.slice(-40))); } catch {}
+  }
+  const timeFormatter = new Intl.DateTimeFormat('es-MX',{hour:'2-digit',minute:'2-digit',hour12:false});
+  function chatTime(value) {
+    return Number.isFinite(value) && value>0 && value<=8.64e15 ? timeFormatter.format(value) : '';
+  }
 
   let health = '';
-  let cloud = { known: false, hasKey: false, canEdit: false };
+  let cloud = { status: 'unknown', known: false, hasKey: false, canEdit: false };
+  let credentialWork = null, credentialAt = 0, onCredentialChange = null;
+  const sameSession = () => cloud.tenant === company() && !!cloud.actor && cloud.actor === aiCloudSession()?.user?.id;
   let basic = false;
   const company = () => state.currentCompany || 'default';
   const selected = () => {
     const s = state.settings;
-    const provider = s.aiKey ? s.aiProvider : (cloud.provider || s.aiProvider);
+    const provider = s.aiKey ? s.aiProvider : ((sameSession() && cloud.provider) || s.aiProvider);
     return Object.hasOwn(PROVIDERS, provider) ? provider : 'gemini';
   };
-  const active = () => !basic && (Boolean(state.settings.aiKey) || cloud.hasKey);
+  const cloudKey = () => sameSession() && cloud.known && cloud.hasKey;
+  const active = () => !basic && (Boolean(state.settings.aiKey) || cloudKey());
   const activeModel = (provider = selected()) =>
     (state.settings.aiProvider === provider ? state.settings.aiModel : '') || PROVIDERS[provider].default;
   const modelArgs = () => ({ provider: selected(), model: activeModel(), key: state.settings.aiKey, baseUrl: state.settings.aiBaseUrl });
   let credentialSeq = 0;
 
-  async function refreshCredential() {
-    if (!cloudAuthHeader().Authorization) return;
-    const tenant = company(), seq = ++credentialSeq;
-    try {
-      const r = await fetch('/api/secret?c=' + encodeURIComponent(tenant), { headers: cloudAuthHeader(), cache: 'no-store' });
-      const j = await r.json();
-      if (!r.ok || !j.ok || tenant !== company() || seq !== credentialSeq) return;
-      cloud = {
-        known: true, hasKey: !!j.hasKey && Object.hasOwn(PROVIDERS, j.provider) && j.provider !== 'custom',
-        provider: Object.hasOwn(PROVIDERS, j.provider) ? j.provider : null, canEdit: !!j.canEdit,
-      };
-      syncConnection();
-    } catch {}
+  function refreshCredential() {
+    const session = aiCloudSession(), tenant = company(), actor = session?.user?.id;
+    if (!session?.access_token || !actor) {
+      credentialSeq++;
+      cloud = { status: state.settings.aiKeySaved ? 'expired' : 'unknown', known:false, hasKey:false, canEdit:false };
+      syncConnection(); onCredentialChange?.();
+      return Promise.resolve();
+    }
+    if (credentialWork?.actor === actor && credentialWork.tenant === tenant) return credentialWork.promise;
+    const seq = ++credentialSeq;
+    const stillCurrent = () => seq === credentialSeq && company() === tenant && aiCloudSession()?.user?.id === actor;
+    const commit = (v) => {
+      if (!stillCurrent()) return;
+      cloud = { status: 'checking', known:false, hasKey:false, canEdit:false, actor, tenant, ...v };
+      syncConnection(); onCredentialChange?.();
+    };
+    commit({status:'checking'});
+    const req = (auth) => fetch('/api/secret?c=' + encodeURIComponent(tenant), {
+      headers: cloudAuthHeader(auth), cache: 'no-store',
+      signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(8000) : undefined,
+    });
+    const promise = (async () => {
+      try {
+        let r = await req(session);
+        if (r.status === 401 && stillCurrent()) {
+          const latest = aiCloudSession();
+          const refreshed = latest?.access_token !== session.access_token ? 'ready' : await refreshAiSession(session.access_token);
+          if (!stillCurrent()) return;
+          if (refreshed !== 'ready') {
+            return commit({status:refreshed === 'unavailable' ? 'unavailable' : 'expired'});
+          }
+          r = await req(aiCloudSession());
+        }
+        if (r.status === 401) return commit({status:'expired'});
+        if (r.status === 403) return commit({status:'restricted'});
+        if (!r.ok) return commit({status:'unavailable'});
+        const j = await r.json();
+        if (!j.ok || typeof j.hasKey !== 'boolean') return commit({status:'unavailable'});
+        const hasKey = j.hasKey && Object.hasOwn(PROVIDERS, j.provider) && j.provider !== 'custom';
+        if (stillCurrent()) credentialAt = Date.now();
+        commit({ status:hasKey ? 'saved' : j.hasKey ? 'unavailable' : 'missing',
+          known:hasKey || !j.hasKey, hasKey, provider:hasKey ? j.provider : null, canEdit:!!j.canEdit });
+      } catch { commit({status:'unavailable'}); }
+    })();
+    credentialWork = { tenant, actor, promise };
+    void promise.finally(() => { if (credentialWork?.promise === promise) credentialWork = null; });
+    return promise;
   }
+  const credentialText = () => {
+    if (navigator.onLine === false) return 'Sin internet';
+    if (!sameSession() && cloud.status !== 'unknown' && cloud.status !== 'expired') return 'Conexión sin verificar';
+    return ({checking:'Verificando llave…',expired:'Sesión vencida',restricted:'Sin acceso al negocio',
+      unavailable:'Llave sin verificar'})[cloud.status] || '';
+  };
+  const shouldCheckCredential = () => !!aiCloudSession()?.access_token &&
+    (isCloudSessionExpiring() || !sameSession() || !cloud.known || Date.now()-credentialAt > 240000);
   const logo = (p) => PROVIDERS[p].icon ? `<img src="/assets/ai-brands/${PROVIDERS[p].icon}.svg" alt="" width="24" height="24">` : '<span aria-hidden="true">◇</span>';
   function syncConnection() {
     const row = root.querySelector('.ai-connection');
     if (!row) return;
     const p = selected(), connected = active(), offline = navigator.onLine === false;
-    const warning = connected && (health === 'error' || offline);
+    const problem = !basic && !state.settings.aiKey && !connected ? credentialText() : '';
+    const warning = (connected && (health === 'error' || offline)) || (!!problem && cloud.status !== 'checking');
     row.dataset.status = warning ? 'warning' : (connected ? 'ready' : 'setup');
-    row.querySelector('[data-ai-status]').textContent = warning ? (offline ? 'Sin internet' : 'Conexión pendiente') :
-      connected ? (health === 'ready' ? 'Conectado' : 'Llave guardada') : 'Modo básico';
+    row.querySelector('[data-ai-status]').textContent = problem || (warning ? (offline ? 'Sin internet' : 'Conexión pendiente') :
+      connected ? (health === 'ready' ? 'Conectado' : 'Llave guardada') : 'Modo básico');
     row.querySelector('button').innerHTML = (warning ? '<span aria-hidden="true">!</span>' :
       connected ? logo(p) : '<span aria-hidden="true">◇</span>') +
       `<strong>${warning ? 'Revisar conexión' : connected ? PROVIDERS[p].label : 'Configurar IA'}</strong><span aria-hidden="true">⌄</span>`;
@@ -422,6 +486,7 @@ export function aiView() {
     if (root.querySelector('dialog[open]')) return;
     if (busy) { toast('Espera a que termine la respuesta.'); return; }
     const tenant = company();
+    if (shouldCheckCredential()) void refreshCredential();
     let provider = selected(), serial = 0, verified = null, pending = false;
     const host = el(`<dialog class="ai-connect-dialog" aria-labelledby="ai-connect-title">
       <div class="ai-connect-top"><button class="btn ghost sm" type="button" data-ai-back aria-label="Volver al chat">‹ Volver al chat</button>
@@ -457,13 +522,14 @@ export function aiView() {
       const cfg = PROVIDERS[provider];
       const same = provider === selected();
       const model = same ? activeModel(provider) : cfg.default;
-      const saved = same && (cloud.hasKey || state.settings.aiKey);
-      const readonly = cloud.known && !cloud.canEdit;
+      const saved = same && (cloudKey() || state.settings.aiKey);
+      const readonly = sameSession() && cloud.known && !cloud.canEdit;
       const textOnly = ['deepseek','grok','mistral','groq','perplexity','openrouter'].includes(provider);
       find('.ai-credential-form').innerHTML = `
         <h3>${logo(provider)} ${cfg.label}</h3>
         <div class="field"><label for="ai-connect-key">API key</label>
-          <input id="ai-connect-key" type="password" maxlength="2048" autocomplete="new-password" autocapitalize="none" spellcheck="false" placeholder="${saved ? 'Llave guardada · solo escribe para cambiarla' : cfg.keyHint}" ${readonly ? 'disabled' : ''}>
+          <input id="ai-connect-key" type="password" maxlength="2048" autocomplete="new-password" autocapitalize="none" spellcheck="false" placeholder="${saved ? '●●●●●●●●' : cfg.keyHint}" class="${saved ? 'ai-key-saved' : ''}" aria-describedby="ai-key-confirmation" ${readonly ? 'disabled' : ''}>
+          <small id="ai-key-confirmation" role="status">${saved ? 'Llave guardada. Escribe solo para cambiarla.' : credentialText()}</small>
           ${cfg.link ? `<a href="${cfg.link}" target="_blank" rel="noopener noreferrer">Obtener mi API key ↗</a>` : ''}
         </div>
         <div class="field"><label for="${cfg.options.length ? 'ai-choose-model' : 'ai-connect-model'}">Modelo</label>
@@ -502,6 +568,8 @@ export function aiView() {
     }
     async function submit(save) {
       if (pending || tenant !== company()) return;
+      if (shouldCheckCredential()) await refreshCredential();
+      if (pending || tenant !== company() || !host.open) return;
       const k = find('#ai-connect-key').value.trim(), current = provider === selected();
       const modelInput = find('#ai-connect-model');
       const model = (modelInput.value === '__custom' ? find('#ai-connect-model-id')?.value : modelInput.value)?.trim();
@@ -510,7 +578,7 @@ export function aiView() {
       if (provider === 'custom' && !baseUrl) return report('Escribe la URL autorizada.', 'error');
       const existing = current ? state.settings.aiKey || '' : '';
       const key = k || existing;
-      if (!key && !(current && cloud.hasKey)) return report('Pega primero una API key del proveedor.', 'error');
+      if (!key && !(current && cloudKey())) return report(credentialText() || 'Pega primero una API key del proveedor.', 'error');
       const signature = JSON.stringify([provider, model, baseUrl, key]);
       const attempt = ++serial;
       const valid = () => attempt === serial && tenant === company() && host.open;
@@ -539,7 +607,8 @@ export function aiView() {
           if (!r.ok || !j.ok) throw new Error(j.error || 'No se pudo guardar la conexión.');
           if (tenant !== company()) return;
           credentialSeq++;
-          cloud = { known: true, hasKey: true, provider, canEdit: true };
+          cloud = { status:'saved', known:true, hasKey:true, provider, canEdit:true, actor:aiCloudSession()?.user?.id, tenant };
+          credentialAt = Date.now();
           state.settings.aiKey = '';
         } else if (key) {
           state.settings.aiKey = key;
@@ -548,7 +617,7 @@ export function aiView() {
         state.settings.aiProvider = provider;
         state.settings.aiModel = model;
         state.settings.aiBaseUrl = baseUrl;
-        state.settings.aiKeySaved = provider !== 'custom' && cloud.hasKey && !state.settings.aiKey;
+        state.settings.aiKeySaved = provider !== 'custom' && cloudKey() && !state.settings.aiKey;
         persist();
         basic = false; health = 'ready'; syncConnection();
         if (host.open) host.close();
@@ -568,6 +637,25 @@ export function aiView() {
     find('[data-ai-back]').onclick = () => { if (!pending) host.close(); };
     host.addEventListener('cancel', e => { if (pending) e.preventDefault(); });
     host.addEventListener('close', () => { serial++; host.remove(); opener.focus(); }, { once: true });
+    let manuallyPicked = false;
+    host.addEventListener('click', e => { if (e.target.closest('[data-p]')) manuallyPicked = true; }, true);
+    const reportCredential = () => {
+      if (!host.open || pending || tenant !== company()) return;
+      const input = find('#ai-connect-key');
+      if (!input || input.value || verified) return;
+      if (!manuallyPicked && cloudKey() && selected() !== provider) {
+        provider = selected(); renderForm(); return;
+      }
+      const saved = selected() === provider && (cloudKey() || state.settings.aiKey);
+      input.classList.toggle('ai-key-saved', !!saved);
+      input.placeholder = saved ? '●●●●●●●●' : PROVIDERS[provider].keyHint;
+      find('#ai-key-confirmation').textContent = saved ? 'Llave guardada. Escribe solo para cambiarla.' : credentialText();
+      input.disabled = sameSession() && cloud.known && !cloud.canEdit;
+      const saveButton = find('[data-ai-save]');
+      if (saveButton) saveButton.hidden = input.disabled;
+    };
+    onCredentialChange = reportCredential;
+    host.addEventListener('close', () => { if (onCredentialChange === reportCredential) onCredentialChange = null; }, {once:true});
     renderForm();
     host.showModal();
     find('[data-ai-back]').focus();
@@ -577,7 +665,7 @@ export function aiView() {
     root.innerHTML = `
       <div class="ai-shell">
         <main class="ai-main">
-          <div class="ai-head">${mascotSlot('zcm-header-art')}<b>Asistente ZoCo</b><span class="badge info">beta</span>
+          <div class="ai-head">${mascotSlot('zcm-header-art')}<span class="zct-theme-header" aria-hidden="true"></span><b>Asistente ZoCo</b><span class="badge info">beta</span>
           <button type="button" class="btn ghost sm" id="ai-popout" title="Abrir conversación en otra pestaña"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M9 6h9v9"/></svg> <span class="ai-popout-label">Otra pestaña</span></button>
           <button type="button" class="btn ghost sm" id="ai-mascots" title="Personalizar asistente" aria-label="Personalizar asistente" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m10 2-.6 2.5-2 .9L5 4.2 2.3 7l1.2 2.3-.9 2L.2 12l.8 3.8 2.7.1 1.3 1.6-.6 2.6 3.4 1.8 1.9-1.8 2.2.1 1.7 2 3.6-1.5-.4-2.7 1.5-1.5 2.7.1 1-3.8-2.3-1.2-.5-2.1 1.4-2.1-2.5-3-2.5.9-2-.8-.4-2.6Z" transform="translate(1 0) scale(.93)"/><circle cx="12" cy="12" r="3"/></svg></button>
           <div class="sp"></div>
@@ -586,9 +674,9 @@ export function aiView() {
           </div>
           <div class="ai-msgs" id="msgs">
             ${CHAT.length ? CHAT.map((m, i) => `
-              <div class="msg ${m.role}"><div class="bubble"><span class="zct-speaker">${m.role==='user'?'[Tú]':'[ZoCo]'}</span>${format(m.content)}${csvDownloadButton(m, i)}${m.action ? actionCard(m, i) : ''}</div></div>`).join('')
+              <div class="msg ${m.role}"><span class="zct-msg-avatar" aria-hidden="true"></span><div class="bubble"><span class="zct-retro-meta"><span class="zct-msg-name">${m.role==='user'?'Tú':'ZoCo'}</span>${chatTime(m.sentAt)?`<time>${chatTime(m.sentAt)}</time>`:''}</span><span class="zct-msg-copy">${format(m.content)}</span>${csvDownloadButton(m, i)}${m.action ? actionCard(m, i) : ''}</div></div>`).join('')
               : `<div class="ai-empty">
-                  ${mascotSlot('zcm-welcome-art')}
+                  ${mascotSlot('zcm-welcome-art')}<span class="zct-theme-welcome" aria-hidden="true"></span>
                   <b>Pregúntame lo que sea de tu negocio</b>
                   <div class="chips">
                     <button class="chip" data-q="Oye, ¿cómo ves el negocio esta semana?">¿Cómo ves el negocio?</button>
@@ -856,6 +944,12 @@ export function aiView() {
 
   async function send(text) {
     if (busy) return;
+    if (!basic && !state.settings.aiKey && shouldCheckCredential()) await refreshCredential();
+    if (busy) return;
+    if (!basic && !active() && credentialText() && navigator.onLine !== false) {
+      toast(credentialText() + '. Revisa la conexión o elige modo básico.');
+      return;
+    }
     CHAT.push({ role: 'user', content: text });
     saveChat();
     busy = true; render();
@@ -929,7 +1023,8 @@ export function aiView() {
       window.removeEventListener('offline', connectivity);
       return;
     }
-    syncConnection();
+    if (navigator.onLine !== false && shouldCheckCredential()) void refreshCredential();
+    else syncConnection();
   };
   window.addEventListener('online', connectivity);
   window.addEventListener('offline', connectivity);
