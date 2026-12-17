@@ -1,5 +1,5 @@
 import { openVisualGiroSelector } from './giro-selector.js';
-import { landingGalleryView } from './views-landing-gallery.js';
+import { affiliateLibraryView } from './views-affiliate-library.js';
 import { MASCOT_CHOICES, getMascotChoice, setMascotChoice, mascotPreviewAsset } from './mascot.js';
 // Vistas: Productos, Ventas, Reportes, Configuración
 import { $, el, money, esc, toast, modal, confirmDialog, num, readImageCompressed, captureVideoFrame, pad } from './ui.js';
@@ -41,7 +41,15 @@ export function productsView(ctx) {
   const root = el(`
     <div>
       <style>
-.zoco-mobile-select{display:none}
+.zoco-products-panel .zoco-products-mobile-only{display:none}
+.zoco-products-tools-label{display:none}
+.zoco-products-title{display:contents}
+.zoco-products-filterbar{min-width:0}
+.zoco-toolbar-icon{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+.zoco-product-photo-empty{width:86px;height:86px;flex:0 0 86px;display:grid;place-items:center;border-radius:14px;border:1px solid #f2e7dc;background:linear-gradient(142deg,#fff2e7 2%,#faf9f5 48%,#e8f8fa 100%)}
+.zoco-product-photo-empty img{width:70%;height:70%;object-fit:contain;opacity:.46}
+@media(max-width:767px){.zoco-product-photo-empty{width:77px;height:77px;flex-basis:77px}}
 @media(max-width:767px){
 .zoco-products-panel{min-width:0;max-width:100%}
 .zoco-products-panel .zoco-products-table-scroll{overflow:visible!important;width:100%;min-width:0}
@@ -67,23 +75,49 @@ export function productsView(ctx) {
 .zoco-products-panel .zoco-products-actions [data-del]:after{content:' Eliminar'}
 .zoco-products-panel .zoco-products-table tr.no-sizes td:nth-child(4),.zoco-products-panel .zoco-products-table tr.no-stock td:nth-child(5){display:none}
 .zoco-products-panel .zoco-products-table td[colspan]{grid-column:1/-1}
-.zoco-mobile-select{display:flex;align-items:center;gap:8px;padding:10px 0}
+.zoco-products-panel .zoco-products-stats,.zoco-products-panel .zoco-products-desktop-only,.zoco-products-head>.sp{display:none}
+.zoco-products-panel .zoco-products-mobile-only{display:inline-flex;align-items:center;gap:5px}
+.zoco-products-panel .zoco-products-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:12px 12px 8px;border-bottom:0}
+.zoco-products-title{display:block;min-width:0}
+.zoco-products-title h2{margin:0;font-size:17px;line-height:1.2}
+.zoco-products-panel .zoco-products-summary{display:block;margin-top:4px;color:var(--muted);font-size:12px;line-height:1.3}
+.zoco-products-head #new,.zoco-products-tools-toggle,.zoco-products-filter-toggle{min-height:44px;padding:0 9px;border-radius:11px;white-space:nowrap;justify-content:center}
+.zoco-products-head #new{font-size:13px;display:inline-flex;align-items:center;gap:3px}
+.zoco-products-panel .zoco-products-head .search{order:initial;grid-column:1;max-width:none!important;min-width:0;min-height:44px;width:100%;gap:7px;padding:0 8px}
+.zoco-products-head .search input{min-width:0;width:100%}
+.zoco-products-head .search .k{display:none}
+.zoco-products-head .zoco-products-tools-toggle{grid-column:2;min-width:0;font-size:12px}
+.zoco-products-head .zoco-products-demo-link{grid-column:1/-1;justify-self:start}
+.zoco-products-panel .zoco-products-head .ph-tools{display:none}
+.zoco-products-panel.tools-open .zoco-products-head .ph-tools{display:flex;grid-column:1/-1;gap:6px;flex-wrap:wrap;overflow:visible;padding:8px;border:1px solid var(--line);border-radius:12px;margin:0;background:var(--bg)}
+.zoco-products-panel .zoco-products-tools-label{display:block;width:100%;font-size:12px;font-weight:700;color:var(--muted);margin:2px 0 1px}
+.zoco-products-head .ph-tools .btn{min-height:44px;font-size:12px}
+.zoco-products-panel .zoco-products-filterbar{display:flex;align-items:center;gap:7px;margin:0;padding:0 12px 10px}
+.zoco-products-panel .zoco-product-filters{flex:1;min-width:0;padding:0;gap:5px;scrollbar-width:none}
+.zoco-products-panel .zoco-product-filter{min-height:38px;padding:7px 9px;font-size:12px}
+.zoco-products-filter-toggle{font-size:12px}
 .zoco-products-panel .zoco-products-advanced{display:none}
 .zoco-products-panel.filters-open .zoco-products-advanced{display:grid}
-.zoco-products-panel .ph-tools{flex-wrap:wrap}
 }
 </style><div class="panel zoco-products-panel">
         <div class="zoco-products-stats" id="product-stats"></div>
         <div class="panel-head zoco-products-head">
-          <h2>Productos</h2>
-          <span style="font-size:12.5px;color:var(--muted)">${state.products.length} artículos</span>
+          <div class="zoco-products-title">
+            <h2><span class="zoco-products-desktop-only">Productos</span><span class="zoco-products-mobile-only">Inventario</span></h2>
+            <span class="zoco-products-desktop-only" style="font-size:12.5px;color:var(--muted)">${state.products.length} artículos</span>
+            <span class="zoco-products-mobile-only zoco-products-summary" id="product-summary"></span>
+          </div>
           <div class="sp"></div>
           <button class="btn sm" id="new">+ Producto</button>
-          ${window.__ZOCO_DEMO__ === true ? `<a class="btn ghost sm" href="/?registro=1&giro=${encodeURIComponent(state.company.mode)}">🚀 Usar este giro</a>` : ''}
+          ${window.__ZOCO_DEMO__ === true ? `<a class="btn ghost sm zoco-products-demo-link" href="/?registro=1&giro=${encodeURIComponent(state.company.mode)}">🚀 Usar este giro</a>` : ''}
           <div class="sp"></div>
-          <div class="search" style="max-width:280px"><span>🔍</span>
-            <input id="pq" placeholder="Artículo, código o talla…"><span class="k">F3</span></div>
-          <div class="ph-tools">
+          <div class="search" style="max-width:280px">
+            <svg class="zoco-toolbar-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
+            <input id="pq" aria-label="Buscar producto" placeholder="Artículo, código o talla…"><span class="k">F3</span></div>
+          <button type="button" class="btn ghost sm zoco-products-mobile-only zoco-products-tools-toggle" id="product-tools-toggle" aria-controls="product-tools" aria-expanded="false">
+            <svg class="zoco-toolbar-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h.02m6.98 0h.02m6.98 0h.02" stroke-width="2.5"/></svg>Herramientas</button>
+          <div class="ph-tools" id="product-tools" role="group" aria-label="Herramientas de productos">
+            <span class="zoco-products-mobile-only zoco-products-tools-label">Herramientas de productos</span>
             <button class="btn ghost sm" id="px-photos" title="Buscar fotos faltantes en bases abiertas">📷 Traer fotos</button>
             ${['abarrotes', 'farmacia', 'papeleria', 'lavanderia'].includes(state.company.mode) ? `<button class="btn sm" id="cat-base" title="Catálogo base del giro con fotos">🛒 Catálogo base</button>` : ''}
             <button class="btn ghost sm" id="imp">⬆ Importar</button>
@@ -97,8 +131,10 @@ export function productsView(ctx) {
             <button class="btn ghost sm" id="print-stock">🖨 Imprimir existencias</button>
             <button class="btn ghost sm" id="download-stock">⬇ PDF</button>
             <button class="btn ghost sm" id="email-stock">✉ Enviar por correo</button>
+            <button type="button" class="btn ghost sm zoco-products-mobile-only" id="mobile-select">Seleccionar todo</button>
           </div>
         </div>
+        <div class="zoco-products-filterbar">
         <div class="zoco-product-filters" id="product-filters">
           <button class="zoco-product-filter active" data-product-filter="all">Todos</button>
           <button class="zoco-product-filter" data-product-filter="active">Activos</button>
@@ -106,7 +142,10 @@ export function productsView(ctx) {
           <button class="zoco-product-filter" data-product-filter="empty">Sin stock</button>
           <button class="zoco-product-filter" data-product-filter="no-price">Sin precio</button>
         </div>
-        <div class="zoco-products-advanced">
+        <button type="button" class="btn ghost sm zoco-products-mobile-only zoco-products-filter-toggle" id="mobile-filters" aria-controls="product-advanced" aria-expanded="false">
+          <svg class="zoco-toolbar-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10m-7 6h4"/></svg>Filtros</button>
+        </div>
+        <div class="zoco-products-advanced" id="product-advanced">
           <label>📅 Desde <input type="date" id="product-date-from"></label>
           <label>📅 Hasta <input type="date" id="product-date-to"></label>
           <label>Stock mínimo <input type="number" id="product-stock-min" min="0" step="1" placeholder="Ej. 1"></label>
@@ -122,7 +161,7 @@ export function productsView(ctx) {
           <button class="btn ghost sm" id="bulk-del" style="color:var(--danger)">🗑 Eliminar</button>
           <button class="btn ghost sm" id="bulk-clear">Cancelar</button>
         </div>
-        <div class="zoco-mobile-select"><button class="btn ghost sm" id="mobile-select">Seleccionar todo</button><button class="btn ghost sm" id="mobile-filters">Filtros</button></div><div class="zoco-products-table-scroll">
+        <div class="zoco-products-table-scroll">
           <table class="zoco-products-table">
             <thead><tr>
               <th style="width:38px"><input type="checkbox" id="sel-all" title="Seleccionar todo"></th>
@@ -135,7 +174,30 @@ export function productsView(ctx) {
     </div>`);
 
   const rows = $('#rows', root);
-  $('#mobile-filters',root).onclick=()=>root.querySelector('.zoco-products-panel').classList.toggle('filters-open');
+  const productPanel = root.querySelector('.zoco-products-panel');
+  const toolsToggle = $('#product-tools-toggle', root);
+  const filtersToggle = $('#mobile-filters', root);
+  function toggleProductPanel(button, className, open) {
+    const next = open ?? !productPanel.classList.contains(className);
+    productPanel.classList.toggle(className, next);
+    button.setAttribute('aria-expanded', String(next));
+  }
+  toolsToggle.onclick = () => toggleProductPanel(toolsToggle, 'tools-open');
+  filtersToggle.onclick = () => toggleProductPanel(filtersToggle, 'filters-open');
+  $('#product-tools', root).addEventListener('click', event => {
+    if (event.target.closest('button') && productPanel.classList.contains('tools-open')) {
+      if ($('#product-tools', root).contains(document.activeElement)) toolsToggle.focus({preventScroll:true});
+      toggleProductPanel(toolsToggle, 'tools-open', false);
+    }
+  });
+  root.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    if (productPanel.classList.contains('tools-open')) {
+      toggleProductPanel(toolsToggle, 'tools-open', false); toolsToggle.focus();
+    } else if (productPanel.classList.contains('filters-open')) {
+      toggleProductPanel(filtersToggle, 'filters-open', false); filtersToggle.focus();
+    }
+  });
   $('#mobile-select',root).onclick=()=>{const box=$('#sel-all',root);box.checked=!box.checked;box.dispatchEvent(new Event('change'));};
   const pq = $('#pq', root);
   const sel = new Set();
@@ -319,6 +381,8 @@ export function productsView(ctx) {
     const items = state.products.filter(productMatches);
     root.querySelector('#product-match-count').textContent = items.length + ' de ' + state.products.length + ' productos';
     const all = state.products;
+    const inStock = all.filter(p => totalStock(p) > 0).length;
+    $('#product-summary', root).textContent = all.length + (all.length === 1 ? ' artículo' : ' artículos') + ' · ' + inStock + ' con stock';
     const stats = [
       ['Productos', all.length, '▦'],
       ['Con stock', all.filter(p => totalStock(p) > 0).length, '◈'],
@@ -342,13 +406,14 @@ export function productsView(ctx) {
     rows.innerHTML = items.map((p) => {
       const sizes = sizesFor(p.section);
       const withStock = sizes.filter((s) => stockOf(p, s) > 0).length;
+      const photo = String(demoPhotoForProduct(p) || "").trim();
       return `<tr class="${sel.has(p.id) ? 'seled' : ''} ${sizes.length===1?'no-sizes':''} ${state.company.mode==='digitales'||/servicio/i.test(sectionOf(p).label)?'no-stock':''}">
         <td><input type="checkbox" data-sel="${p.id}" ${sel.has(p.id) ? 'checked' : ''}></td>
         <td>
           <div style="display:flex;align-items:center;gap:10px">
-            ${demoPhotoForProduct(p)
-              ? `<img src="${demoPhotoForProduct(p)}" style="width:86px;height:86px;min-width:86px;border-radius:14px;object-fit:cover;background:#f1f5f9" loading="lazy">`
-              : `<div style="width:86px;height:86px;min-width:86px;border-radius:14px;background:${p.color};display:grid;place-items:center;color:#fff;font-weight:800;font-size:11px">${esc(sectionOf(p).label.slice(0, 2).toUpperCase())}</div>`}
+            ${photo
+              ? `<img src="${esc(photo)}" alt="" style="width:86px;height:86px;min-width:86px;border-radius:14px;object-fit:cover;background:#f1f5f9" loading="lazy">`
+              : `<div class="zoco-product-photo-empty" role="img" aria-label="Producto sin foto"><img src="/assets/landing-3/zoco-z.svg" alt="" width="54" height="54" loading="lazy"></div>`}
             <div><div class="t-strong">${esc(p.name)}${p.isDemo ? ` <span class="badge grey" style="font-size:9px">DEMO</span>` : ""}${p.isBase ? ` <span class="badge" style="font-size:9px">BASE</span>` : ""}</div>
             <div style="font-size:11.5px;color:var(--muted)">${p.brand ? `<b style="color:var(--brand-700,#C2410C)">${esc(p.brand)}</b> · ` : ''}${esc(p.code)}</div></div>
           </div>
@@ -3516,8 +3581,7 @@ export function affiliatesView(ctx) {
       <div class="aff-badge">Tu código: <b id="aff-code">—</b></div>
     </div>
 
-    <section aria-labelledby="aff-pages-title" style="margin:18px 0">
-      <h2 id="aff-pages-title" style="margin:0 0 12px">Landings</h2>
+    <section aria-label="Material de afiliados" style="margin:18px 0">
       <div id="aff-pages-panel"></div>
     </section>
 
@@ -3598,7 +3662,7 @@ export function affiliatesView(ctx) {
   $('#aff-code', root).textContent = code;
   $('#aff-link', root).value = link;
 
-  const gallery = landingGalleryView({ referralCode: code });
+  const gallery = affiliateLibraryView({ referralCode: code });
   $('#aff-pages-panel', root).append(gallery.root);
 
   const money2 = (v) => '$' + (Math.round((Number(v) || 0) * 100) / 100).toFixed(2);

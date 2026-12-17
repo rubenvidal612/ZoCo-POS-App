@@ -275,9 +275,12 @@ export function posView(ctx) {
         ? variantsOf(p).filter((v) => stockOf(p, v.key) > 0)
         : sizesFor(p.section).filter((s) => stockOf(p, s) > 0);
       const inCart = cart.lines.filter((l) => l.productId === p.id).reduce((a, l) => a + l.qty, 0);
+      const photo = String(demoPhotoForProduct(p) || '').trim();
+      const fallback = `<span class="sq-ph-placeholder" aria-hidden="true"${photo ? ' hidden' : ''}><img src="/assets/landing-3/zoco-z.svg" alt="" width="64" height="64" loading="lazy"></span>`;
       return `<button class="sq-card" data-id="${p.id}" ${avail.length ? '' : 'disabled'}>
-        <div class="sq-ph" style="background:${colorGradient(p.color)}">
-          ${demoPhotoForProduct(p) ? `<img src="${esc(demoPhotoForProduct(p))}" loading="lazy" alt="${esc(p.name)}" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'" style="width:100%;height:100%;object-fit:cover;border-radius:12px"><span style="display:none;position:absolute;inset:0;place-items:center">${esc(sectionOf(p).label.slice(0, 3).toUpperCase())}</span>` : `<span>${esc(sectionOf(p).label.slice(0, 3).toUpperCase())}</span>`}
+        <div class="sq-ph${photo ? '' : ' sq-ph-no-photo'}">
+          ${photo ? `<img class="sq-ph-product" src="${esc(photo)}" loading="lazy" alt="${esc(p.name)}">` : ''}
+          ${fallback}
           ${inCart ? `<b class="sq-badge">${inCart}</b>` : ''}
         </div>
         <div class="sq-price">${p.discount?.on && Number(p.discount.value) > 0
@@ -288,6 +291,15 @@ export function posView(ctx) {
         ${avail.length ? '' : '<div class="sq-out">AGOTADO</div>'}
       </button>`;
     }).join('');
+    grid.querySelectorAll('.sq-ph-product').forEach((img) => {
+      const showFallback = () => {
+        img.hidden = true;
+        img.parentElement.classList.add('sq-ph-no-photo');
+        img.nextElementSibling.hidden = false;
+      };
+      img.addEventListener('error', showFallback, { once: true });
+      if (img.complete && img.naturalWidth === 0) showFallback();
+    });
     grid.querySelectorAll('.sq-card').forEach((c) => c.onclick = () => pickSize(productById(c.dataset.id)));
   }
 

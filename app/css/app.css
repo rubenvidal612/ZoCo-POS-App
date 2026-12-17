@@ -2557,3 +2557,11 @@ html, body { overscroll-behavior-y: contain; overscroll-behavior-x: none; }
   .size-grid .size-cell .q { font-size: 12px; }
   .posv .cash-total span { font-size: 13px; }
 }
+
+
+/* Vender: una Z discreta mientras no haya foto del producto. */
+.sq-ph-product{width:100%;height:100%;object-fit:cover;border-radius:12px}
+.sq-ph-no-photo{background:linear-gradient(142deg,#fff2e7 2%,#faf9f5 48%,#e8f8fa 100%);box-shadow:inset 0 0 0 1px #f2e7dc}
+.sq-ph .sq-ph-placeholder{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.posv .sell-wrap .sq-ph .sq-ph-placeholder img{position:static;inset:auto;width:52%!important;height:66%!important;object-fit:contain;opacity:.46}
+.sq-ph .sq-ph-placeholder[hidden],.sq-ph .sq-ph-product[hidden]{display:none!important}

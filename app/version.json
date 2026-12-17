@@ -1,5 +1,9 @@
 {
-  "version": "2.93.9",
-  "date": "2026-12-15",
-  "notes": ["Textos y controles más grandes en Vender, Productos, Cobrar y Ajustes en celular."]
+  "version": "2.93.10",
+  "date": "2026-12-16",
+  "notes": [
+    "Productos: barra compacta con búsqueda y filtros; las demás acciones quedan en Herramientas.",
+    "La Z de ZoCo aparece en Productos y Vender cuando no hay foto.",
+    "Afiliados: carpetas para páginas de presentación y fotos de boutiques y zapaterías."
+  ]
 }

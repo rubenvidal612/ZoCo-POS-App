@@ -17,7 +17,7 @@ export function landingGalleryView({ referralCode } = {}) {
           <small style="background:${item.badgeBackground};color:${item.badgeColor};padding:5px 9px;border-radius:20px;font-weight:700">${item.badge}</small>
         </div>
         <a href="${sharePath(item.url)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir ${item.name}" style="display:block;position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:12px;border:1px solid #e0e6f0;background:white">
-          <iframe title="Vista previa de ${item.name}" loading="lazy" tabindex="-1" aria-hidden="true" src="${item.url}" style="position:absolute;inset:0;width:1200px;height:675px;transform:scale(var(--preview-scale,.25));transform-origin:top left;border:0;pointer-events:none"></iframe>
+          <iframe title="Vista previa de ${item.name}" loading="eager" tabindex="-1" aria-hidden="true" src="${item.url}" style="position:absolute;inset:0;width:1200px;height:675px;transform:scale(var(--preview-scale,.25));transform-origin:top left;border:0;pointer-events:none"></iframe>
         </a>
         <h2 style="margin:10px 0 3px;font-size:18px">${item.title}</h2>
         <p style="margin:0 0 9px;color:#41536e;font-size:14px">${item.description}</p>
@@ -29,9 +29,14 @@ export function landingGalleryView({ referralCode } = {}) {
       </article>`).join('')}
     </div>
   </div>`);
+  // La vista previa es la landing original; carga al abrir la galería,
+  // sin depender del cálculo de visibilidad de iframes escalados en móviles.
+  const setPreviewScale = (box, width) => {
+    if (width > 0) box.style.setProperty('--preview-scale', String(width / 1200));
+  };
   const observer = new ResizeObserver(entries => {
     for (const { target, contentRect } of entries) {
-      target.style.setProperty('--preview-scale', String(contentRect.width / 1200));
+      setPreviewScale(target, contentRect.width);
     }
   });
   root.querySelectorAll('iframe').forEach(frame => observer.observe(frame.parentElement));
