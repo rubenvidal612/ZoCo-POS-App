@@ -1,8 +1,5 @@
 {
-  "version": "2.93.19",
+  "version": "2.93.20",
   "date": "2026-12-17",
-  "notes": [
-    "Las miniaturas de los temas retro son más altas. Sus iconos aparecen en el encabezado y en las respuestas del chat.",
-    "La llave guardada se muestra con puntos. ZoCo intenta renovar la sesión antes de pedir volver a iniciar sesión."
-  ]
+  "notes": ["Los temas del chat muestran miniaturas verticales completas: encabezado, mensajes y barra de escritura."]
 }

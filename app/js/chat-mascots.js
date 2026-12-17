@@ -15,6 +15,8 @@ function themeSample(id,full=false){
   <div class="zct-sample-messages">
     <div class="zct-sample-message user"><span class="zct-sample-copy"><b class="zct-sample-name">Tú</b>¿Cómo van mis ventas?</span></div>
     <div class="zct-sample-message assistant"><img class="zct-sample-avatar" src="${icon}" alt=""><span class="zct-sample-copy"><b class="zct-sample-name">ZoCo</b>Hoy llevas 5 ventas.</span></div>
+    ${full?'':`<div class="zct-sample-message user"><span class="zct-sample-copy"><b class="zct-sample-name">Tú</b>¿Qué destaco hoy?</span></div>
+    <div class="zct-sample-message assistant"><img class="zct-sample-avatar" src="${icon}" alt=""><span class="zct-sample-copy"><b class="zct-sample-name">ZoCo</b>Pon los tenis al frente.</span></div>`}
   </div>
   <div class="zct-sample-input"><span>Escribe tu pregunta…</span><b>${full?'Enviar':'➤'}</b></div>
  </div>`;

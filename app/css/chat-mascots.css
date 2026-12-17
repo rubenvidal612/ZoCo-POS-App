@@ -243,3 +243,22 @@
  .zct-theme-grid .zct-sample-bar span{display:none}
  .zct-theme-grid .zct-sample-avatar{width:15px;height:15px}
 }
+
+/* Galería: cada miniatura conserva la proporción de una pantalla de celular. */
+.zct-theme-grid button{position:relative;overflow:hidden}
+.zct-theme-grid button .zct-sample{
+ display:flex;flex-direction:column;aspect-ratio:9/18;min-height:290px;
+}
+.zct-theme-grid .zct-sample-bar{min-height:25px;flex:none}
+.zct-theme-grid .zct-sample-messages{
+ flex:1;min-height:0;justify-content:flex-start;gap:6px;padding:7px 5px;
+}
+.zct-theme-grid .zct-sample-input{margin-top:auto;flex:none;align-items:center;min-height:24px}
+.zct-theme-grid .zct-sample-input span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.zct-theme-grid .zct-sample-avatar{width:17px;height:17px}
+.zct-theme-grid [data-zct-theme=terminal] .zct-sample-messages{gap:5px}
+@media(max-width:355px){
+ .zct-theme-grid button .zct-sample{min-height:262px}
+ .zct-theme-grid .zct-sample-messages{padding-inline:4px;gap:5px;font-size:.65rem}
+ .zct-theme-grid .zct-sample-avatar{width:14px;height:14px}
+}
