@@ -9,6 +9,20 @@ import { printTicket, ticketText } from './printer.js';
 import { lookupBarcode, LOOKUP_CREDIT } from './lookup.js';
 
 const isMobile = () => window.matchMedia('(max-width: 900px)').matches;
+const SELL_VIEW_KEY = 'zoco.sell.catalog-view';
+const SELL_ICONS = {
+  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
+  barcode: '<path d="M8 3H4a1 1 0 0 0-1 1v4m13-5h4a1 1 0 0 1 1 1v4M3 16v4a1 1 0 0 0 1 1h4m8 0h4a1 1 0 0 0 1-1v-4M7 8v8m3-8v8m4-8v8m3-8v8"/>',
+  bolt: '<path d="m13 2-8 12h6l-1 8 9-12h-6l1-8z"/>',
+  list: '<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+  grid: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+};
+const sellIcon = name => `<svg class="sell-tool-icon" viewBox="0 0 24 24" aria-hidden="true">${SELL_ICONS[name]}</svg>`;
+function preferredSellView() {
+  try { return localStorage.getItem(SELL_VIEW_KEY) === 'list' ? 'list' : 'grid'; }
+  catch { return 'grid'; }
+}
 
 
 // Convierte "Negro", "Rosa", "#0EA5E9"… en un degradado válido
@@ -38,6 +52,7 @@ export function posView(ctx) {
   let screen = 'sell';           // sell | cart | pay | cash | success
   let filter = '';
   let section = 'all';
+  let sellView = preferredSellView();
   let method = 'cash';
   let received = 0;
   let cashInput = '';
@@ -202,12 +217,13 @@ export function posView(ctx) {
     box.innerHTML = `
       <div class="sell-wrap">
         <div class="sell-tools">
-          <div class="search"><span>🔍</span>
-            <input id="pos-q" placeholder="Buscar producto…" autocomplete="off">
-            <span class="k">F2</span></div>
-          <button class="icon-btn" id="btn-scan" title="Escáner (F4)">⌗</button>
-          <button class="qr-btn" id="btn-quick"><span>⚡</span> VENTA RÁPIDA</button>
-          <button class="icon-btn" id="btn-new" title="Nuevo producto">＋</button>
+          <label class="search">${sellIcon('search')}
+            <input id="pos-q" placeholder="Buscar…" aria-label="Buscar producto" autocomplete="off">
+            <span class="k">F2</span></label>
+          <button type="button" class="icon-btn" id="btn-scan" title="Escanear código de barras (F4)" aria-label="Escanear código de barras">${sellIcon('barcode')}</button>
+          <button type="button" class="qr-btn" id="btn-quick" title="Venta rápida" aria-label="Venta rápida">${sellIcon('bolt')}<span class="sell-quick-label">Venta rápida</span></button>
+          <button type="button" class="icon-btn" id="btn-sell-view" aria-controls="pgrid"></button>
+          <button type="button" class="icon-btn" id="btn-new" title="Nuevo producto" aria-label="Nuevo producto">${sellIcon('plus')}</button>
         </div>
         <div class="cats" id="cats"></div>
         <div class="grid-wrap"><div class="pgrid sq" id="pgrid"></div></div>
@@ -223,15 +239,35 @@ export function posView(ctx) {
     q.value = filter;
     q.addEventListener('input', () => { filter = q.value.trim().toLowerCase(); renderGrid(); });
     $('#btn-quick', box).onclick = openQuickSale;
-    $('#btn-scan', box).onclick = async () => {
-      // En celular abre la cámara; en PC deja lista la pistola
-      if (window.innerWidth <= 900) {
-        const { scanWithCameraSoft } = await import('./scanner.js');
-        const code = await scanWithCameraSoft();
-        if (code) { ctx.posApi?.addByCode(code); toast('Código: ' + code); }
+    const viewToggle = $('#btn-sell-view', box);
+    function paintSellView() {
+      const list = sellView === 'list';
+      const label = list ? 'Cambiar a cuadrícula' : 'Cambiar a lista';
+      viewToggle.setAttribute('aria-label', label);
+      viewToggle.title = label;
+      viewToggle.innerHTML = sellIcon(list ? 'grid' : 'list');
+      $('#pgrid', box).classList.toggle('sell-list', list);
+    }
+    viewToggle.onclick = () => {
+      sellView = sellView === 'list' ? 'grid' : 'list';
+      try { localStorage.setItem(SELL_VIEW_KEY, sellView); } catch {}
+      paintSellView();
+    };
+    paintSellView();
+    const scanButton = $('#btn-scan', box);
+    scanButton.onclick = async () => {
+      if (isMobile()) {
+        scanButton.disabled = true;
+        try {
+          const { scanWithCameraSoft } = await import('./scanner.js');
+          const code = await scanWithCameraSoft();
+          if (code) { ctx.posApi?.addByCode(code); toast('Código: ' + code); }
+        } catch { toast('No se pudo abrir el escáner. También puedes teclear el código.'); }
+        finally { scanButton.disabled = false; }
         return;
       }
-      q.focus();
+      // El lector USB/Bluetooth envía teclas y Enter: no enfocar un campo de texto.
+      q.blur();
       toast('Escáner listo — dispara el código');
     };
     $('#btn-new', box).onclick = () => ctx.go('productos', { create: true });

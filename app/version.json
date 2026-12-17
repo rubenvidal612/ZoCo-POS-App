@@ -1,7 +1,8 @@
 {
-  "version": "2.93.11",
+  "version": "2.93.12",
   "date": "2026-12-16",
   "notes": [
-    "En Vender se conserva la foto cargada mientras termina de abrir. La Z se muestra únicamente si el producto no tiene foto."
+    "En Vender: tres columnas en el celular, botón de escáner arriba y vista de lista con filas más cómodas para tocar.",
+    "ZoCo recuerda tu vista y cambiarla conserva el carrito."
   ]
 }
