@@ -1,4 +1,4 @@
-import { mascotMarkup } from './mascot.js';
+import { animateChatMascot, getChatMascot, getChatTheme, openChatMascotPicker, renderChatMascot } from './chat-mascots.js';
 // Agente IA: conoce la plataforma y responde con la API key del cliente.
 import { el, money, esc, toast, modal } from './ui.js';
 import { state, emit, MODES, currentUser } from './store.js';
@@ -279,6 +279,15 @@ export function aiView() {
   const root = el(`<div class="ai-wrap"></div>`);
   let busy = false;
   const chatStorage = 'zoco.ai.chat.' + encodeURIComponent(state.currentCompany || 'default') + '.' + encodeURIComponent(currentUser()?.id || 'local');
+  const mascotStorage = chatStorage.replace('zoco.ai.chat.', 'zoco.ai.mascot.');
+  let character = getChatMascot(mascotStorage);
+  const themeStorage = chatStorage.replace('zoco.ai.chat.', 'zoco.ai.theme.');
+  let chatTheme = getChatTheme(themeStorage);
+  root.dataset.zctTheme = chatTheme;
+  let picker = null;
+  let greeted = false;
+  let lastBusy = false;
+  const mascotSlot = (place) => renderChatMascot(character, place, busy ? 'thinking' : 'idle');
   let CHAT = [];
   try { const saved = JSON.parse(localStorage.getItem(chatStorage) || '[]'); if (Array.isArray(saved)) CHAT = saved; } catch {}
   function saveChat() { try { localStorage.setItem(chatStorage, JSON.stringify(CHAT.slice(-40))); } catch {} }
@@ -568,17 +577,18 @@ export function aiView() {
     root.innerHTML = `
       <div class="ai-shell">
         <main class="ai-main">
-          <div class="ai-head">${mascotMarkup('zoco-mascot-header', busy)}<b>Asistente ZoCo</b><span class="badge info">beta</span>
-          <button type="button" class="btn ghost sm" id="ai-popout" title="Abrir conversación en otra pestaña">↗ <span class="ai-popout-label">Otra pestaña</span></button>
+          <div class="ai-head">${mascotSlot('zcm-header-art')}<b>Asistente ZoCo</b><span class="badge info">beta</span>
+          <button type="button" class="btn ghost sm" id="ai-popout" title="Abrir conversación en otra pestaña"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M9 6h9v9"/></svg> <span class="ai-popout-label">Otra pestaña</span></button>
+          <button type="button" class="btn ghost sm" id="ai-mascots" title="Personalizar asistente" aria-label="Personalizar asistente" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m10 2-.6 2.5-2 .9L5 4.2 2.3 7l1.2 2.3-.9 2L.2 12l.8 3.8 2.7.1 1.3 1.6-.6 2.6 3.4 1.8 1.9-1.8 2.2.1 1.7 2 3.6-1.5-.4-2.7 1.5-1.5 2.7.1 1-3.8-2.3-1.2-.5-2.1 1.4-2.1-2.5-3-2.5.9-2-.8-.4-2.6Z" transform="translate(1 0) scale(.93)"/><circle cx="12" cy="12" r="3"/></svg></button>
           <div class="sp"></div>
           <button type="button" class="btn ghost sm" id="ai-guide" aria-label="Ayuda del asistente">?</button>
             <button class="btn ghost sm" id="ai-clear" style="margin-left:auto;height:30px;font-size:12px">Limpiar</button>
           </div>
           <div class="ai-msgs" id="msgs">
             ${CHAT.length ? CHAT.map((m, i) => `
-              <div class="msg ${m.role}"><div class="bubble">${format(m.content)}${csvDownloadButton(m, i)}${m.action ? actionCard(m, i) : ''}</div></div>`).join('')
+              <div class="msg ${m.role}"><div class="bubble"><span class="zct-speaker">${m.role==='user'?'[Tú]':'[ZoCo]'}</span>${format(m.content)}${csvDownloadButton(m, i)}${m.action ? actionCard(m, i) : ''}</div></div>`).join('')
               : `<div class="ai-empty">
-                  ${mascotMarkup('zoco-mascot-welcome', busy)}
+                  ${mascotSlot('zcm-welcome-art')}
                   <b>Pregúntame lo que sea de tu negocio</b>
                   <div class="chips">
                     <button class="chip" data-q="Oye, ¿cómo ves el negocio esta semana?">¿Cómo ves el negocio?</button>
@@ -605,6 +615,38 @@ export function aiView() {
 
     syncConnection();
     root.querySelector('.ai-connection button').onclick = e => openConnection(e.currentTarget);
+    root.querySelector('#ai-mascots').onclick = () => {
+      if (picker?.open) return;
+      picker = openChatMascotPicker({
+        get: () => character,
+        getTheme: () => chatTheme,
+        saveTheme: (theme) => {
+          chatTheme = theme;
+          root.dataset.zctTheme = theme;
+          try { localStorage.setItem(themeStorage, theme); }
+          catch { toast('El tema cambió en esta sesión. No pude guardarlo en este dispositivo.'); }
+        },
+        save: (next) => {
+          character = next;
+          try { localStorage.setItem(mascotStorage, JSON.stringify(next)); }
+          catch { toast('El personaje cambió en esta sesión. No pude guardarlo en este dispositivo.'); }
+          for(const node of root.querySelectorAll('.zcm-header-art,.zcm-welcome-art')){
+            const place = node.classList.contains('zcm-header-art') ? 'zcm-header-art' : 'zcm-welcome-art';
+            node.outerHTML = mascotSlot(place);
+          }
+          if(!busy) animateChatMascot(root.querySelector('.zcm-welcome-art,.zcm-header-art'), 'hello');
+        },
+        focus: () => { picker=null;root.querySelector('#ai-mascots')?.focus({preventScroll:true}); }
+      });
+    };
+    if (!greeted) {
+      greeted=true;
+      requestAnimationFrame(()=>{
+        if(root.isConnected && !busy) animateChatMascot(root.querySelector('.zcm-welcome-art')||root.querySelector('.zcm-header-art'),'hello');
+      });
+    } else if (lastBusy && !busy) animateChatMascot(root.querySelector('.zcm-header-art'),'happy');
+    lastBusy=busy;
+
     root.querySelectorAll('[data-q]').forEach((b) => b.onclick = () => send(b.dataset.q));
     root.querySelector('#ai-clear').onclick = () => { if (!CHAT.length) return; if (!window.confirm('¿Eliminar toda la conversación del Asistente IA? Esta acción no se puede deshacer.')) return; CHAT.length = 0; saveChat(); render(); toast('Conversación eliminada'); };
     root.querySelector('#ai-file').onclick = () => {

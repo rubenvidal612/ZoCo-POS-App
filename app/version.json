@@ -1,8 +1,8 @@
 {
-  "version": "2.93.17",
+  "version": "2.93.18",
   "date": "2026-12-17",
   "notes": [
-    "Asistente IA: el selector de modelos abre en un panel inferior, dentro del chat.",
-    "Se actualizaron los modelos recomendados y se mantiene la opción de escribir un modelo manualmente."
+    "Personaliza el Asistente de ZoCo desde el engrane del chat: personajes animados, iconos retro y creador.",
+    "ZoCo original sigue como tema inicial. Puedes cambiar el tema sin cambiar tu personaje ni la conversación."
   ]
 }
