@@ -1,8 +1,8 @@
 {
-  "version": "2.93.15",
+  "version": "2.93.16",
   "date": "2026-12-17",
   "notes": [
-    "Asistente IA: conexión con tarjetas y buscador sin salir del chat.",
-    "Botón fijo que muestra el estado de la conexión y nueve proveedores con llave propia."
+    "Asistente IA: el saludo y su robot se muestran completos en pantallas pequeñas.",
+    "Configurar IA sigue fijo junto a la caja de mensaje."
   ]
 }
