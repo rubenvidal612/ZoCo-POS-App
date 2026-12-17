@@ -1,8 +1,8 @@
 {
-  "version": "2.93.12",
+  "version": "2.93.13",
   "date": "2026-12-16",
   "notes": [
-    "En Vender: tres columnas en el celular, botón de escáner arriba y vista de lista con filas más cómodas para tocar.",
-    "ZoCo recuerda tu vista y cambiarla conserva el carrito."
+    "Vender: el escáner tiene un lector alternativo y permite escribir el código.",
+    "Si el código no está en tu catálogo, ZoCo te muestra qué leyó antes de ofrecerte registrarlo."
   ]
 }

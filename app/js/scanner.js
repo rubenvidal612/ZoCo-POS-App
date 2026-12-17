@@ -1,4 +1,4 @@
-// Lector de códigos: pistola (keyboard wedge) + cámara (BarcodeDetector)
+// Lector de códigos: pistola (keyboard wedge) y cámara con lector alternativo local.
 import { toast, modal } from './ui.js';
 import { registerCam, dropCam } from './camera.js';
 
@@ -27,115 +27,184 @@ export function installScanner(handler) {
 }
 
 const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'codabar', 'qr_code'];
+const ZXING_FORMATS = ['EAN_13', 'EAN_8', 'UPC_A', 'UPC_E', 'CODE_128', 'CODE_39', 'ITF', 'CODABAR', 'QR_CODE'];
+let fallbackLibrary;
+
+function loadFallback() {
+  if (fallbackLibrary) return fallbackLibrary;
+  fallbackLibrary = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = new URL('./vendor/zxing-0.23.0.min.js', import.meta.url).href;
+    script.onload = () => window.ZXing?.MultiFormatReader
+      ? resolve(window.ZXing) : reject(new Error('Lector no disponible'));
+    script.onerror = () => { script.remove(); reject(new Error('Lector no disponible')); };
+    document.head.appendChild(script);
+  }).catch((error) => { fallbackLibrary = null; throw error; });
+  return fallbackLibrary;
+}
 
 export function cameraScanSupported() {
-  return 'BarcodeDetector' in window && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  return !!navigator.mediaDevices?.getUserMedia;
 }
 
-/** Abre la cámara y espera un código. Devuelve el texto leído. */
-export async function scanWithCamera() {
-  if (!('BarcodeDetector' in window)) {
-    throw new Error('Este navegador no lee códigos con cámara. Usa Chrome en Android, o la pistola.');
-  }
-  if (!navigator.mediaDevices?.getUserMedia) {
-    throw new Error('La cámara requiere HTTPS (abre la app con https://)');
-  }
-
-  let stream;
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
-    });
-  } catch (e) {
-    const msg = e?.name === 'NotAllowedError' ? 'Permiso de cámara denegado'
-      : e?.name === 'NotFoundError' ? 'No se encontró cámara'
-      : 'No se pudo abrir la cámara';
-    throw new Error(msg);
-  }
-  registerCam('scan', stream);
-
-  let formats = FORMATS;
-  try {
-    const sup = await window.BarcodeDetector.getSupportedFormats();
-    formats = FORMATS.filter((f) => sup.includes(f));
-    if (!formats.length) formats = sup;
-  } catch {}
-
-  const m = modal({
-    title: 'Escanear código',
-    body: `
-      <div class="scan-wrap">
-        <video id="scan-video" playsinline muted autoplay></video>
-        <div class="scan-frame"></div>
-        <div class="scan-laser"></div>
-      </div>
-      <div class="hint" id="scan-hint" style="text-align:center;margin-top:10px">
-        Acerca el código de barras al recuadro
-      </div>`,
-    foot: `<button class="btn ghost sm" data-close>Cerrar</button>`,
-  });
-
-  const video = m.root.querySelector('#scan-video');
-  const hint = m.root.querySelector('#scan-hint');
-  video.srcObject = stream;
-  await video.play().catch(() => {});
-
-  const detector = new window.BarcodeDetector({ formats });
-
-  const cleanup = () => {
-    try { stream.getTracks().forEach((t) => t.stop()); } catch {}
-    dropCam('scan');
-    m.close();
+function makeFallback(z) {
+  const hints = new Map([
+    [z.DecodeHintType.POSSIBLE_FORMATS, ZXING_FORMATS.map((format) => z.BarcodeFormat[format])],
+    [z.DecodeHintType.TRY_HARDER, true],
+  ]);
+  const reader = new z.MultiFormatReader();
+  reader.setHints(hints);
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!context) throw new Error('Lector no disponible');
+  let attempts = 0;
+  return (video) => {
+    // Alternar la imagen completa con la franja central, donde va la etiqueta.
+    const vw = video.videoWidth, vh = video.videoHeight;
+    const cropped = ++attempts % 2 === 0;
+    const h = cropped ? Math.round(vh * .62) : vh;
+    const y = Math.floor((vh - h) / 2);
+    const scale = Math.min(1, 960 / Math.max(vw, h));
+    const w = Math.max(1, Math.round(vw * scale));
+    const height = Math.max(1, Math.round(h * scale));
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== height) canvas.height = height;
+    context.drawImage(video, 0, y, vw, h, 0, 0, w, height);
+    const bitmap = new z.BinaryBitmap(new z.HybridBinarizer(new z.HTMLCanvasElementLuminanceSource(canvas)));
+    return reader.decodeWithState(bitmap).getText();
   };
+}
 
-  return new Promise((resolve, reject) => {
-    let done = false;
-    const stop = (err) => {
+/** Escanea por cámara o permite escribir el código sin guardar nada. */
+export function scanWithCamera() {
+  return new Promise((resolve) => {
+    let done = false, stream, timer, cue, detector, fallback, nativeBusy = false;
+    let fallbackStarting = false, firstFrameAt = 0;
+    const m = modal({
+      title: 'Escanear código',
+      body: `
+        <div class="scan-wrap">
+          <video id="scan-video" playsinline muted autoplay></video>
+          <div class="scan-frame"></div>
+          <div class="scan-laser"></div>
+        </div>
+        <div class="hint" id="scan-hint" role="status" style="text-align:center;margin:10px 0">
+          Abriendo cámara…
+        </div>
+        <form id="scan-manual" class="field">
+          <label for="scan-code-input">O escribe el código</label>
+          <input id="scan-code-input" type="text" autocomplete="off" maxlength="128"
+            autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Código de barras">
+          <button class="btn ghost sm" type="submit">Buscar código</button>
+        </form>`,
+      foot: '<button class="btn ghost sm" data-close>Cerrar</button>',
+      onClose: () => finish(),
+    });
+    const video = m.root.querySelector('#scan-video');
+    const wrap = video.parentElement;
+    const hint = m.root.querySelector('#scan-hint');
+    const input = m.root.querySelector('#scan-code-input');
+    const visible = () => { if (document.visibilityState === 'hidden') finish(); };
+
+    function finish(raw) {
       if (done) return;
       done = true;
-      cleanup();
-      if (err) reject(err); else resolve(null);
-    };
+      clearTimeout(timer);
+      clearTimeout(cue);
+      document.removeEventListener('visibilitychange', visible);
+      dropCam(stream);
+      video.srcObject = null;
+      if (m.root.isConnected) m.close();
+      resolve(raw || null);
+    }
 
-    // si el usuario cierra el modal
-    const obs = new MutationObserver(() => {
-      if (!document.body.contains(m.root)) stop(new Error('cancelado'));
-    });
-    obs.observe(document.body, { childList: true, subtree: false });
+    function accept(raw, fromCamera = false) {
+      const value = String(raw || '').trim();
+      if (done || !value) return;
+      if (fromCamera) {
+        try { navigator.vibrate?.(60); } catch {}
+      }
+      finish(value);
+    }
 
-    let raf = null;
-    const tick = async () => {
+    function cameraIssue(message) {
       if (done) return;
-      if (!document.body.contains(m.root)) { stop(new Error('cancelado')); return; }
-      try {
-        const codes = await detector.detect(video);
-        if (codes && codes.length) {
-          const value = String(codes[0].rawValue || '').trim();
-          if (value) {
-            done = true;
-            try { navigator.vibrate?.(80); } catch {}
-            if (hint) hint.textContent = '✓ ' + value;
-            cleanup();
-            resolve(value);
-            return;
-          }
-        }
-      } catch { /* frame no listo */ }
-      raf = setTimeout(tick, 180);
-    };
+      clearTimeout(timer);
+      clearTimeout(cue);
+      dropCam(stream);
+      stream = null;
+      video.srcObject = null;
+      wrap.hidden = true;
+      wrap.style.display = 'none';
+      hint.textContent = message + ' Puedes escribir el código abajo.';
+    }
 
-    video.onloadeddata = () => tick();
-    setTimeout(tick, 700);
+    m.root.querySelector('#scan-manual').addEventListener('submit', (event) => {
+      event.preventDefault();
+      accept(input.value);
+    });
+    document.addEventListener('visibilitychange', visible);
+
+    function tick() {
+      if (done || !stream) return;
+      if (!m.root.isConnected) { finish(); return; }
+      if (video.readyState >= 2 && video.videoWidth && video.videoHeight) {
+        firstFrameAt ||= performance.now();
+        if (detector && !nativeBusy) {
+          nativeBusy = true;
+          Promise.resolve().then(() => detector.detect(video)).then((codes) => {
+            accept(codes?.find((code) => code.rawValue)?.rawValue, true);
+          }).catch(() => { detector = null; }).finally(() => { nativeBusy = false; });
+        }
+        if (!fallbackStarting && (!detector || performance.now() - firstFrameAt >= 750)) {
+          fallbackStarting = true;
+          loadFallback().then((z) => { if (!done) fallback = makeFallback(z); }).catch(() => {
+            if (!done && !detector) cameraIssue('No se pudo cargar el lector.');
+          });
+        }
+        if (fallback) {
+          try { accept(fallback(video), true); } catch { /* Este cuadro aún no tiene un código legible. */ }
+        }
+      }
+      if (!done && stream) timer = setTimeout(tick, 290);
+    }
+
+    (async () => {
+      try {
+        if (!cameraScanSupported()) {
+          cameraIssue('La cámara no está disponible en este navegador.');
+          return;
+        }
+        const nextStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false,
+        });
+        if (done) { dropCam(nextStream); return; }
+        stream = registerCam(nextStream);
+        video.srcObject = stream;
+        video.play().catch(() => {});
+        hint.textContent = 'Centra todo el código en el recuadro y mantenlo quieto.';
+        cue = setTimeout(() => {
+          if (!done) hint.textContent = '¿No lo lee? Prueba con más luz o aleja un poco el celular.';
+        }, 6500);
+        Promise.resolve().then(async () => {
+          const Native = window.BarcodeDetector;
+          if (!Native) return;
+          const supported = await Native.getSupportedFormats?.();
+          const formats = supported ? FORMATS.filter((f) => supported.includes(f)) : FORMATS;
+          if (!done && formats.length) detector = new Native({ formats });
+        }).catch(() => {});
+        timer = setTimeout(tick, 200);
+      } catch (error) {
+        cameraIssue(error?.name === 'NotAllowedError' ? 'No se dio permiso para usar la cámara.'
+          : error?.name === 'NotFoundError' ? 'No se encontró una cámara.'
+          : 'No se pudo abrir la cámara.');
+      }
+    })();
   });
 }
 
-/** Versión que avisa por toast y devuelve el código (o null). */
 export async function scanWithCameraSoft() {
-  try {
-    const code = await scanWithCamera();
-    return code;
-  } catch (e) {
-    if (String(e.message) !== 'cancelado') toast(e.message);
-    return null;
-  }
+  try { return await scanWithCamera(); }
+  catch { toast('No se pudo abrir el lector.'); return null; }
 }

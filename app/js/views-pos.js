@@ -102,12 +102,12 @@ export function posView(ctx) {
   /* ---------------- Registrar producto escaneando ---------------- */
   const canAddInventory = () => can('products.edit') && can('stock.manage');
   const openQuickCreate = (code) => {
-    if (!canAddInventory()) { toast('Producto no registrado'); return; }
+    if (!canAddInventory()) { toast('Código leído: ' + code + ' · No está en tu catálogo'); return; }
     const secs = sectionsForMode();
     const m = modal({
       title: 'Registrar producto',
       wide: true,
-      body: `<div id="qc-body"><div class="hint" style="padding:8px 0">Buscando <b>${esc(code)}</b>…</div></div>`,
+      body: `<p class="hint" role="status" style="margin:0 0 8px">Código leído: <b>${esc(code)}</b> · No está en tu catálogo</p><div id="qc-body"><div class="hint" style="padding:8px 0">Buscando datos del producto…</div></div>`,
       foot: `<button class="btn ghost" data-close>Cancelar</button>
              <button class="btn" id="qc-save" disabled>Guardar y agregar</button>`,
     });
@@ -261,7 +261,7 @@ export function posView(ctx) {
         try {
           const { scanWithCameraSoft } = await import('./scanner.js');
           const code = await scanWithCameraSoft();
-          if (code) { ctx.posApi?.addByCode(code); toast('Código: ' + code); }
+          if (code && ctx.posApi?.addByCode(code)) toast('Código leído: ' + code);
         } catch { toast('No se pudo abrir el escáner. También puedes teclear el código.'); }
         finally { scanButton.disabled = false; }
         return;
