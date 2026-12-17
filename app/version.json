@@ -1,9 +1,7 @@
 {
-  "version": "2.93.10",
+  "version": "2.93.11",
   "date": "2026-12-16",
   "notes": [
-    "Productos: barra compacta con búsqueda y filtros; las demás acciones quedan en Herramientas.",
-    "La Z de ZoCo aparece en Productos y Vender cuando no hay foto.",
-    "Afiliados: carpetas para páginas de presentación y fotos de boutiques y zapaterías."
+    "En Vender se conserva la foto cargada mientras termina de abrir. La Z se muestra únicamente si el producto no tiene foto."
   ]
 }

@@ -276,11 +276,11 @@ export function posView(ctx) {
         : sizesFor(p.section).filter((s) => stockOf(p, s) > 0);
       const inCart = cart.lines.filter((l) => l.productId === p.id).reduce((a, l) => a + l.qty, 0);
       const photo = String(demoPhotoForProduct(p) || '').trim();
-      const fallback = `<span class="sq-ph-placeholder" aria-hidden="true"${photo ? ' hidden' : ''}><img src="/assets/landing-3/zoco-z.svg" alt="" width="64" height="64" loading="lazy"></span>`;
       return `<button class="sq-card" data-id="${p.id}" ${avail.length ? '' : 'disabled'}>
         <div class="sq-ph${photo ? '' : ' sq-ph-no-photo'}">
-          ${photo ? `<img class="sq-ph-product" src="${esc(photo)}" loading="lazy" alt="${esc(p.name)}">` : ''}
-          ${fallback}
+          ${photo
+            ? `<img class="sq-ph-product" src="${esc(photo)}" loading="lazy" alt="${esc(p.name)}">`
+            : `<span class="sq-ph-placeholder" aria-hidden="true"><img src="/assets/landing-3/zoco-z.svg" alt="" width="64" height="64" loading="lazy"></span>`}
           ${inCart ? `<b class="sq-badge">${inCart}</b>` : ''}
         </div>
         <div class="sq-price">${p.discount?.on && Number(p.discount.value) > 0
@@ -291,15 +291,6 @@ export function posView(ctx) {
         ${avail.length ? '' : '<div class="sq-out">AGOTADO</div>'}
       </button>`;
     }).join('');
-    grid.querySelectorAll('.sq-ph-product').forEach((img) => {
-      const showFallback = () => {
-        img.hidden = true;
-        img.parentElement.classList.add('sq-ph-no-photo');
-        img.nextElementSibling.hidden = false;
-      };
-      img.addEventListener('error', showFallback, { once: true });
-      if (img.complete && img.naturalWidth === 0) showFallback();
-    });
     grid.querySelectorAll('.sq-card').forEach((c) => c.onclick = () => pickSize(productById(c.dataset.id)));
   }
 
