@@ -1,13 +1,17 @@
 // Impresión de tickets ESC/POS (USB / Bluetooth / WiFi) y respaldo por el navegador.
 // Formato compatible con impresoras térmicas de 58 mm (32 caracteres) y 80 mm (48).
 import { money, esc } from './ui.js';
-import { state, unitOf, fmtQty } from './store.js';
+import { state, fmtQty } from './store.js';
 
 const LS_USB = 'zoco.printer.usb';
 const LS_BT = 'zoco.printer.bt';
 const LS_WIFI = 'zoco.printer.wifi';
 const LS_PAPER = 'zoco.printer.paper';
 const LS_WIN = 'zoco.printer.win';
+const LS_DIRECT = 'zoco.printer.direct';
+const BT_SERVICES = ['000018f0-0000-1000-8000-00805f9b34fb', '0000ff00-0000-1000-8000-00805f9b34fb', '49535343-fe7d-4ae5-8fa9-9fafd205e455', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2'];
+let bluetoothDevice = null;
+let printing = false;
 
 /** Ancho de papel en caracteres: 58mm = 32, 80mm = 48 */
 export function paperWidth() {
@@ -28,6 +32,7 @@ export function printerStatus() {
     wifi: localStorage.getItem(LS_WIFI) || '',
     win: localStorage.getItem(LS_WIN) || '',
     paper: paperMm(),
+    direct: localStorage.getItem(LS_DIRECT) || '',
   };
 }
 
@@ -166,6 +171,7 @@ export async function connectUsbPrinter() {
   const iface = device.configuration.interfaces.find((i) => i.alternate.interfaceClass === 7) || device.configuration.interfaces[0];
   await device.claimInterface(iface.interfaceNumber);
   localStorage.setItem(LS_USB, JSON.stringify({ vendorId: device.vendorId, productId: device.productId }));
+  localStorage.setItem(LS_DIRECT, 'usb');
   return device;
 }
 
@@ -182,55 +188,60 @@ async function sendUsb(bytes) {
   try { await device.claimInterface(iface.interfaceNumber); } catch {}
   const ep = alt.endpoints.find((e) => e.direction === 'out');
   if (!ep) throw new Error('La impresora no tiene salida USB');
-  return device.transferOut(ep.endpointNumber, bytes);
+  const result = await device.transferOut(ep.endpointNumber, bytes);
+  if (result.status !== 'ok' || result.bytesWritten !== bytes.length) throw new Error('La impresora no recibió el ticket completo');
 }
 
 /* ---------- Bluetooth ---------- */
 export async function connectBluetoothPrinter() {
-  if (!('bluetooth' in navigator)) throw new Error('Este navegador no soporta Web Bluetooth');
+  if (!navigator.bluetooth) throw new Error('Abre ZoCo en un navegador con Bluetooth de baja energía (BLE)');
   const device = await navigator.bluetooth.requestDevice({
-    acceptAllDevices: true,
-    optionalServices: ['000018f0-0000-1000-8000-00805f9b34fb', '0000ff00-0000-1000-8000-00805f9b34fb', '49535343-fe7d-4ae5-8fa9-9fafd205e455', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2'],
+    acceptAllDevices: true, optionalServices: BT_SERVICES,
   });
-  const server = await device.gatt.connect();
-  localStorage.setItem(LS_BT, JSON.stringify({ id: device.id, name: device.name || 'Impresora' }));
-  return { device, server };
+  try {
+    const { server } = await bluetoothWriter(device);
+    bluetoothDevice = device;
+    localStorage.setItem(LS_BT, JSON.stringify({ id: device.id, name: device.name || 'Impresora' }));
+    localStorage.setItem(LS_DIRECT, 'bt');
+    return { device, server };
+  } catch (error) {
+    if (device.gatt?.connected && bluetoothDevice?.id !== device.id) device.gatt.disconnect();
+    throw error;
+  }
+}
+
+async function bluetoothWriter(device) {
+  if (!device.gatt) throw new Error('La impresora no ofrece Bluetooth BLE a este navegador');
+  const server = device.gatt.connected ? device.gatt : await device.gatt.connect();
+  const services = await server.getPrimaryServices();
+  for (const service of services) {
+    if (!BT_SERVICES.includes(service.uuid)) continue;
+    for (const ch of await service.getCharacteristics()) {
+      if (ch.properties.write && typeof ch.writeValueWithResponse === 'function') return { server, write: ch.writeValueWithResponse.bind(ch) };
+      if (ch.properties.writeWithoutResponse && typeof ch.writeValueWithoutResponse === 'function') return { server, write: ch.writeValueWithoutResponse.bind(ch) };
+      if ((ch.properties.write || ch.properties.writeWithoutResponse) && typeof ch.writeValue === 'function') return { server, write: ch.writeValue.bind(ch) };
+    }
+  }
+  throw new Error('No se encontró un canal BLE compatible de impresión');
 }
 
 async function sendBluetooth(bytes) {
+  if (!navigator.bluetooth) throw new Error('Este navegador no tiene acceso a Bluetooth BLE');
   const saved = JSON.parse(localStorage.getItem(LS_BT) || 'null');
   if (!saved) throw new Error('Conecta la impresora Bluetooth primero');
-  let target = null;
-  try {
-    if (navigator.bluetooth.getDevices) {
-      const list = await navigator.bluetooth.getDevices();
-      target = list.find((d) => d.id === saved.id) || null;
-    }
-  } catch {}
-  if (!target) {
-    target = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: ['000018f0-0000-1000-8000-00805f9b34fb', '0000ff00-0000-1000-8000-00805f9b34fb', '49535343-fe7d-4ae5-8fa9-9fafd205e455', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2'] });
-  }
-  if (!target) throw new Error('Selecciona la impresora Bluetooth');
-  const server = await target.gatt.connect();
-  const services = await server.getPrimaryServices();
-  for (const svc of services) {
-    const chars = await svc.getCharacteristics();
-    for (const ch of chars) {
-      if (ch.properties.write || ch.properties.writeWithoutResponse) {
-        const CH = 120;
-        for (let i = 0; i < bytes.length; i += CH) {
-          await ch.writeValue(bytes.slice(i, i + CH));
-        }
-        return true;
-      }
-    }
-  }
-  throw new Error('No se encontró el canal de escritura');
+  const target = bluetoothDevice?.id === saved.id ? bluetoothDevice
+    : (await navigator.bluetooth.getDevices?.() || []).find(device => device.id === saved.id);
+  if (!target) throw new Error('Vuelve a conectar Bluetooth desde Ajustes');
+  const { write } = await bluetoothWriter(target);
+  bluetoothDevice = target;
+  // 20 bytes también funcionan con el tamaño BLE mínimo, sin negociar MTU.
+  for (let i = 0; i < bytes.length; i += 20) await write(bytes.slice(i, i + 20));
 }
 
 /* ---------- WiFi (TCP 9100 vía servidor local) ---------- */
 export function connectWifiPrinter(host, port = 9100) {
   localStorage.setItem(LS_WIFI, `${host}:${port}`);
+  localStorage.setItem(LS_DIRECT, 'wifi');
   return { host, port };
 }
 
@@ -252,6 +263,7 @@ async function sendWifi(bytes) {
 /* ---------- Impresora de Windows (USB, ESC/POS crudo) ---------- */
 export function connectWindowsPrinter(name) {
   localStorage.setItem(LS_WIN, name);
+  localStorage.setItem(LS_DIRECT, 'win');
   return name;
 }
 
@@ -277,15 +289,18 @@ async function sendWindows(bytes) {
   return true;
 }
 /* ---------- Respaldo: impresión del navegador (sin ventanas emergentes) ---------- */
-function printViaBrowser(sale) {
+export function printViaBrowser(sale) {
   const text = ticketText(sale);
   const mm = paperMm();
+  // CSS @page necesita dos dimensiones válidas; "58mm auto" se descarta.
+  const lineCount = text.split('\n').reduce((n, line) => n + Math.max(1, Math.ceil(line.length / paperWidth())), 0);
+  const height = Math.ceil(lineCount * 4.5 + 12);
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>Ticket ${esc(sale.code)}</title>
   <style>
-    @page { size: ${mm}mm auto; margin: 0; }
+    @page { size: ${mm}mm ${height}mm; margin: 0; }
     *{margin:0;padding:0;box-sizing:border-box}
     html,body{background:#fff}
-    body{font-family:'Courier New',monospace;font-size:${mm === 58 ? '11px' : '12px'};line-height:1.35;padding:4mm;color:#000}
+    body{width:${mm}mm;max-width:100%;font-family:'Courier New',monospace;font-size:10.5px;line-height:1.35;padding:4mm;color:#000}
     pre{white-space:pre-wrap;word-break:break-word;font-family:inherit}
   </style></head><body><pre>${esc(text)}</pre></body></html>`;
 
@@ -313,26 +328,28 @@ function printViaBrowser(sale) {
 }
 /* ---------- Imprimir ---------- */
 export async function printTicket(sale) {
+  if (printing) return { ok: false, busy: true, message: 'Ya se está enviando un ticket' };
   const st = printerStatus();
-  const bytes = buildEscPos(sale);
-  const tries = [];
-  if (st.win) tries.push(['Windows/' + st.win, () => sendWindows(bytes)]);
-  if (st.usb) tries.push(['USB', () => sendUsb(bytes)]);
-  if (st.wifi) tries.push(['WiFi', () => sendWifi(bytes)]);
-  if (st.bt) tries.push(['Bluetooth', () => sendBluetooth(bytes)]);
-
-  for (const [name, fn] of tries) {
-    try {
-      await fn();
-      return { ok: true, message: `Ticket enviado por ${name}` };
-    } catch (e) {
-      console.warn('print', name, e);
-    }
+  const android = /Android/i.test(globalThis.navigator?.userAgent || '');
+  const priority = android ? ['bt', 'usb', 'wifi', 'win'] : ['win', 'usb', 'wifi', 'bt'];
+  const target = st[st.direct] && priority.includes(st.direct) ? st.direct : priority.find(key => st[key]);
+  if (!target) return { ok: false, message: 'Conecta tu impresora en Ajustes → Impresora y escáner y usa Imprimir prueba.' };
+  const routes = {
+    win: ['Windows', sendWindows], usb: ['USB', sendUsb],
+    wifi: ['WiFi', sendWifi], bt: ['Bluetooth', sendBluetooth],
+  };
+  const [name, send] = routes[target];
+  printing = true;
+  try {
+    await send(buildEscPos(sale));
+    return { ok: true, message: `Ticket enviado por ${name}` };
+  } catch (e) {
+    console.warn('print', name, e);
+    // No reintentar automáticamente: el primer intento pudo enviar parte del ticket.
+    return { ok: false, message: `No se confirmó el envío por ${name}. Revisa el papel y la conexión antes de volver a imprimir. ${e?.message || ''}`.trim() };
+  } finally {
+    printing = false;
   }
-  if (!tries.length) return printViaBrowser(sale);
-  // si todo falló, explica y usa el navegador
-  const r = printViaBrowser(sale);
-  return { ok: r.ok, message: 'No se pudo conectar la impresora; se abrió el diálogo del navegador' };
 }
 
 /* ---------- Ticket de corte Z ---------- */

@@ -786,7 +786,17 @@ export function posView(ctx) {
       </div>`;
 
     $('#rc-close', box).onclick = () => { screen = 'sell'; render(); };
-    $('#rc-print', box).onclick = async () => { const r = await printTicket(s); toast(r.message); };
+    const printBtn = $('#rc-print', box);
+    printBtn.onclick = async () => {
+      printBtn.disabled = true;
+      try {
+        const r = await printTicket(s);
+        if (r.ok || r.busy) toast(r.message);
+        else modal({ title: 'Impresión directa', body: `<p>${esc(r.message)}</p>`, foot: '<button class="btn sm" data-close>Entendido</button>' });
+      } finally {
+        printBtn.disabled = false;
+      }
+    };
     $('#rc-pdf', box).onclick = () => {
       const w = window.open('', '_blank', 'width=420,height=700');
       if (!w) return;

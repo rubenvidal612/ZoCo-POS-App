@@ -27,7 +27,7 @@ import {
 import { ticketHTML } from './views-pos.js';
 import { exportSales, exportProducts, exportPayroll, exportExpenses } from './exports.js';
 import { openImportModal, downloadTemplate } from './importer.js';
-import { printTicket, connectUsbPrinter, connectBluetoothPrinter, printerStatus, connectWifiPrinter, paperWidth, setPaperWidth, paperMm, ticketText, listWindowsPrinters, connectWindowsPrinter } from './printer.js';
+import { printTicket, printViaBrowser, connectUsbPrinter, connectBluetoothPrinter, printerStatus, connectWifiPrinter, paperWidth, setPaperWidth, paperMm, ticketText, listWindowsPrinters, connectWindowsPrinter } from './printer.js';
 
 /* ================= PRODUCTOS ================= */
 export function productsView(ctx) {
@@ -1554,7 +1554,7 @@ ${(Object.keys(state.branchesByMode || {}).length > 1) ? `
             <button class="btn sm ghost" id="pr-bt">Conectar Bluetooth</button>
           </div>
           <div style="margin-top:12px">
-            <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:6px">Ancho de papel</div>
+            <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:6px">Ancho de papel del rollo</div>
             <select id="pr-paper" style="height:36px;border:1px solid var(--line);border-radius:9px;padding:0 10px;font-size:13px">
               <option value="58">58 mm (32 caracteres) — POS58D</option>
               <option value="80">80 mm (48 caracteres)</option>
@@ -2374,14 +2374,13 @@ ${(Object.keys(state.branchesByMode || {}).length > 1) ? `
     modal({
       title: 'Vista previa del ticket (' + paperMm() + ' mm)',
       body: `<pre class="ticket-preview">${esc(ticketText(fake))}</pre>`,
-      foot: `<button class="btn ghost sm" data-close>Cerrar</button><button class="btn sm" id="pv-print">Imprimir</button>`,
+      foot: `<button class="btn ghost sm" data-close>Cerrar</button><button class="btn sm" id="pv-print">Imprimir con el sistema</button>`,
     });
     setTimeout(() => {
       const b = document.querySelector('#pv-print');
-      if (b) b.onclick = async () => { const r = await printTicket(fake); toast(r.message); };
+      if (b) b.onclick = async () => { const r = printViaBrowser(fake); toast(r.message); };
     }, 30);
   });
-  const st = printerStatus();
   const stEl = $('#pr-state', root);
   const chips = $('#pr-chips', root);
   const paintPrinter = () => {
@@ -2395,9 +2394,12 @@ ${(Object.keys(state.branchesByMode || {}).length > 1) ? `
         `<span class="pr-chip on">● Papel ${s.paper} mm</span>`;
     }
     if (stEl) {
-      stEl.textContent = s.usb || s.bt || s.wifi
-        ? 'Listo para imprimir por ' + [s.usb && 'USB', s.bt && 'Bluetooth', s.wifi && 'WiFi'].filter(Boolean).join(' o ')
-        : 'Sin impresora conectada: al imprimir se abrirá el diálogo del navegador (funciona con cualquier impresora instalada).';
+      const names = { win: 'Windows', usb: 'USB', bt: 'Bluetooth', wifi: 'WiFi' };
+      stEl.textContent = s.direct && s[s.direct]
+        ? 'Impresora directa seleccionada: ' + names[s.direct] + '. Usa Imprimir prueba.'
+        : s.usb || s.bt || s.wifi || s.win
+          ? 'Hay una impresora guardada. Usa Imprimir prueba para verificar la conexión.'
+          : 'Conecta una impresora para imprimir directo. El diálogo del sistema solo se abre si lo eliges en Ver ticket.';
     }
   };
   paintPrinter();

@@ -1,8 +1,8 @@
 {
-  "version": "2.93.13",
+  "version": "2.93.14",
   "date": "2026-12-16",
   "notes": [
-    "Vender: el escáner tiene un lector alternativo y permite escribir el código.",
-    "Si el código no está en tu catálogo, ZoCo te muestra qué leyó antes de ofrecerte registrarlo."
+    "Ticket: Imprimir envía el recibo directo a la impresora configurada sin abrir la vista previa.",
+    "Si no se puede enviar, ZoCo muestra un aviso en vez de abrir una hoja Carta."
   ]
 }
