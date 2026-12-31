@@ -1,5 +1,5 @@
 {
-  "version": "2.93.38",
+  "version": "2.93.39",
   "date": "2026-12-31",
-  "notes": ["Sección para productos nuevos desde el inicio del lote, foto y galería visibles al editar; fotos y sección guardadas con el inventario."]
+  "notes": ["Avisos detallados de campos obligatorios y precio de venta compartido por modelo mediante confirmación explícita."]
 }
