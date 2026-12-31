@@ -118,7 +118,7 @@ let current = null;
 
 const titles = {
   'fondos-blancos': 'Fondos blancos',
-  'inventario-camara': 'Agregar inventario por cámara',
+  'inventario-camara': 'Inventario por cámara',
   'ia-conectar': 'Conecta tu IA',
   partners: 'ZoCo Partners',
   inicio: 'Resumen', vender: 'Vender', productos: 'Productos', compras: 'Compras', ventas: 'Transacciones',
@@ -1002,3 +1002,4 @@ async function maybeDailyNotice() {
 /* Nota: el gesto de recargar (pull-to-refresh) se evita solo con CSS
    (overscroll-behavior-y: contain). NO se interceptan eventos táctiles:
    hacerlo rompía el scroll en algunos teléfonos. */
+
