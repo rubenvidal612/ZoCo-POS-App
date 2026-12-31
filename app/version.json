@@ -1,7 +1,7 @@
 {
-  "version": "2.93.23",
+  "version": "2.93.24",
   "date": "2026-12-31",
   "notes": [
-    "Piloto privado de inventario por cámara: lectura local de etiquetas y lote de prueba, sin cambiar existencias."
+    "Inventario por cámara en vivo: reconocimiento automático de una etiqueta, revisión y conteo sin modificar existencias."
   ]
 }
