@@ -7,10 +7,12 @@ export function parseShoeLabel(raw){
  const text=normalize(raw);const rows=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
  const result={code:'',color:'',size:'',format:'Sin identificar',warnings:[]};
  // A frame with several labeled boxes is not one unambiguous reading.
- const styled=[...text.matchAll(/\b(?:ESTILO|EDTILO|ESTIL0|ESTILQ)\s*[:.-]?\s*([A-Z0-9][A-Z0-9-]{0,17})(?=\s|$)/g)];
- if(styled.length>1){result.warnings.push('Hay varias etiquetas. Recorta solamente una caja.');return result;}
- if(styled.length===1){
-  result.code=styled[0][1];result.format='Estilo impreso';
+ const headers=[...text.matchAll(/\b(?:ESTILO|EDTILO|ESTIL0|ESTILQ)\b/g)];
+ if(headers.length>1){result.warnings.push('Hay varias etiquetas. Recorta solamente una caja.');return result;}
+ if(headers.length===1){
+  // Never cross a line break into the color line or accept a color as the style.
+  const m=rows.map(l=>l.match(/\b(?:ESTILO|EDTILO|ESTIL0|ESTILQ)[ \t]*[:.-]?[ \t]*([A-Z0-9][A-Z0-9-]{0,17})(?=\s|$)/)).find(Boolean);
+  result.code=m&&/\d/.test(m[1])&&!COLORS.includes(m[1])?m[1]:'';result.format='Estilo impreso';
   const colors=COLORS.filter(c=>new RegExp('(?:^|[^A-Z])'+c+'(?:$|[^A-Z])').test(text));
   const precise=colors.filter(c=>!colors.some(d=>d!==c&&d.includes(c)));
   if(precise.length===1)result.color=precise[0];else if(precise.length>1)result.warnings.push('Se detectaron varios colores.');
@@ -33,7 +35,7 @@ export function parseShoeLabel(raw){
   }
  }else{
   const simple=rows.map(l=>l.match(/^([A-Z0-9][A-Z0-9-]{0,17})\s+(?:(CHANCLA)\s+)?([A-Z][A-Z ]{1,30}?)\s+(\d{1,2}(?:\.[05])?)\s*$/)).filter(Boolean);
-  if(simple.length===1){const m=simple[0];result.code=m[1];result.format=m[2]?'Sello abreviado':'Texto en caja';if(COLORS.includes(m[3]))result.color=m[3];else result.warnings.push('Confirma el color leído.');if(m[2]&&/^\d$/.test(m[4])){result.size=String(20+Number(m[4]));result.warnings.push('Talla abreviada: confirma la equivalencia.');}else result.size=exactSize(m[4]);}
+  if(simple.length===1){const m=simple[0];result.code=/\d/.test(m[1])?m[1]:'';result.format=m[2]?'Sello abreviado':'Texto en caja';if(COLORS.includes(m[3]))result.color=m[3];else result.warnings.push('Confirma el color leído.');if(m[2]&&/^\d$/.test(m[4])){result.size=String(20+Number(m[4]));result.warnings.push('Talla abreviada: confirma la equivalencia.');}else result.size=exactSize(m[4]);}
   else if(simple.length>1)result.warnings.push('Hay varias cajas. Selecciona solamente una etiqueta.');
  }
  if(!result.color){const found=COLORS.filter(c=>new RegExp('(?:^|[^A-Z])'+c+'(?:$|[^A-Z])').test(text));const precise=found.filter(c=>!found.some(d=>d!==c&&d.includes(c)));if(precise.length===1)result.color=precise[0];}

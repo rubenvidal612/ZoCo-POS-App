@@ -1,7 +1,7 @@
 {
-  "version": "2.93.24",
+  "version": "2.93.25",
   "date": "2026-12-31",
   "notes": [
-    "Inventario por cámara en vivo: reconocimiento automático de una etiqueta, revisión y conteo sin modificar existencias."
+    "Lectura mejorada de estilos impresos: separa clave y color, reconoce tallas dentro del círculo y elimina ejemplos confusos."
   ]
 }

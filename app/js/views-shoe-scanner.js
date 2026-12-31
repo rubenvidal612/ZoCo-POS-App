@@ -1,5 +1,6 @@
 // Private, read-only pilot. OCR runs in the browser; no stock writes or network image transfers.
 import {registerCam,dropCam} from './camera.js';
+import {findSizeOval} from './shoe-label-vision.js';
 import {normalize,validSize,exactSize,parseShoeLabel,groupScans} from './shoe-label-parser.js';
 const CDN='https://cdn.jsdelivr.net/npm/';
 let enginePromise;
@@ -41,7 +42,7 @@ export function shoeScannerView(){
  </div>
  <div class="panel" style="display:grid;gap:12px;padding:16px">
  <h3 style="margin:0">Confirma los datos de esta caja</h3>
- <div class="zs-fields">${field('zs-code','Clave / estilo','6058','maxlength="32" autocomplete="off"')}${field('zs-color','Color','Blanco','maxlength="64" autocomplete="off"')}${field('zs-size','Talla MX','20','inputmode="decimal" maxlength="4" autocomplete="off"')}</div>
+ <div class="zs-fields">${field('zs-code','Clave / estilo','Sin leer','maxlength="32" autocomplete="off"')}${field('zs-color','Color','Sin leer','maxlength="64" autocomplete="off"')}${field('zs-size','Talla MX','Sin leer','inputmode="decimal" maxlength="4" autocomplete="off"')}</div>
  <small id="zs-warning" class="zs-detail">Revisa los tres datos. Ignoramos la X y las tallas USA/EURO. La escritura manual puede requerir corrección.</small>
  <button type="button" class="btn orange" id="zs-add">✓ Confirmar y sumar 1 par</button>
  </div>
@@ -107,6 +108,50 @@ export function shoeScannerView(){
   say(p.code&&p.color&&p.size?'Etiqueta detectada. Confirma que los tres datos sean correctos.':'Lectura parcial. Corrige o completa los datos, o vuelve a escanear.');
   controls();try{navigator.vibrate?.(70);}catch{}
  }
+ // Re-read the same frame, never a later box. The printed numeral often lies
+ // inside a circle that Tesseract ignores, so locate the oval and remove its rim.
+ function cropFrame(frame,a,pad=0){
+  const sx=a.x*frame.width,sy=a.y*frame.height,sw=a.w*frame.width,sh=a.h*frame.height,k=Math.min(3,1100/Math.max(sw,sh));
+  const out=document.createElement('canvas');out.width=Math.max(1,Math.round(sw*k)+pad*2);out.height=Math.max(1,Math.round(sh*k)+pad*2);
+  const c=out.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,out.width,out.height);c.drawImage(frame,sx,sy,sw,sh,pad,pad,sw*k,sh*k);return out;
+ }
+ function sizeInterior(frame){
+  try{
+   const scaled=document.createElement('canvas'),k=Math.min(1,600/Math.max(frame.width,frame.height));scaled.width=Math.round(frame.width*k);scaled.height=Math.round(frame.height*k);
+   const c=scaled.getContext('2d',{willReadFrequently:true});c.drawImage(frame,0,0,scaled.width,scaled.height);
+   const bbox=findSizeOval(c.getImageData(0,0,scaled.width,scaled.height).data,scaled.width,scaled.height);
+   if(!bbox)return null;
+   return cropFrame(frame,{x:bbox.x+.09*bbox.w,y:bbox.y+.16*bbox.h,w:.82*bbox.w,h:.68*bbox.h},16);
+  }catch{return null;}
+ }
+ async function readLabel(w,frame,psm){
+  const settings={tessedit_pageseg_mode:psm,tessedit_char_whitelist:'',preserve_interword_spaces:'1'};
+  await w.setParameters(settings);const {data}=await w.recognize(frame);let parsed=parseShoeLabel(data.text),extra='';
+  // Only use the oval/left-label method on this known printed template, not
+  // international size tables, labels with multiple boxes, or handwritten text.
+  const printed=parsed.format==='Estilo impreso'&&/\bBASE\b/i.test(data.text)&&! /\b(?:MEX|USA|EURO)\b/i.test(data.text);
+  if(printed){
+   if(!parsed.code||!parsed.color){
+    await w.setParameters({...settings,tessedit_pageseg_mode:'6'});
+    const {data:left}=await w.recognize(cropFrame(frame,{x:0,y:0,w:.65,h:1},8));const l=parseShoeLabel(left.text);
+    if(l.format==='Estilo impreso'){
+     // Don't combine records if the two readers identify conflicting labels.
+     if((!parsed.code||!l.code||parsed.code===l.code)&&(!parsed.color||!l.color||parsed.color===l.color)){parsed.code ||= l.code;parsed.color ||= l.color;}else parsed.warnings.push('Clave o color no coincide entre lecturas. Revisa la etiqueta.');
+    }
+    extra+='\nLectura izquierda: '+left.text;
+   }
+   const interior=sizeInterior(frame);
+   if(interior){
+    await w.setParameters({...settings,tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789.'});
+    let second=(await w.recognize(interior)).data,v=exactSize(second.text);
+    if(!v){await w.setParameters({...settings,tessedit_pageseg_mode:'11',tessedit_char_whitelist:'0123456789.'});second=(await w.recognize(interior)).data;v=exactSize(second.text);}
+    extra+='\nNúmero en círculo: '+second.text;
+    if(v){if(parsed.size&&parsed.size!==v){parsed.size='';parsed.warnings.push('Las dos lecturas de talla no coinciden. Confirma el número del círculo.');}else parsed.size=v;}
+   }
+  }
+  if(parsed.code&&parsed.color&&parsed.size)parsed.warnings=parsed.warnings.filter(t=>!t.startsWith('Completa o corrige los campos'));
+  return {data:{...data,text:data.text+extra},parsed};
+ }
  async function liveTick(){
   if(!active||!live||paused||busy)return;
   if(!stream?.getTracks().some(t=>t.readyState==='live')){stopLive('La cámara se detuvo. Puedes abrirla de nuevo.');return;}
@@ -114,10 +159,10 @@ export function shoeScannerView(){
   busy=true;controls();const token=++seq;let timer,reading=null,err=null;
   try{
    const frame=liveFrame();say('Leyendo la etiqueta… Mantén la cámara quieta.');
-   const task=(async()=>{const w=await getWorker(token);await w.setParameters({tessedit_pageseg_mode:passes%2===0?'11':'6',tessedit_char_whitelist:'',preserve_interword_spaces:'1'});return w.recognize(frame);})();
-   const {data}=await Promise.race([task,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('La lectura tardó demasiado. Cierra y vuelve a abrir la cámara.')),110000);})]);
+   const task=(async()=>{const w=await getWorker(token);return readLabel(w,frame,passes%2===0?'11':'6');})();
+   const {data,parsed}=await Promise.race([task,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('La lectura tardó demasiado. Cierra y vuelve a abrir la cámara.')),110000);})]);
    if(!active||token!==seq||!live)return;
-   const p=parseShoeLabel(data.text);reading={parsed:p,text:data.text,confidence:data.confidence};
+   const p=parsed;reading={parsed:p,text:data.text,confidence:data.confidence};
    const score=Number(!!p.code)+Number(!!p.color)+Number(!!p.size);
    if(!lastReading || score>=lastReading.score){lastReading={...reading,score};}
    const key=JSON.stringify([p.code,p.color,p.size]);same=key===lastKey?same+1:1;lastKey=key;passes++;
@@ -149,9 +194,9 @@ export function shoeScannerView(){
  document.addEventListener('visibilitychange',onHidden);
  async function recognize(){
   if(!image||busy||live)return;const token=++seq;busy=true;controls();say('Preparando lector local…');let timer;
-  const task=async()=>{const w=await getWorker(token),mode=q('zs-mode').value;await w.setParameters({tessedit_pageseg_mode:mode==='label'?'11':'7',tessedit_char_whitelist:mode==='size'||mode==='short'?'0123456789.':mode==='code'?'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-':'',preserve_interword_spaces:'1'});const {data}=await w.recognize(crop());return {data,mode};};
-  try{const {data,mode}=await Promise.race([task(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('La lectura tardó demasiado. Recorta una etiqueta más pequeña o escribe los datos.')),110000);})]);if(!active||token!==seq)return;raw.textContent=data.text||'No se detectó texto';
-   if(mode==='label'){const p=parseShoeLabel(data.text);code.value=p.code;color.value=p.color;size.value=p.size;warning.textContent=p.format+'. '+p.warnings.join(' ');}
+  const task=async()=>{const w=await getWorker(token),mode=q('zs-mode').value;if(mode==='label')return {...await readLabel(w,crop(),'11'),mode};await w.setParameters({tessedit_pageseg_mode:mode==='label'?'11':'7',tessedit_char_whitelist:mode==='size'||mode==='short'?'0123456789.':mode==='code'?'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-':'',preserve_interword_spaces:'1'});const {data}=await w.recognize(crop());return {data,mode};};
+  try{const {data,mode,parsed}=await Promise.race([task(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('La lectura tardó demasiado. Recorta una etiqueta más pequeña o escribe los datos.')),110000);})]);if(!active||token!==seq)return;raw.textContent=data.text||'No se detectó texto';
+   if(mode==='label'){const p=parsed||parseShoeLabel(data.text);code.value=p.code;color.value=p.color;size.value=p.size;warning.textContent=p.format+'. '+p.warnings.join(' ');}
    else{const t=normalize(data.text).replace(/\n/g,' ').trim();if(mode==='size'){const v=exactSize(t);if(v)size.value=v;else warning.textContent='No se reconoció la talla. Escríbela o recorta otra vez.';}
     else if(mode==='short'){if(/^\d$/.test(t))size.value=String(20+Number(t));else warning.textContent='No se reconoció una talla abreviada.';}
     else if(mode==='code'){if(/^[A-Z0-9][A-Z0-9-]{0,31}$/.test(t))code.value=t;else warning.textContent='La clave necesita revisión.';}

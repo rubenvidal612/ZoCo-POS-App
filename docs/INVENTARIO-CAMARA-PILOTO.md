@@ -7,3 +7,7 @@ Muestras de RAMBER: estilo 24 MIGA / ROJO, sello 24 CHANCLA ROJO 4 (24), manuscr
 ## Cámara continua (v2.93.24)
 
 Abrir cámara y escanear utiliza getUserMedia con cámara trasera preferida y sin audio. El recuadro central se convierte localmente en una región OCR y se analiza automáticamente con un solo trabajo a la vez. Una lectura completa sugiere los campos; una lectura parcial repetida o una pausa manual permite corregirlos. La cámara permanece encendida con la lectura en pausa para confirmar. Solo Confirmar suma un par; Escanear otra caja vuelve a iniciar la lectura, incluso para otra caja idéntica. Cerrar cámara o salir de la pantalla libera tracks y worker. Las fotos quedan como opción secundaria. Prueba DOM con flujo de cámara y OCR simulados: apertura, lectura automática, confirmación, prevención de duplicado, caja idéntica, cierre. Pendiente prueba en cámara Android real.
+
+## Mejora de talla impresa (v2.93.25)
+
+Un ESTILO sin clave en la misma línea no absorbe el color de la línea siguiente. Para formato ESTILO/BASE, detecta óvalo oscuro del lado derecho; una segunda lectura OCR del interior sin borde sugiere talla MX. Conflictos entre lecturas quedan vacíos para revisión. La foto real y el recuadro de cámara compartido por Rubén permitieron detectar y recortar el óvalo; el motor WASM leyó 26.0 en ambos y en un encuadre más amplio. Se quitaron los ejemplos de campos vacíos. Pruebas de parser y detección sintética, flujo de cámara simulado y OCR local; pendiente confirmación en el teléfono. No se guardan imágenes ni existencias.
