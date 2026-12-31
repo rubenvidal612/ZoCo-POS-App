@@ -106,7 +106,10 @@ export default async function handler(req) {
     catch (err) {
       const category = controller.signal.aborted ? 'timeout' : 'network';
       // Only provider and exception category: no key, response body, URL, or prompt.
-      console.warn('[zoco-ai] upstream transport', provider, category, typeof globalThis.AbortSignal?.timeout === 'function' ? 'native-timeout-supported' : 'native-timeout-unavailable');
+      const safeCode = String(err?.cause?.code || err?.code || '').match(/^[A-Z0-9_]{1,60}$/)?.[0] || 'NO_CODE';
+      const safeName = String(err?.name || '').match(/^[A-Za-z]{1,40}$/)?.[0] || 'Error';
+      const safeMessage = /redirect/i.test(String(err?.cause?.message||'')) ? 'redirect' : /fetch failed/i.test(String(err?.message||'')) ? 'fetch-failed' : /invalid/i.test(String(err?.cause?.message||'')) ? 'invalid-argument' : 'other';
+      console.warn('[zoco-ai] upstream transport', provider, category, safeName, safeCode, safeMessage);
       throw Object.assign(new Error(category), { aiTransportCategory: category });
     } finally { clearTimeout(timer); }
   };
