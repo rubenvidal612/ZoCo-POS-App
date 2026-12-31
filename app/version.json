@@ -1,7 +1,7 @@
 {
-  "version": "2.93.31",
+  "version": "2.93.32",
   "date": "2026-12-31",
   "notes": [
-    "Escáner de cajas: sonido, modo rápido, lote editable y recuperable, fotos por modelo y color, revisión y entrada de inventario por sucursal con confirmación en nube."
+    "Selector Híbrido o IA, con captura normal o rápida independiente; IA de una etiqueta por solicitud, sin reintentos automáticos."
   ]
 }

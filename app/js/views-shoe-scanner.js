@@ -21,17 +21,22 @@ export function shoeScannerView(appState={},inventory={}){
  <style>
  .zs-buttons{display:flex;flex-wrap:wrap;gap:10px}.zs-buttons .btn{flex:1 1 130px;min-height:48px;justify-content:center;text-align:center}.zs-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.zs-field{display:grid;gap:5px;font-size:13px;font-weight:700;min-width:0}.zs-field input,.zs-select{height:48px;box-sizing:border-box;padding:10px;border:1px solid #94a3b888;border-radius:9px;background:var(--surface,#fff);color:var(--text,#111827);width:100%;font:inherit}
  [hidden]{display:none!important}.zs-video-box{position:relative;overflow:hidden;border-radius:14px;background:#101827;isolation:isolate}.zs-video-box video{display:block;width:100%;height:min(32vh,300px);min-height:190px;object-fit:cover}.zs-guide{position:absolute;inset:22% 6%;border:3px solid #19e3a4;border-radius:10px;box-shadow:0 0 0 1000px #0005;pointer-events:none}.zs-guide[data-paused="true"]{border-color:#f59e0b}.zs-video-label{position:absolute;top:7px;left:50%;transform:translateX(-50%);max-width:95%;white-space:nowrap;background:#111827da;color:white;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;pointer-events:none}
- .zs-canvas[hidden]{display:none!important}.zs-canvas{width:100%;max-height:420px;object-fit:contain;touch-action:none;border-radius:10px;display:block;background:#111827;cursor:crosshair}.zs-result{display:grid;gap:6px}.zs-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px;border:1px solid #94a3b844;border-radius:9px;align-items:center}.zs-detail{font-size:13px;color:var(--muted)}.zs-hit{background:#e8fff3;color:#065f46;padding:10px;border:1px solid #68d5a3;border-radius:10px;font-weight:750;line-height:1.45}.zs-group{display:grid;gap:9px;padding:12px;border:1px solid #94a3b855;border-radius:12px}.zs-edit{display:grid;grid-template-columns:1fr 1fr;gap:8px}.zs-modelphoto{width:76px;height:76px;object-fit:contain;border-radius:9px;background:#fff;border:1px solid #94a3b855}.zs-row{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}.zs-row .btn{min-height:42px}.zs-check{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}.zs-check input{width:22px;height:22px;accent-color:#f97316}
+ .zs-canvas[hidden]{display:none!important}.zs-canvas{width:100%;max-height:420px;object-fit:contain;touch-action:none;border-radius:10px;display:block;background:#111827;cursor:crosshair}.zs-result{display:grid;gap:6px}.zs-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px;border:1px solid #94a3b844;border-radius:9px;align-items:center}.zs-detail{font-size:13px;color:var(--muted)}.zs-hit{background:#e8fff3;color:#065f46;padding:10px;border:1px solid #68d5a3;border-radius:10px;font-weight:750;line-height:1.45}.zs-group{display:grid;gap:9px;padding:12px;border:1px solid #94a3b855;border-radius:12px}.zs-edit{display:grid;grid-template-columns:1fr 1fr;gap:8px}.zs-modelphoto{width:76px;height:76px;object-fit:contain;border-radius:9px;background:#fff;border:1px solid #94a3b855}.zs-row{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}.zs-row .btn{min-height:42px}.zs-check{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}.zs-check input{width:22px;height:22px;accent-color:#f97316}.zs-choice{display:grid;grid-template-columns:1fr 1fr;gap:8px}.zs-choice button{display:grid;gap:3px;text-align:center;min-height:54px;border:1px solid #94a3b877;border-radius:12px;background:var(--surface,#fff);color:var(--text,#111827);padding:10px;font-weight:800}.zs-choice button[aria-pressed="true"]{border:2px solid #f97316;background:#fff1e5;color:#9a3412}.zs-choice small{font-size:11px;font-weight:600;line-height:1.2}
  </style>
  <div class="panel" style="display:grid;gap:12px;padding:16px">
  <div><h2 style="margin:0">📦 Agregar inventario por cámara</h2><small class="zs-detail">Privado · escanea, revisa y guarda en tu sucursal</small></div>
- <p style="margin:0">Enciende la cámara y apunta a una sola etiqueta dentro del recuadro. La lectura comienza sola, sin tomar fotos.</p>
- <label class="zs-check"><input type="checkbox" id="zs-fast"> Modo rápido · sumar al lote automáticamente</label>
- <small class="zs-detail">En modo rápido cambia a otra etiqueta después del sonido. Si la siguiente caja es idéntica, toca “Otra caja igual”. No se modifica inventario hasta guardar.</small>
+ <p id="zs-instructions" style="margin:0">Enciende la cámara y apunta a una sola etiqueta dentro del recuadro.</p>
+ <strong>Tipo de lector</strong>
+ <div class="zs-choice" role="group" aria-label="Tipo de lector"><button type="button" id="zs-hybrid-mode" aria-pressed="true">📷 Híbrido<small>Local + IA opcional</small></button><button type="button" id="zs-ai-mode" aria-pressed="false">✨ IA<small>Lee cada caja con IA</small></button></div>
+ <small id="zs-engine-hint" class="zs-detail">El lector local es gratuito. Usa IA solo cuando la necesites.</small>
+ <strong>Velocidad de captura</strong>
+ <div class="zs-choice" role="group" aria-label="Velocidad de captura"><button type="button" id="zs-normal-button" aria-pressed="true">Normal<small>Revisa cada caja</small></button><button type="button" id="zs-fast-button" aria-pressed="false">⚡ Rápido<small>Suma directo al lote</small></button></div>
+ <input type="checkbox" id="zs-fast" hidden aria-hidden="true">
+ <small id="zs-fast-hint" class="zs-detail">Revisa las cajas y confirma cada par. El inventario solo cambia cuando guardes el lote.</small>
  <button type="button" class="btn orange" id="zs-live-start" style="min-height:54px">📷 Abrir cámara y escanear</button>
  <div id="zs-live-panel" hidden>
   <div class="zs-video-box"><video id="zs-video" playsinline autoplay muted></video><div id="zs-guide" class="zs-guide" aria-hidden="true"></div><span class="zs-video-label" id="zs-video-label">Encuadra una etiqueta</span></div>
-  <div class="zs-buttons" style="margin-top:10px"><button type="button" class="btn ghost" id="zs-review">Pausar y revisar</button><button type="button" class="btn ghost" id="zs-next" hidden>Escanear otra caja</button><button type="button" class="btn ghost" id="zs-repeat" hidden>Otra caja igual +1</button><button type="button" class="btn ghost" id="zs-stop">Cerrar cámara</button></div>
+  <div class="zs-buttons" style="margin-top:10px"><button type="button" class="btn orange" id="zs-ai-now" hidden>✨ Leer caja con IA</button><button type="button" class="btn ghost" id="zs-review">Pausar y revisar</button><button type="button" class="btn ghost" id="zs-next" hidden>Escanear otra caja</button><button type="button" class="btn ghost" id="zs-repeat" hidden>Otra caja igual +1</button><button type="button" class="btn ghost" id="zs-stop">Cerrar cámara</button></div>
  </div>
  <div id="zs-confirm" style="display:grid;gap:9px;padding:12px 0 6px;border-top:1px solid #94a3b844">
  <div id="zs-hit" class="zs-hit" hidden role="status" aria-live="polite"></div>
@@ -41,7 +46,7 @@ export function shoeScannerView(appState={},inventory={}){
  <button type="button" class="btn orange" id="zs-add" style="min-height:48px">✓ Confirmar y sumar 1 par</button>
  <div id="zs-new-photo" hidden class="zs-group"><strong id="zs-new-label"></strong><div class="zs-buttons"><button class="btn ghost" type="button" id="zs-new-camera">📷 Foto del zapato</button><button class="btn ghost" type="button" id="zs-new-gallery">Galería</button><button class="btn ghost" type="button" id="zs-new-skip">Después</button></div></div>
  <button type="button" id="zs-ai" class="btn ghost" disabled style="min-height:44px">✨ Leer con IA</button>
- <small class="zs-detail">IA opcional: consulta solo el recuadro y puede consumir saldo.</small>
+ <small class="zs-detail" id="zs-ai-cost">IA opcional: consulta solo el recuadro y puede consumir saldo.</small>
  <div id="zs-status" role="status" aria-live="polite" style="line-height:1.4;color:var(--muted);font-size:13px">La primera lectura descarga el lector local.</div>
  <div id="zs-ai-preview" hidden style="display:grid;gap:5px"><small class="zs-detail">Recuadro consultado con IA</small><canvas id="zs-ai-crop" style="width:100%;max-height:130px;object-fit:contain;border-radius:9px;background:#111827"></canvas></div>
  </div>
@@ -73,7 +78,7 @@ export function shoeScannerView(appState={},inventory={}){
  const code=q('zs-code'),color=q('zs-color'),size=q('zs-size'),rows=[],video=q('zs-video');
  let image=null,selection=null,drag=null,worker=null,busy=false,active=true,seq=0,rotation=0;
  let stream=null,opening=false,live=false,paused=false,liveTimer=null,pauseRequested=false,lastReading=null,lastKey='',same=0,passes=0;
- let aiBusy=false,aiFrame=null,aiController=null;
+ let aiBusy=false,aiFrame=null,aiController=null,engine='hybrid',aiReadAdded=false,aiAttempts=0;
  const company=appState.currentCompany,actor=appState.user?.id;
  const draftKey=company&&actor?'zoco.shoeScanDraft.v2:'+encodeURIComponent(company)+':'+encodeURIComponent(actor):null;
  let meta=Object.create(null),batchId=globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random(),branchId=appState.currentBranch||'',saving=false,reviewing=false,photoTarget=null,noticeTarget=null,lastModel='',lockedLabel='',emptyPasses=0,latestRow=null,audioCtx=null,editKey='',lastRepeatTime=0;
@@ -84,7 +89,11 @@ export function shoeScannerView(appState={},inventory={}){
  function unlockSound(){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;audioCtx ||= new A();audioCtx.resume?.().catch(()=>{});}catch{}}
  function beep(accepted=true){try{if(audioCtx?.state==='running'){const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=accepted?1050:720;g.gain.setValueAtTime(.13,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.13);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+.14);}navigator.vibrate?.(accepted?70:35);}catch{}}
  const modeFast=()=>q('zs-fast').checked;
- q('zs-fast').onchange=()=>{unlockSound();if(!modeFast())lockedLabel='';emptyPasses=0;};
+ q('zs-fast').onchange=()=>{unlockSound();if(!modeFast())lockedLabel='';emptyPasses=0;controls();};
+ function chooseEngine(next){if(engine===next||aiBusy||opening||saving||reviewing)return;stopLive('Lector cambiado. Abre la cámara para continuar.');clearFields();engine=next;aiReadAdded=false;controls();}
+ q('zs-hybrid-mode').onclick=()=>chooseEngine('hybrid');q('zs-ai-mode').onclick=()=>chooseEngine('ai');
+ q('zs-normal-button').onclick=()=>{if(aiBusy||saving||reviewing)return;q('zs-fast').checked=false;q('zs-fast').onchange();};
+ q('zs-fast-button').onclick=()=>{if(aiBusy||saving||reviewing)return;q('zs-fast').checked=true;q('zs-fast').onchange();};
  function notifyModel(r){const key=modelKey(r.code,r.color),m=meta[key]||{},found=matchShoeModel(appState,r.code,r.color),match=found.exact.length===1?found.exact[0]:null;const image=match?.variantColor?match.product.colorImages?.[match.variantColor]:match?.product.image;
   if(key===lastModel)return;lastModel=key;
   q('zs-new-photo').hidden=!!(m.image||image);noticeTarget=key;
@@ -96,15 +105,27 @@ export function shoeScannerView(appState={},inventory={}){
 
  const say=t=>{if(active)status.textContent=t;};
  const controls=()=>{
-  const scanning=live&&!paused;for(const id of ['zs-camera','zs-gallery','zs-mode'])q(id).disabled=busy||aiBusy||live||opening;
-  q('zs-add').disabled=busy||aiBusy||opening||scanning||saving||reviewing;for(const f of [code,color,size])f.disabled=scanning||opening||aiBusy;
-  for(const id of ['zs-reset','zs-rotate','zs-run'])q(id).disabled=busy||aiBusy||!image||live;
+  const scanning=live&&!paused,usesAI=engine==='ai',changing=aiBusy||opening||saving||reviewing;
+  for(const [id,on] of [['zs-hybrid-mode',!usesAI],['zs-ai-mode',usesAI],['zs-normal-button',!modeFast()],['zs-fast-button',modeFast()]]){q(id).setAttribute('aria-pressed',String(on));q(id).disabled=changing;}
+  q('zs-fast').disabled=changing;
+  q('zs-instructions').textContent=usesAI?'Encuadra una sola etiqueta y toca Leer caja con IA. Cada lectura envía únicamente ese recuadro.':'Enciende la cámara y apunta a una sola etiqueta. El lector local comienza solo, sin tomar fotos.';
+  q('zs-engine-hint').textContent=usesAI?'Usa tu proveedor conectado. Una consulta por lectura, sin video ni reintentos automáticos.':'El lector local es gratuito. Usa IA solo cuando la necesites.';
+  q('zs-fast-hint').textContent=modeFast()?(usesAI?'La IA suma directo al lote cuando reconoce los tres datos. Toca Leer siguiente caja con IA para continuar.':'Cambia de etiqueta después del sonido. Si la siguiente caja es idéntica, toca Otra caja igual.'):'Revisa cada caja antes de sumar. El inventario solo cambia al guardar el lote.';
+  q('zs-ai-cost').textContent=usesAI?'Consultas con IA en esta sesión: '+aiAttempts+' · Cada solicitud puede consumir saldo.':'IA opcional: consulta solo el recuadro y puede consumir saldo.';
+  for(const id of ['zs-camera','zs-gallery'])q(id).disabled=busy||aiBusy||live||opening;
+  q('zs-mode').disabled=busy||aiBusy||live||opening||usesAI;
+  q('zs-add').disabled=busy||aiBusy||opening||scanning||saving||reviewing||aiReadAdded;for(const f of [code,color,size])f.disabled=scanning||opening||aiBusy||aiReadAdded;
+  for(const id of ['zs-reset','zs-rotate','zs-run'])q(id).disabled=busy||aiBusy||!image||live||(id==='zs-run'&&aiReadAdded);
+  q('zs-run').textContent=usesAI?'✨ Leer selección con IA':'🔎 Leer selección';
   q('zs-live-start').hidden=live;q('zs-live-start').disabled=opening||busy||aiBusy;q('zs-live-panel').hidden=!live;
-  q('zs-review').hidden=paused;q('zs-review').disabled=pauseRequested||aiBusy;q('zs-next').hidden=!paused;q('zs-next').disabled=busy||aiBusy;
-  q('zs-ai').disabled=aiBusy||opening||(!image&&!aiFrame&&!(live&&!paused));q('zs-ai').textContent=aiBusy?'Consultando IA…':'✨ Leer con IA';
-  q('zs-repeat').hidden=!(live&&!paused&&modeFast()&&lockedLabel&&latestRow);q('zs-repeat').disabled=aiBusy||saving||reviewing; q('zs-guide').dataset.paused=String(paused);q('zs-video-label').textContent=paused?'En pausa · confirma los datos':lockedLabel?'✓ Leída · cambia de caja':'Encuadra una etiqueta';
+  q('zs-ai-now').hidden=!(usesAI&&live&&!paused);q('zs-ai-now').disabled=aiBusy||opening||saving||reviewing;
+  q('zs-review').hidden=paused||usesAI;q('zs-review').disabled=pauseRequested||aiBusy;
+  q('zs-next').hidden=!paused;q('zs-next').disabled=busy||aiBusy;q('zs-next').textContent=usesAI?'✨ Leer siguiente caja con IA':'Escanear otra caja';
+  q('zs-ai').hidden=usesAI&&live&&(!paused||aiReadAdded);q('zs-ai').disabled=aiBusy||opening||(!image&&!aiFrame&&!(live&&!paused))||aiReadAdded;q('zs-ai').textContent=aiBusy?'Consultando IA…':usesAI&&aiFrame?'Releer con IA (otra consulta)':'✨ Leer con IA';
+  q('zs-repeat').hidden=!(live&&modeFast()&&lockedLabel&&latestRow&&(usesAI?paused&&!aiBusy:!paused));q('zs-repeat').disabled=aiBusy||saving||reviewing;
+  q('zs-guide').dataset.paused=String(paused);q('zs-video-label').textContent=aiBusy?'IA leyendo…':usesAI?(aiReadAdded?'✓ Sumada · siguiente caja':paused?'En pausa · revisa los datos':'Lista · encuadra y lee'):paused?'En pausa · confirma los datos':lockedLabel?'✓ Leída · cambia de caja':'Encuadra una etiqueta';
  };
- function clearFields(){aiFrame=null;q('zs-ai-preview').hidden=true;code.value=color.value=size.value='';raw.textContent='Sin lectura todavía';warning.textContent='Confirma clave, color completo y talla antes de sumar un par.';}
+ function clearFields(){aiReadAdded=false;aiFrame=null;q('zs-ai-preview').hidden=true;code.value=color.value=size.value='';raw.textContent='Sin lectura todavía';warning.textContent='Confirma clave, color completo y talla antes de sumar un par.';}
  function draw(){if(!image)return;const r=rotation%2,iw=r?image.height:image.width,ih=r?image.width:image.height,k=Math.min(1,960/Math.max(iw,ih));canvas.width=Math.round(iw*k);canvas.height=Math.round(ih*k);canvas.hidden=false;const c=canvas.getContext('2d');c.save();c.translate(canvas.width/2,canvas.height/2);c.rotate(rotation*Math.PI/2);c.drawImage(image,-image.width*k/2,-image.height*k/2,image.width*k,image.height*k);c.restore();if(selection){const {x,y,w,h}=selection;c.fillStyle='rgba(0,0,0,.45)';c.beginPath();c.rect(0,0,canvas.width,canvas.height);c.rect(x*canvas.width,y*canvas.height,w*canvas.width,h*canvas.height);c.fill('evenodd');c.strokeStyle='#12dba1';c.lineWidth=4;c.strokeRect(x*canvas.width,y*canvas.height,w*canvas.width,h*canvas.height);}}
  function point(e){const rect=canvas.getBoundingClientRect(); // object-fit is unnecessary at intrinsic size; compensate for letterbox on tall photos.
  const k=Math.min(rect.width/canvas.width,rect.height/canvas.height),w=canvas.width*k,h=canvas.height*k;
@@ -130,7 +151,7 @@ export function shoeScannerView(appState={},inventory={}){
   if(worker){worker.terminate();worker=null;}lastReading=null;lastKey='';same=0;passes=0;
   if(active){lockedLabel='';emptyPasses=0;controls();say(message);}
  }
- function scheduleLive(ms=850){clearTimeout(liveTimer);if(active&&live&&!paused)liveTimer=setTimeout(liveTick,ms);}
+ function scheduleLive(ms=850){clearTimeout(liveTimer);if(active&&live&&!paused&&engine==='hybrid')liveTimer=setTimeout(liveTick,ms);}
  function liveFrame(){
   const vw=video.videoWidth,vh=video.videoHeight,cw=video.clientWidth,ch=video.clientHeight;
   if(!vw||!vh||!cw||!ch)throw Error('Esperando imagen de cámara…');
@@ -195,7 +216,7 @@ export function shoeScannerView(appState={},inventory={}){
   return {data:{...data,text:data.text+extra},parsed};
  }
  async function liveTick(){
-  if(!active||!live||paused||busy||aiBusy)return;
+  if(!active||!live||paused||busy||aiBusy||engine!=='hybrid')return;
   if(!stream?.getTracks().some(t=>t.readyState==='live')){stopLive('La cámara se detuvo. Puedes abrirla de nuevo.');return;}
   if(video.readyState<2||!video.videoWidth){scheduleLive(500);return;}
   busy=true;controls();const token=++seq;let timer,reading=null,err=null;
@@ -235,12 +256,13 @@ export function shoeScannerView(appState={},inventory={}){
    if(!active||token!==seq){dropCam(candidate);return;}
    stream=registerCam(candidate);live=true;paused=false;opening=false;video.srcObject=stream;controls();
    await video.play();if(!active||token!==seq||!live)return;
-   say('Cámara abierta. Coloca una sola etiqueta dentro del recuadro.');scheduleLive(300);
+   say(engine==='ai'?'Cámara abierta. Encuadra la etiqueta y toca Leer caja con IA.':'Cámara abierta. Coloca una sola etiqueta dentro del recuadro.');scheduleLive(300);
   }catch(e){if(active&&token===seq)stopLive(e?.name==='NotAllowedError'?'Permiso de cámara denegado. Actívalo en el navegador y vuelve a intentar.':'No pude abrir la cámara. Intenta nuevamente o usa la galería.');}
  }
- function nextLive(){if(!live||busy||aiBusy)return;unlockSound();lockedLabel='';emptyPasses=0;clearFields();paused=false;pauseRequested=false;lastReading=null;lastKey='';same=0;passes=0;controls();say('Apunta a la siguiente caja dentro del recuadro.');scheduleLive(400);}
+ function nextLive(){if(!live||busy||aiBusy)return;unlockSound();lockedLabel='';emptyPasses=0;clearFields();paused=false;pauseRequested=false;lastReading=null;lastKey='';same=0;passes=0;controls();say('Apunta a la siguiente caja dentro del recuadro.');if(engine==='ai')recognizeWithAi({primary:true});else scheduleLive(400);}
  q('zs-live-start').onclick=startLive;
- q('zs-repeat').onclick=()=>{if(!modeFast()||!lockedLabel||!latestRow||aiBusy||paused||Date.now()-lastRepeatTime<650)return;lastRepeatTime=Date.now();unlockSound();addRow(latestRow,true);};
+ q('zs-ai-now').onclick=()=>recognizeWithAi({primary:true});
+ q('zs-repeat').onclick=()=>{if(!modeFast()||!lockedLabel||!latestRow||aiBusy||(engine==='hybrid'&&paused)||Date.now()-lastRepeatTime<650)return;lastRepeatTime=Date.now();unlockSound();addRow(latestRow,true);};
  q('zs-stop').onclick=()=>stopLive();
  q('zs-next').onclick=nextLive;
  q('zs-review').onclick=()=>{if(!live||paused)return;if(busy){pauseRequested=true;controls();say('Terminando lectura para revisar…');}else showCandidate(lastReading);};
@@ -258,30 +280,32 @@ export function shoeScannerView(appState={},inventory={}){
    say('Lectura terminada. Revisa los campos antes de contar la caja. '+(data.confidence<70?'La lectura es poco clara; corrige los datos.':''));
   }catch(e){if(active&&token===seq){++seq;worker?.terminate();worker=null;busy=false;say(e.message||'No pude leer la etiqueta. Escribe los datos manualmente.');controls();}}finally{clearTimeout(timer);if(active&&token===seq){busy=false;controls();}}
  }
- // The IA call is only triggered by this explicit button. Freeze/capture one
- // ROI, interrupt the free OCR loop, and never send a whole camera stream.
- async function recognizeWithAi(){
-  if(!active||aiBusy||opening||saving||reviewing||!appState.superadmin)return;
+ // Each IA read is explicitly armed by a tap. Only the single cropped ROI
+ // is sent; normal mode reviews, fast mode adds a complete result to the draft.
+ async function recognizeWithAi({primary=false}={}){
+  if(!active||aiBusy||opening||saving||reviewing||aiReadAdded||!appState.superadmin)return;
   let frame;try{frame=paused&&aiFrame?aiFrame:live?liveFrame():image?crop():null;}catch(e){say('Mantén la etiqueta en el recuadro y espera a que la cámara esté lista.');return;}
   if(!frame){say('Primero encuadra una etiqueta o elige una foto.');return;}
   clearTimeout(liveTimer);liveTimer=null;const token=++seq;
   worker?.terminate();worker=null;busy=false;pauseRequested=false;if(live)paused=true;aiFrame=frame;
-  const tenant=appState.currentCompany||'default',settings={...appState.settings};
+  const tenant=appState.currentCompany||'default',settings={...appState.settings},autoAdd=primary&&engine==='ai'&&modeFast();
   aiBusy=true;const controller=new AbortController();aiController=controller;controls();
   say('Verificando tu conexión de IA…');const timeout=setTimeout(()=>controller.abort(),45000);
   try{
    const thumb=q('zs-ai-crop'),scale=Math.min(1,500/Math.max(frame.width,frame.height));thumb.width=Math.max(1,Math.round(frame.width*scale));thumb.height=Math.max(1,Math.round(frame.height*scale));thumb.getContext('2d').drawImage(frame,0,0,thumb.width,thumb.height);q('zs-ai-preview').hidden=false;
-   const p=await readShoeWithAi({frame,settings,company:tenant,signal:controller.signal,isCurrent:()=>active&&token===seq&&appState.superadmin&&(appState.currentCompany||'default')===tenant,onProvider:name=>say('Consultando la etiqueta con '+name+'…')});
+   const p=await readShoeWithAi({frame,settings,company:tenant,signal:controller.signal,isCurrent:()=>active&&token===seq&&appState.superadmin&&(appState.currentCompany||'default')===tenant,onProvider:name=>{aiAttempts++;controls();say('Consultando la etiqueta con '+name+'…');}});
    if(!active||token!==seq)return;
    code.value=p.code;color.value=p.color;size.value=p.size;warning.textContent='Sugerencia de '+p.provider+'. '+p.warnings.join(' ')+' Revisa los datos antes de sumar un par.';
    raw.textContent='Lectura IA: '+JSON.stringify({code:p.code||null,color:p.color||null,size:p.size||null},null,2);
-   say('Lectura con IA terminada. Confirma los datos; aún no se agregó ningún par.');
+   if(autoAdd&&p.code&&p.color&&p.size&&!p.warnings.length&&addRow(p,true)){
+    aiReadAdded=true;lockedLabel=labelKey(p);warning.textContent='✓ Caja sumada al lote. Puedes corregirla en el lote antes de guardar.';say('✓ Sumada con IA. Encuadra otra caja y toca Leer siguiente caja con IA.');
+   }else {if(p.code&&p.color&&p.size)beep(false);say('Lectura con IA terminada. Confirma los datos; aún no se agregó ningún par.');}
   }catch(e){if(active&&token===seq)say(controller.signal.aborted?'Lectura interrumpida. No se reintenta automáticamente. Revisa los datos antes de solicitar otra lectura.':e.message||'No pude leer con IA. Puedes corregir los campos manualmente.');}
   finally{clearTimeout(timeout);if(active&&token===seq){aiBusy=false;aiController=null;controls();}}
  }
- q('zs-ai').onclick=recognizeWithAi;
+ q('zs-ai').onclick=()=>recognizeWithAi({primary:engine==='ai'});
  q('zs-config-ai').onclick=()=>{if(aiBusy){say('Espera a que termine la consulta.');return;}persist();location.hash='#/ia-conectar';};
- q('zs-run').onclick=recognize;
+ q('zs-run').onclick=()=>engine==='ai'?recognizeWithAi({primary:true}):recognize();
  function node(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;}
  function button(label,fn){const b=node('button',label,'btn ghost');b.type='button';b.onclick=fn;return b;}
  function formInput(parent,label,value,onchange,extra={}){const l=node('label',label,'zs-field'),input=node('input');input.value=value??'';Object.assign(input,extra);input.onfocus=()=>{if(live)stopLive('Cámara cerrada para editar el lote.');};input.oninput=()=>{onchange(input.value);invalidateReview();persist();};l.append(input);parent.append(l);return input;}
@@ -327,7 +351,7 @@ export function shoeScannerView(appState={},inventory={}){
  function validRow(r){const c=normalize(r.code),co=normalize(r.color),s=normalize(r.size);return /^[A-Z0-9][A-Z0-9-]{0,31}$/.test(c)&&/[A-Z]/.test(co)&&co.length<=64&&validSize(s)?{code:c,color:co,size:String(Number(s))}:null;}
  function addRow(r,auto=false){const v=validRow(r);if(!v||rows.length>=3000){warning.textContent='Revisa clave, color, talla y límite de 3,000 pares por lote.';return false;}
   invalidateReview();rows.push(v);latestRow=v;paint();hit(v);beep(true);say('✓ Sumado al lote: '+v.code+' · '+v.color+' · MX '+v.size+'. '+rows.length+' pares por guardar.');return true;}
- q('zs-add').onclick=()=>{if(busy||aiBusy||opening||saving||reviewing||(live&&!paused))return;unlockSound();if(!addRow({code:code.value,color:color.value,size:size.value}))return;clearFields();image=null;selection=null;canvas.hidden=true;if(live){paused=true;lastReading=null;lastKey='';same=0;passes=0;}controls();};
+ q('zs-add').onclick=()=>{if(busy||aiBusy||opening||saving||reviewing||aiReadAdded||(live&&!paused))return;unlockSound();if(!addRow({code:code.value,color:color.value,size:size.value}))return;clearFields();image=null;selection=null;canvas.hidden=true;if(live){paused=true;lastReading=null;lastKey='';same=0;passes=0;}controls();};
  q('zs-undo').onclick=()=>{if(live)stopLive('Cámara cerrada para corregir el lote.');rows.pop();invalidateReview();paint();};
  branchInput.onchange=()=>{branchId=branchInput.value;invalidateReview();paint();};
  q('zs-save').onclick=()=>{if(!rows.length||saving||!inventory.canSave?.())return;stopLive('Cámara cerrada para revisar el lote.');reviewing=true;const branch=appState.branches?.find(b=>b.id===branchId);q('zs-save-summary').textContent='Sumar '+rows.length+' pares a '+(branch?.name||'Sucursal sin elegir');q('zs-save-review').hidden=false;controls();};
