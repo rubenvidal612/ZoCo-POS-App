@@ -1,5 +1,5 @@
 // Service worker: cache del shell para usar ZoCo sin internet
-const CACHE = 'zoco-shell-v263';
+const CACHE = 'zoco-shell-v264';
 const SHELL = [
   '/',
   '/index.html',
@@ -39,6 +39,7 @@ const SHELL = [
   '/js/shoe-label-parser.js',
   '/js/shoe-label-vision.js',
   '/js/shoe-label-ai.js',
+  '/js/shoe-inventory-batch.js',
   '/js/white-background-worker.js',
   '/js/camera.js',
   '/js/views-purchases.js',
@@ -161,3 +162,4 @@ self.addEventListener('notificationclick', (event) => {
   );
 });
 self.addEventListener('message', (e) => { if (e.data?.type === 'SKIP_WAITING') self.skipWaiting(); });
+

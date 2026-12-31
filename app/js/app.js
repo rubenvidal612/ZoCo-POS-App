@@ -2,7 +2,7 @@ import { openVisualGiroSelector } from './giro-selector.js';
 import { mascotMarkup, setupMascotMotion, reactMascot } from './mascot.js';
 import { showZoCoRobotHelp } from './tour.js';
 // Shell + router + login de ZoCo POS
-import { MODES, state, emit, makeCart, subscribe, hydrate, currentUser, login, logout, can, readSession, setBranch } from './store.js';
+import { MODES, state, emit, makeCart, subscribe, hydrate, currentUser, login, logout, can, readSession, setBranch, shoeScanSections } from './store.js';
 import { posView } from './views-pos.js';
 import { foodView } from './views-food.js';
 import { beautyView } from './views-beauty.js';
@@ -38,7 +38,7 @@ import { installScanner } from './scanner.js';
 import { initInstallPrompt, showInstallCard, mountInstallButtons } from './install.js';
 import { subscribePush } from './notify.js';
 import { stopAllCams } from './camera.js';
-import { startSync, sbReady, pullCloud } from './sync.js';
+import { startSync, sbReady, pullCloud, saveShoeScanCloud } from './sync.js';
 import { captureRef, pendingRef, registerReferral } from './store.js';
 import { loadDemoForMode, syncBranchesForMode } from './store.js';
 import { cloudSignIn, cloudSignUp, cloudSignOut, amISuperadmin, signInWithGoogle, handleOAuthReturn, alignCompany, cloudSession, googleSignIn, ensureCompany, sendMagicLink, sendRecovery, logOauth, claimInvites, oauthErrorEs } from './auth.js';
@@ -784,7 +784,7 @@ function mount() {
     admin: () => adminView(ctx),
     partners: () => state.superadmin ? partnersPreviewView() : soonView('Sin permiso'),
     'fondos-blancos': () => state.superadmin ? whiteBackgroundView() : soonView('Sin permiso'),
-    'inventario-camara': guard('products.edit', () => state.superadmin ? shoeScannerView(state) : soonView('Sin permiso')),
+    'inventario-camara': guard('products.edit', () => state.superadmin ? shoeScannerView(state,{receive:saveShoeScanCloud,sections:shoeScanSections,canSave:()=>can('products.edit')&&can('stock.manage')}) : soonView('Sin permiso')),
     finanzas: guard('finance.view', () => financeView(ctx)),
     apartados: () => layawaysView(ctx),
     cupones: guard('products.edit', () => couponsView(ctx)),

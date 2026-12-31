@@ -1,5 +1,7 @@
 // Sincronización híbrida: local-first + Supabase (opcional)
-import { state, emit } from './store.js';
+import { state, emit, can, shoeScanSections } from './store.js';
+import {shoeBatchPlan} from './shoe-inventory-batch.js';
+import {uid} from './ui.js';
 
 const CFG = 'zoco.supabase';
 const DIRTY = 'zoco.sync.dirty';
@@ -7,6 +9,7 @@ const LAST = 'zoco.sync.last';
 let localChangeVersion = 0;
 let applyingRemote = false;
 let pushInFlight = null;
+let shoeBatchInFlight = false;
 
 export function sbConfig() {
   let local = {};
@@ -50,6 +53,7 @@ export const isDirty = () => { try { return localStorage.getItem(DIRTY) === '1';
 
 /** Sube el estado local a la nube (incrementa rev). */
 export async function pushCloud() {
+  if(shoeBatchInFlight)return {ok:false,error:"Guardando lote de inventario"};
   if (pushInFlight) return pushInFlight;
   pushInFlight = pushCloudOnce();
   try { return await pushInFlight; } finally { pushInFlight = null; }
@@ -82,6 +86,60 @@ async function pushCloudOnce() {
   }
 }
 
+// Read the authoritative business snapshot, apply an additive batch to a copy,
+// and conditionally update the exact new revision. RLS is still enforced.
+// Retrying the same batch after an uncertain response cannot add it again.
+export async function saveShoeScanCloud(args) {
+  if(shoeBatchInFlight)return {ok:false,msg:'Ya se está guardando un lote.'};
+  if(!state.superadmin||state.company?.mode!=='shoe'||!can('products.edit')||!can('stock.manage')||
+     args.company!==company()||window.__ZOCO_DEMO__||!sbReady()||!hasCloudSession())
+    return {ok:false,msg:'Abre tu negocio con sesión en la nube y permiso de inventario.'};
+  if(pushInFlight)await pushInFlight;
+  if(isDirty())return {ok:false,msg:'Hay otros cambios del negocio por sincronizar. Espera unos segundos y vuelve a guardar.'};
+  shoeBatchInFlight=true;
+  const versionAtStart=localChangeVersion,c=company(),session=authToken(),cfg=sbConfig();
+  const stillCurrent=()=>company()===c&&authToken()===session&&versionAtStart===localChangeVersion&&!isDirty();
+  try {
+    const base=cfg.url+'/rest/v1/company_state?company_id=eq.'+encodeURIComponent(c);
+    const get=await fetch(base+'&select=data,rev',{headers:headers(),...T(15000)});
+    if(!get.ok)throw Error('No pude comprobar el inventario en la nube. Intenta de nuevo.');
+    const records=await get.json(),row=Array.isArray(records)&&records.length===1?records[0]:null;
+    if(!row||!row.data||!Array.isArray(row.data.products)||row.data.company?.mode!=='shoe')throw Error('No hay un inventario de zapatería sincronizado para esta empresa.');
+    if(!stillCurrent())throw Error('Cambió la sesión o el inventario local. Vuelve a revisar el lote.');
+    const remote=row.data,rev=Number(row.rev);
+    if(!Number.isSafeInteger(rev))throw Error('Revisión de inventario inválida.');
+    // Only update the inventory arrays; preserve all other remote state fields.
+    const plan=shoeBatchPlan({state:{...remote,user:state.user},rows:args.rows,meta:args.meta,branchId:args.branchId,batchId:args.batchId,sections:shoeScanSections(),makeId:uid});
+    let data=remote,newRev=rev;
+    if(!plan.already){
+      data={...remote,products:plan.products,adjustments:[...plan.adjustments,...(remote.adjustments||[])],settings:{...(remote.settings||{})}};
+      delete data.settings.aiKey;
+      // PostgREST CAS: zero returned rows means a concurrent update won. No retry
+      // without explicit re-review. The original draft and batch ID are retained.
+      if(!stillCurrent())throw Error('El inventario cambió durante la revisión.');
+      const resp=await fetch(base+'&rev=eq.'+rev+'&select=rev',{method:'PATCH',...T(20000),headers:{...headers(),Prefer:'return=representation'},body:JSON.stringify({data,rev:rev+1,updated_at:new Date().toISOString()})});
+      if(!resp.ok)throw Error('No se pudo confirmar la entrada en la nube. Conserva el lote y reintenta.');
+      const committed=await resp.json();
+      if(!Array.isArray(committed)||committed.length!==1||Number(committed[0].rev)!==rev+1)
+        throw Error('Hubo otro movimiento de inventario. Revisa y vuelve a guardar.');
+      newRev=rev+1;
+    }
+    // The cloud is authoritative. Keep this device's credentials and selected
+    // branch; apply the new snapshot without triggering another cloud write.
+    if(stillCurrent()){
+      const local=state.settings||{},settings={...(data.settings||{})};
+      delete settings.aiKey;
+      if(local.aiKey)for(const k of ['aiKey','aiProvider','aiModel','aiBaseUrl','aiKeySaved'])if(Object.hasOwn(local,k))settings[k]=local[k];
+      const branch=state.currentBranch,user=state.user,superadmin=state.superadmin;
+      Object.assign(state,data,{settings,currentCompany:c,currentBranch:branch,user,superadmin,rev:newRev});
+      applyingRemote=true;try{emit();}finally{applyingRemote=false;}
+      localStorage.setItem(LAST,new Date().toISOString());
+    }
+    return {ok:true,already:!!plan.already,total:args.rows.length,created:plan.created||0,updated:plan.updated||0};
+  }catch(e){return {ok:false,msg:e.message||'No se pudo confirmar la entrada. El lote sigue guardado.'};}
+  finally{shoeBatchInFlight=false;}
+}
+
 /** Cuenta registros "reales" de un estado (para saber si tiene negocio dentro). */
 function peso(d) {
   if (!d || typeof d !== 'object') return 0;
@@ -91,6 +149,7 @@ function peso(d) {
 
 /** Baja el estado de la nube si es más nuevo que el local. */
 export async function pullCloud(force = false) {
+  if(shoeBatchInFlight)return {ok:true,skipped:true,reason:"lote-en-proceso"};
   if (!sbReady()) return { ok: false, error: 'Sin configurar' };
   const c = company();
   try {
@@ -205,3 +264,4 @@ export function startSync() {
     if (isDirty()) pushCloud(); else pullCloud();
   }, 45000);
 }
+

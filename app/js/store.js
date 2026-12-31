@@ -1548,6 +1548,12 @@ export function returnSale(saleId, lines, reason, refundMethod) {
   return { ok: true, ret };
 }
 
+// Scanner: explicit additive batch, validated in full before mutating state.
+// Uses the existing positive-adjustment ledger, not an unpaid purchase.
+export function shoeScanSections() {
+  return sectionsForMode().filter(([,s])=>s.mode==='shoe'&&s.scale==='shoe')
+    .map(([id,s])=>({id,label:s.label,sizes:sizesFor(id).map(fmtSize)}));
+}
 /* ================= Mermas / ajustes ================= */
 /** type: 'merma' | 'ajuste_positivo' | 'ajuste_negativo' */
 export function registerAdjustment({ productId, size, qty, type, reason, note, branchId }) {
@@ -2822,3 +2828,4 @@ export function laundryStats() {
   });
   return { porEstado, entregadasHoy, ingresosHoy, total: orders.length };
 }
+
