@@ -1,7 +1,5 @@
 {
-  "version": "2.93.32",
+  "version": "2.93.33",
   "date": "2026-12-31",
-  "notes": [
-    "Selector Híbrido o IA, con captura normal o rápida independiente; IA de una etiqueta por solicitud, sin reintentos automáticos."
-  ]
+  "notes": ["Lista de cajas compacta y desplegable; corrección directa de última caja sin duplicar; datos y fotos por modelo al abrir."]
 }
