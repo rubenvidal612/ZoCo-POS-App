@@ -1,7 +1,7 @@
 {
-  "version": "2.93.28",
+  "version": "2.93.29",
   "date": "2026-12-31",
   "notes": [
-    "Corrige transporte IA compatible con Edge y distingue errores de red, espera y respuesta de proveedor."
+    "Corrige bloqueo del puente IA para todos los proveedores; no sigue redirecciones y no expone API keys."
   ]
 }

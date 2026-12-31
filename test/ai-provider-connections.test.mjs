@@ -30,7 +30,7 @@ test('las nueve conexiones usan su propio host, llave y formato', async () => {
       globalThis.fetch=async (url,init)=>{
         called++;
         assert.equal(new URL(url).hostname,host);
-        assert.equal(init.redirect,'error');
+        assert.equal(init.redirect,'manual');
         const b=JSON.parse(init.body), h=new Headers(init.headers);
         assert.equal(h.get('x-goog-api-key') || h.get('x-api-key') || h.get('Authorization'), ['gemini','anthropic'].includes(provider)?'not-a-real-key':'Bearer not-a-real-key');
         assert.ok(!url.includes('not-a-real-key'));
@@ -111,4 +111,12 @@ test('proxy works without AbortSignal.timeout, passes provider status, and never
   globalThis.fetch=async()=>{calls++;throw new TypeError('synthetic failure');};
   const e=await handler(mk({provider:'openai',model:'gpt-6-luna',key:'not-a-real-key',messages:[{role:'user',content:'OK'}]}));assert.equal(e.status,502);assert.equal((await e.json()).code,'UPSTREAM_NETWORK');assert.equal(calls,2);
  }finally{AbortSignal.timeout=original;globalThis.fetch=prev;}
+});
+
+test('Edge accepts manual redirects; key cannot be forwarded to redirect target',async()=>{
+ const prev=globalThis.fetch;let attempts=0;
+ try{
+  globalThis.fetch=async(url,opts)=>{attempts++;assert.equal(url,'https://api.openai.com/v1/responses');assert.equal(opts.redirect,'manual');return new Response('',{status:302,headers:{Location:'https://untrusted.invalid/steal'}});};
+  const r=await handler(mk({provider:'openai',model:'gpt-6-luna',key:'fake-key',messages:[{role:'user',content:'OK'}]}));assert.equal(r.status,502);assert.equal((await r.json()).code,'UPSTREAM_REDIRECT');assert.equal(attempts,1);
+ }finally{globalThis.fetch=prev;}
 });
