@@ -134,6 +134,7 @@ export function productsView(ctx) {
             <button type="button" class="btn ghost sm zoco-products-mobile-only" id="mobile-select">Seleccionar todo</button>
           </div>
         </div>
+        ${state.superadmin && window.__ZOCO_DEMO__ !== true ? `<div style="padding:0 12px 12px"><button type="button" class="btn orange" id="inventory-camera" style="min-height:48px;display:flex;align-items:center;justify-content:center;width:100%">📷 Agregar inventario por cámara</button><small style="color:var(--muted)">Prueba privada · sin código de barras</small></div>` : ''}
         <div class="zoco-products-filterbar">
         <div class="zoco-product-filters" id="product-filters">
           <button class="zoco-product-filter active" data-product-filter="all">Todos</button>
@@ -203,6 +204,7 @@ export function productsView(ctx) {
   const sel = new Set();
   pq.addEventListener('input', () => { q = pq.value.toLowerCase(); render(); });
   $('#new', root).onclick = () => editProduct(null);
+  const inventoryCamera=$('#inventory-camera',root);if(inventoryCamera)inventoryCamera.onclick=()=>ctx.go('inventario-camara');
   function paintBulk() {
     const bar = $('#bulk', root);
     const n = $('#bulk-n', root);

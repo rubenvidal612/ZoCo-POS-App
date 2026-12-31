@@ -1,0 +1,5 @@
+# Piloto privado de inventario por cámara
+
+Productos → Agregar inventario por cámara. No modifica inventario, sucursales, precios ni catálogos. Selecciona una sola etiqueta (recorte táctil opcional); Tesseract.js 6.0.1 procesa localmente en un worker. Los activos de OCR se descargan del CDN con versiones fijadas, sin enviar las fotos. Confirma clave, color y talla MX antes de sumar una caja. Dos cajas iguales se cuentan como dos pares. Deshacer y exportar CSV disponibles. Las marcas X y tallas internacionales no determinan existencias.
+
+Muestras de RAMBER: estilo 24 MIGA / ROJO, sello 24 CHANCLA ROJO 4 (24), manuscrito 585 JEANS 18/19, estilo 6058 BLANCO MEX 20. Pruebas de parser con transcripciones verificadas; motor local leyó 25.5 y 20 en recortes de fotos reales; el manuscrito y fotos de varias cajas tuvieron errores, no apto para alta automática. La lectura manual/corrección permanece disponible. Pendiente validar en teléfono, mejorar lectura manuscrita, y diseñar integración autorizada con cantidades por sucursal, variantes y foto del modelo/color.

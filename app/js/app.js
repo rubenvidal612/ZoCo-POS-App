@@ -45,6 +45,7 @@ import { cloudSignIn, cloudSignUp, cloudSignOut, amISuperadmin, signInWithGoogle
 import { adminView } from './views-admin.js';
 import { partnersPreviewView } from './views-partners-preview.js';
 import { whiteBackgroundView } from './views-white-background.js';
+import { shoeScannerView } from './views-shoe-scanner.js';
 import { checkUpdate, initNotifPill, watchServiceWorker, startUpdateWatcher } from './update.js';
 import { toast, $, el, money, esc, modal } from './ui.js';
 
@@ -56,6 +57,7 @@ const NAV_GROUPS = [
   {id:'inicio',label:'Inicio',icon:'⌂',mobile:true},
   {id:'vender',label:'Vender',icon:'✓',mobile:true,perm:'sales.sell'},
   {id:'productos',label:'Productos',icon:'▦',mobile:true,perm:'products.edit'},
+  {id:'inventario-camara',label:'Inventario por cámara',icon:'📦',super:true,perm:'products.edit'},
   {id:'clientes',label:'Clientes',icon:'👤',perm:'customers.manage'},
   {id:'giros',label:'Giros comerciales',icon:'▣',perm:'settings.edit'},
   {id:'ia',label:'Asistente IA',icon:'✦',perm:'ai.use'}
@@ -116,6 +118,7 @@ let current = null;
 
 const titles = {
   'fondos-blancos': 'Fondos blancos',
+  'inventario-camara': 'Agregar inventario por cámara',
   partners: 'ZoCo Partners',
   inicio: 'Resumen', vender: 'Vender', productos: 'Productos', compras: 'Compras', ventas: 'Transacciones',
   reportes: 'Reportes', food: 'ZoCo Food', beauty: 'ZoCo Belleza', laundry: 'ZoCo Lavandería', digital: 'ZoCo Digital', integraciones: 'Integraciones', config: 'Configuración', ia: 'Asistente IA', clientes: 'Clientes',
@@ -779,6 +782,7 @@ function mount() {
     admin: () => adminView(ctx),
     partners: () => state.superadmin ? partnersPreviewView() : soonView('Sin permiso'),
     'fondos-blancos': () => state.superadmin ? whiteBackgroundView() : soonView('Sin permiso'),
+    'inventario-camara': guard('products.edit', () => state.superadmin ? shoeScannerView() : soonView('Sin permiso')),
     finanzas: guard('finance.view', () => financeView(ctx)),
     apartados: () => layawaysView(ctx),
     cupones: guard('products.edit', () => couponsView(ctx)),

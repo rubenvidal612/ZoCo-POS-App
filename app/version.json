@@ -1,7 +1,7 @@
 {
-  "version": "2.93.22",
+  "version": "2.93.23",
   "date": "2026-12-31",
   "notes": [
-    "Prueba privada de Fondos blancos: recorte local y descarga, sin modificar inventario."
+    "Piloto privado de inventario por cámara: lectura local de etiquetas y lote de prueba, sin cambiar existencias."
   ]
 }

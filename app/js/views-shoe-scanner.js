@@ -1,0 +1,85 @@
+// Private, read-only pilot. OCR runs in the browser; no stock writes or network image transfers.
+import {normalize,validSize,exactSize,parseShoeLabel,groupScans} from './shoe-label-parser.js';
+const CDN='https://cdn.jsdelivr.net/npm/';
+let enginePromise;
+const loadEngine=()=>enginePromise??=new Promise((resolve,reject)=>{
+ const script=document.createElement('script');script.src=CDN+'tesseract.js@6.0.1/dist/tesseract.min.js';
+ script.integrity='sha384-r1ru3tcf6FhnCFR4B7pIFG+BhFF9LlFtz/P1y4pblWn3AGs9y3lBx5SKLNf4+rED';script.crossOrigin='anonymous';
+ const fail=()=>{clearTimeout(timer);script.remove();enginePromise=null;reject(Error('No se pudo descargar el lector. Revisa la conexión o captura los campos manualmente.'));};
+ const timer=setTimeout(fail,30000);script.onerror=fail;script.onload=()=>{clearTimeout(timer);if(window.Tesseract?.createWorker)resolve(window.Tesseract);else fail();};document.head.append(script);
+});
+function imageFromFile(file){return new Promise((resolve,reject)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{URL.revokeObjectURL(url);resolve(img);};img.onerror=()=>{URL.revokeObjectURL(url);reject(Error('No pude abrir la foto. Usa JPG, PNG o WebP.'));};img.src=url;});}
+const field=(id,label,placeholder,extra='')=>'<label class="zs-field">'+label+'<input id="'+id+'" placeholder="'+placeholder+'" '+extra+'></label>';
+export function shoeScannerView(){
+ const root=document.createElement('section');
+ root.style.cssText='max-width:850px;margin:auto;display:grid;gap:14px;padding-bottom:24px';
+ root.innerHTML=`
+ <style>
+ .zs-buttons{display:flex;flex-wrap:wrap;gap:10px}.zs-buttons .btn{flex:1 1 130px;min-height:48px;justify-content:center;text-align:center}.zs-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.zs-field{display:grid;gap:5px;font-size:13px;font-weight:700;min-width:0}.zs-field input,.zs-select{height:48px;box-sizing:border-box;padding:10px;border:1px solid #94a3b888;border-radius:9px;background:var(--surface,#fff);color:var(--text,#111827);width:100%;font:inherit}
+ .zs-canvas[hidden]{display:none!important}.zs-canvas{width:100%;max-height:420px;object-fit:contain;touch-action:none;border-radius:10px;display:block;background:#111827;cursor:crosshair}.zs-result{display:grid;gap:6px}.zs-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px;border:1px solid #94a3b844;border-radius:9px;align-items:center}.zs-detail{font-size:13px;color:var(--muted)}
+ </style>
+ <div class="panel" style="display:grid;gap:12px;padding:16px">
+ <div><h2 style="margin:0">📦 Agregar inventario por cámara</h2><small class="zs-detail">Piloto privado · sin códigos de barras · sin modificar existencias</small></div>
+ <p style="margin:0">Fotografía la etiqueta de una caja, recorta con el dedo si hay más cajas en la imagen y lee la clave, el color y la talla mexicana.</p>
+ <div class="zs-buttons"><button type="button" class="btn orange" id="zs-camera">📸 Tomar foto</button><button type="button" class="btn ghost" id="zs-gallery">Elegir foto</button></div>
+ <input type="file" id="zs-camera-input" accept="image/*" capture="environment" hidden><input type="file" id="zs-gallery-input" accept="image/*" hidden>
+ <canvas id="zs-preview" class="zs-canvas" hidden aria-label="Arrastra para seleccionar la etiqueta"></canvas>
+ <div class="zs-buttons"><button type="button" class="btn ghost" id="zs-reset" disabled>Foto completa</button><button type="button" class="btn ghost" id="zs-rotate" disabled>↻ Girar foto</button></div>
+ <label class="zs-field">Qué leer <select id="zs-mode" class="zs-select"><option value="label">Etiqueta completa</option><option value="code">Solo clave (recorta clave)</option><option value="color">Solo color (recorta color)</option><option value="size">Solo talla (recorta número)</option><option value="short">Talla abreviada de chancla (4 = 24)</option></select></label>
+ <button type="button" id="zs-run" class="btn orange" disabled>🔎 Leer selección</button>
+ <div id="zs-status" role="status" aria-live="polite" style="line-height:1.5;color:var(--muted)">La primera lectura descarga el motor OCR. Tus fotos se procesan en este dispositivo.</div>
+ <details><summary>Ver texto detectado</summary><pre id="zs-raw" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:200px;overflow:auto">Sin lectura todavía</pre></details>
+ </div>
+ <div class="panel" style="display:grid;gap:12px;padding:16px">
+ <h3 style="margin:0">Confirma los datos de esta caja</h3>
+ <div class="zs-fields">${field('zs-code','Clave / estilo','6058','maxlength="32" autocomplete="off"')}${field('zs-color','Color','Blanco','maxlength="64" autocomplete="off"')}${field('zs-size','Talla MX','20','inputmode="decimal" maxlength="4" autocomplete="off"')}</div>
+ <small id="zs-warning" class="zs-detail">Revisa los tres datos. Ignoramos la X y las tallas USA/EURO. La escritura manual puede requerir corrección.</small>
+ <button type="button" class="btn orange" id="zs-add">✓ Confirmar y sumar 1 par</button>
+ </div>
+ <div class="panel" style="display:grid;gap:12px;padding:16px">
+ <h3 style="margin:0">Lote de prueba · <span id="zs-count">0 pares</span></h3>
+ <div id="zs-list" class="zs-result"><small class="zs-detail">No hay cajas confirmadas todavía.</small></div>
+ <div class="zs-buttons"><button type="button" id="zs-undo" class="btn ghost" disabled>Deshacer último</button><button type="button" id="zs-export" class="btn ghost" disabled>Descargar CSV</button></div>
+ <small class="zs-detail">La prueba solo cuenta cajas en esta pantalla. No guarda ni altera tu inventario. Descarga el lote antes de salir.</small>
+ </div>`;
+ const q=id=>root.querySelector('#'+id),canvas=q('zs-preview'),status=q('zs-status'),raw=q('zs-raw'),warning=q('zs-warning');
+ const code=q('zs-code'),color=q('zs-color'),size=q('zs-size'),rows=[];
+ let image=null,selection=null,drag=null,worker=null,busy=false,active=true,seq=0,rotation=0;
+ const say=t=>{if(active)status.textContent=t;};
+ const controls=()=>{for(const id of ['zs-camera','zs-gallery','zs-mode','zs-add'])q(id).disabled=busy;for(const id of ['zs-reset','zs-rotate','zs-run'])q(id).disabled=busy||!image;};
+ function clearFields(){code.value=color.value=size.value='';raw.textContent='Sin lectura todavía';warning.textContent='Confirma los tres datos antes de sumar un par.';}
+ function draw(){if(!image)return;const r=rotation%2,iw=r?image.height:image.width,ih=r?image.width:image.height,k=Math.min(1,960/Math.max(iw,ih));canvas.width=Math.round(iw*k);canvas.height=Math.round(ih*k);canvas.hidden=false;const c=canvas.getContext('2d');c.save();c.translate(canvas.width/2,canvas.height/2);c.rotate(rotation*Math.PI/2);c.drawImage(image,-image.width*k/2,-image.height*k/2,image.width*k,image.height*k);c.restore();if(selection){const {x,y,w,h}=selection;c.fillStyle='rgba(0,0,0,.45)';c.beginPath();c.rect(0,0,canvas.width,canvas.height);c.rect(x*canvas.width,y*canvas.height,w*canvas.width,h*canvas.height);c.fill('evenodd');c.strokeStyle='#12dba1';c.lineWidth=4;c.strokeRect(x*canvas.width,y*canvas.height,w*canvas.width,h*canvas.height);}}
+ function point(e){const rect=canvas.getBoundingClientRect(); // object-fit is unnecessary at intrinsic size; compensate for letterbox on tall photos.
+ const k=Math.min(rect.width/canvas.width,rect.height/canvas.height),w=canvas.width*k,h=canvas.height*k;
+ return {x:Math.max(0,Math.min(1,(e.clientX-rect.left-(rect.width-w)/2)/w)),y:Math.max(0,Math.min(1,(e.clientY-rect.top-(rect.height-h)/2)/h))};}
+ canvas.onpointerdown=e=>{if(!image||busy)return;drag=point(e);canvas.setPointerCapture(e.pointerId);};
+ canvas.onpointermove=e=>{if(!drag)return;const p=point(e);selection={x:Math.min(p.x,drag.x),y:Math.min(p.y,drag.y),w:Math.abs(p.x-drag.x),h:Math.abs(p.y-drag.y)};draw();};
+ canvas.onpointerup=canvas.onpointercancel=()=>{drag=null;if(selection&&(selection.w<.025||selection.h<.025))selection=null;draw();};
+ q('zs-reset').onclick=()=>{selection=null;draw();};q('zs-rotate').onclick=()=>{rotation=(rotation+1)%4;selection=null;draw();};
+ async function choose(file){if(!file||busy)return;if(file.size>20*1024*1024){say('La foto supera 20 MB. Toma una más pequeña.');return;}const token=++seq;try{const img=await imageFromFile(file);if(!active||token!==seq)return;image=img;rotation=0;selection=null;clearFields();q('zs-mode').value='label';draw();say('Selecciona solamente una etiqueta arrastrando el dedo; después toca Leer selección.');controls();}catch(e){say(e.message);}}
+ for(const id of ['camera','gallery']){const input=q('zs-'+id+'-input');q('zs-'+id).onclick=()=>input.click();input.onchange=()=>{const file=input.files?.[0];input.value='';choose(file);};}
+ function crop(){
+  const r=rotation%2,iw=r?image.height:image.width,ih=r?image.width:image.height,a=selection||{x:0,y:0,w:1,h:1};
+  // Retain detail from source rather than the downscaled preview.
+  const sw=iw*a.w,sh=ih*a.h,k=Math.min(3,1600/Math.max(sw,sh));const out=document.createElement('canvas');out.width=Math.max(1,Math.round(sw*k));out.height=Math.max(1,Math.round(sh*k));const c=out.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,out.width,out.height);c.translate(-a.x*iw*k,-a.y*ih*k);c.translate(iw*k/2,ih*k/2);c.rotate(rotation*Math.PI/2);c.drawImage(image,-image.width*k/2,-image.height*k/2,image.width*k,image.height*k);return out;
+ }
+ async function getWorker(token){if(worker)return worker;const T=await loadEngine();if(!active||token!==seq)throw Error('Lectura cancelada.');const w=await T.createWorker('eng',1,{workerPath:CDN+'tesseract.js@6.0.1/dist/worker.min.js',corePath:CDN+'tesseract.js-core@6.1.2',logger:m=>{if(active&&busy&&m.status==='recognizing text')say('Leyendo texto… '+Math.round(m.progress*100)+'%');}});if(!active||token!==seq){w.terminate();throw Error('Lectura cancelada.');}worker=w;return w;}
+ async function recognize(){
+  if(!image||busy)return;const token=++seq;busy=true;controls();say('Preparando lector local…');let timer;
+  const task=async()=>{const w=await getWorker(token),mode=q('zs-mode').value;await w.setParameters({tessedit_pageseg_mode:mode==='label'?'11':'7',tessedit_char_whitelist:mode==='size'||mode==='short'?'0123456789.':mode==='code'?'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-':'',preserve_interword_spaces:'1'});const {data}=await w.recognize(crop());return {data,mode};};
+  try{const {data,mode}=await Promise.race([task(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('La lectura tardó demasiado. Recorta una etiqueta más pequeña o escribe los datos.')),110000);})]);if(!active||token!==seq)return;raw.textContent=data.text||'No se detectó texto';
+   if(mode==='label'){const p=parseShoeLabel(data.text);code.value=p.code;color.value=p.color;size.value=p.size;warning.textContent=p.format+'. '+p.warnings.join(' ');}
+   else{const t=normalize(data.text).replace(/\n/g,' ').trim();if(mode==='size'){const v=exactSize(t);if(v)size.value=v;else warning.textContent='No se reconoció la talla. Escríbela o recorta otra vez.';}
+    else if(mode==='short'){if(/^\d$/.test(t))size.value=String(20+Number(t));else warning.textContent='No se reconoció una talla abreviada.';}
+    else if(mode==='code'){if(/^[A-Z0-9][A-Z0-9-]{0,31}$/.test(t))code.value=t;else warning.textContent='La clave necesita revisión.';}
+    else if(mode==='color'){if(/^[A-Z][A-Z -]{1,63}$/.test(t))color.value=t;else warning.textContent='El color necesita revisión.';}}
+   say('Lectura terminada. Revisa los campos antes de contar la caja. '+(data.confidence<70?'La lectura es poco clara; corrige los datos.':''));
+  }catch(e){++seq;worker?.terminate();worker=null;say(e.message||'No pude leer la etiqueta. Escribe los datos manualmente.');}finally{clearTimeout(timer);if(active){busy=false;controls();}}
+ }
+ q('zs-run').onclick=recognize;
+ function paint(){const grouped=groupScans(rows);q('zs-count').textContent=rows.length+' '+(rows.length===1?'par':'pares');const list=q('zs-list');list.replaceChildren();if(!rows.length){const empty=document.createElement('small');empty.className='zs-detail';empty.textContent='No hay cajas confirmadas todavía.';list.append(empty);}else for(const row of grouped){const div=document.createElement('div');div.className='zs-item';const a=document.createElement('strong'),b=document.createElement('span');a.textContent=row.code+' · '+row.color+' · MX '+row.size;b.textContent=row.quantity+' '+(row.quantity===1?'par':'pares');div.append(a,b);list.append(div);}q('zs-undo').disabled=q('zs-export').disabled=!rows.length;}
+ q('zs-add').onclick=()=>{const c=normalize(code.value),co=normalize(color.value),s=normalize(size.value);if(!/^[A-Z0-9][A-Z0-9-]{0,31}$/.test(c)||!/[A-Z]/.test(co)||co.length>64||!validSize(s)){warning.textContent='Revisa clave, color y talla mexicana (10 a 35, con medios números).';return;}rows.push({code:c,color:co,size:String(Number(s))});paint();clearFields();image=null;selection=null;canvas.hidden=true;controls();say('Se agregó 1 par al lote de prueba. Toma la foto de la siguiente caja.');navigator.vibrate?.(70);};
+ q('zs-undo').onclick=()=>{rows.pop();paint();};
+ q('zs-export').onclick=()=>{const quote=x=>'"'+String(x).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';const csv='\uFEFFClave,Color,Talla MX,Cantidad\r\n'+groupScans(rows).map(r=>[r.code,r.color,r.size,r.quantity].map(quote).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='zoco-lote-prueba.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ controls();return {root,refresh(){},destroy(){active=false;++seq;worker?.terminate();worker=null;image=null;}};
+}

@@ -1,0 +1,5 @@
+import assert from 'node:assert/strict';
+import {parseShoeLabel as parse,groupScans} from '../app/js/shoe-label-parser.js';
+const samples=[['ESTILO: 24\nMIGA\nBASE: CUÑA\n25.5','24','MIGA','25.5'],['ESTILO: 24\nMIGA\nBASE: CUÑA\n22.0','24','MIGA','22'],['ESTILO: 24\nROJO\nBASE: CUÑA\n(24.5)','24','ROJO','24.5'],['24 CHANCLA ROJO 4','24','ROJO','24'],['585 JEANS 19','585','JEANS','19'],['585 JEANS 18','585','JEANS','18'],['Estilo: 6058\nEst-6058 18/21 Blanco\nOP: 2629226\nUSA EURO MEX\n1Y 32 20\n605801420','6058','BLANCO','20']];
+for(const [str,code,color,size] of samples){const p=parse(str);assert.deepEqual([p.code,p.color,p.size],[code,color,size],str);}
+assert(!parse('585 JEANS 19\n585 JEANS 18').code);assert(!parse('ESTILO: 24\nROJO\nBASE: CUNA').size);assert.deepEqual(groupScans([{code:'585',color:'JEANS',size:'18'},{code:'585',color:'JEANS',size:'18'}]),[{code:'585',color:'JEANS',size:'18',quantity:2}]);console.log('10 parser/group checks passed');
