@@ -1,7 +1,7 @@
 {
-  "version": "2.93.25",
+  "version": "2.93.26",
   "date": "2026-12-31",
   "notes": [
-    "Lectura mejorada de estilos impresos: separa clave y color, reconoce tallas dentro del círculo y elimina ejemplos confusos."
+    "Escáner híbrido: OCR local gratuito y Leer con IA solo a petición con la conexión del negocio; revisión manual antes de contar."
   ]
 }

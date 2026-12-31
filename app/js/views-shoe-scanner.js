@@ -1,6 +1,7 @@
 // Private, read-only pilot. OCR runs in the browser; no stock writes or network image transfers.
 import {registerCam,dropCam} from './camera.js';
 import {findSizeOval} from './shoe-label-vision.js';
+import {readShoeWithAi} from './shoe-label-ai.js';
 import {normalize,validSize,exactSize,parseShoeLabel,groupScans} from './shoe-label-parser.js';
 const CDN='https://cdn.jsdelivr.net/npm/';
 let enginePromise;
@@ -12,7 +13,7 @@ const loadEngine=()=>enginePromise??=new Promise((resolve,reject)=>{
 });
 function imageFromFile(file){return new Promise((resolve,reject)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{URL.revokeObjectURL(url);resolve(img);};img.onerror=()=>{URL.revokeObjectURL(url);reject(Error('No pude abrir la foto. Usa JPG, PNG o WebP.'));};img.src=url;});}
 const field=(id,label,placeholder,extra='')=>'<label class="zs-field">'+label+'<input id="'+id+'" placeholder="'+placeholder+'" '+extra+'></label>';
-export function shoeScannerView(){
+export function shoeScannerView(appState={}){
  const root=document.createElement('section');
  root.style.cssText='max-width:850px;margin:auto;display:grid;gap:14px;padding-bottom:24px';
  root.innerHTML=`
@@ -37,6 +38,9 @@ export function shoeScannerView(){
  <label class="zs-field">Qué leer <select id="zs-mode" class="zs-select"><option value="label">Etiqueta completa</option><option value="code">Solo clave (recorta clave)</option><option value="color">Solo color (recorta color)</option><option value="size">Solo talla (recorta número)</option><option value="short">Talla abreviada de chancla (4 = 24)</option></select></label>
  <button type="button" id="zs-run" class="btn orange" disabled>🔎 Leer selección</button>
  </div></details>
+ <button type="button" id="zs-ai" class="btn ghost" disabled style="min-height:48px">✨ Leer con IA</button>
+ <small class="zs-detail">Para cajas difíciles: se envía solamente el recuadro a tu proveedor de IA (puede consumir saldo). El lector normal sigue siendo local y gratuito.</small>
+ <div id="zs-ai-preview" hidden style="display:grid;gap:5px"><small class="zs-detail">Recuadro consultado con IA</small><canvas id="zs-ai-crop" style="width:100%;max-height:130px;object-fit:contain;border-radius:9px;background:#111827"></canvas></div>
  <div id="zs-status" role="status" aria-live="polite" style="line-height:1.5;color:var(--muted)">La primera lectura descarga el motor OCR. El video se procesa en tu dispositivo.</div>
  <details><summary>Ver texto detectado</summary><pre id="zs-raw" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:200px;overflow:auto">Sin lectura todavía</pre></details>
  </div>
@@ -56,16 +60,18 @@ export function shoeScannerView(){
  const code=q('zs-code'),color=q('zs-color'),size=q('zs-size'),rows=[],video=q('zs-video');
  let image=null,selection=null,drag=null,worker=null,busy=false,active=true,seq=0,rotation=0;
  let stream=null,opening=false,live=false,paused=false,liveTimer=null,pauseRequested=false,lastReading=null,lastKey='',same=0,passes=0;
+ let aiBusy=false,aiFrame=null,aiController=null;
  const say=t=>{if(active)status.textContent=t;};
  const controls=()=>{
-  const scanning=live&&!paused;for(const id of ['zs-camera','zs-gallery','zs-mode'])q(id).disabled=busy||live||opening;
-  q('zs-add').disabled=busy||opening||scanning;for(const f of [code,color,size])f.disabled=scanning||opening;
-  for(const id of ['zs-reset','zs-rotate','zs-run'])q(id).disabled=busy||!image||live;
-  q('zs-live-start').hidden=live;q('zs-live-start').disabled=opening||busy;q('zs-live-panel').hidden=!live;
-  q('zs-review').hidden=paused;q('zs-review').disabled=pauseRequested;q('zs-next').hidden=!paused;q('zs-next').disabled=busy;
+  const scanning=live&&!paused;for(const id of ['zs-camera','zs-gallery','zs-mode'])q(id).disabled=busy||aiBusy||live||opening;
+  q('zs-add').disabled=busy||aiBusy||opening||scanning;for(const f of [code,color,size])f.disabled=scanning||opening||aiBusy;
+  for(const id of ['zs-reset','zs-rotate','zs-run'])q(id).disabled=busy||aiBusy||!image||live;
+  q('zs-live-start').hidden=live;q('zs-live-start').disabled=opening||busy||aiBusy;q('zs-live-panel').hidden=!live;
+  q('zs-review').hidden=paused;q('zs-review').disabled=pauseRequested||aiBusy;q('zs-next').hidden=!paused;q('zs-next').disabled=busy||aiBusy;
+  q('zs-ai').disabled=aiBusy||opening||(!image&&!aiFrame&&!(live&&!paused));q('zs-ai').textContent=aiBusy?'Consultando IA…':'✨ Leer con IA';
   q('zs-guide').dataset.paused=String(paused);q('zs-video-label').textContent=paused?'En pausa · confirma los datos':'Encuadra una etiqueta';
  };
- function clearFields(){code.value=color.value=size.value='';raw.textContent='Sin lectura todavía';warning.textContent='Confirma los tres datos antes de sumar un par.';}
+ function clearFields(){aiFrame=null;q('zs-ai-preview').hidden=true;code.value=color.value=size.value='';raw.textContent='Sin lectura todavía';warning.textContent='Confirma los tres datos antes de sumar un par.';}
  function draw(){if(!image)return;const r=rotation%2,iw=r?image.height:image.width,ih=r?image.width:image.height,k=Math.min(1,960/Math.max(iw,ih));canvas.width=Math.round(iw*k);canvas.height=Math.round(ih*k);canvas.hidden=false;const c=canvas.getContext('2d');c.save();c.translate(canvas.width/2,canvas.height/2);c.rotate(rotation*Math.PI/2);c.drawImage(image,-image.width*k/2,-image.height*k/2,image.width*k,image.height*k);c.restore();if(selection){const {x,y,w,h}=selection;c.fillStyle='rgba(0,0,0,.45)';c.beginPath();c.rect(0,0,canvas.width,canvas.height);c.rect(x*canvas.width,y*canvas.height,w*canvas.width,h*canvas.height);c.fill('evenodd');c.strokeStyle='#12dba1';c.lineWidth=4;c.strokeRect(x*canvas.width,y*canvas.height,w*canvas.width,h*canvas.height);}}
  function point(e){const rect=canvas.getBoundingClientRect(); // object-fit is unnecessary at intrinsic size; compensate for letterbox on tall photos.
  const k=Math.min(rect.width/canvas.width,rect.height/canvas.height),w=canvas.width*k,h=canvas.height*k;
@@ -74,7 +80,7 @@ export function shoeScannerView(){
  canvas.onpointermove=e=>{if(!drag)return;const p=point(e);selection={x:Math.min(p.x,drag.x),y:Math.min(p.y,drag.y),w:Math.abs(p.x-drag.x),h:Math.abs(p.y-drag.y)};draw();};
  canvas.onpointerup=canvas.onpointercancel=()=>{drag=null;if(selection&&(selection.w<.025||selection.h<.025))selection=null;draw();};
  q('zs-reset').onclick=()=>{selection=null;draw();};q('zs-rotate').onclick=()=>{rotation=(rotation+1)%4;selection=null;draw();};
- async function choose(file){if(!file||busy)return;if(file.size>20*1024*1024){say('La foto supera 20 MB. Toma una más pequeña.');return;}const token=++seq;try{const img=await imageFromFile(file);if(!active||token!==seq)return;image=img;rotation=0;selection=null;clearFields();q('zs-mode').value='label';draw();say('Selecciona solamente una etiqueta arrastrando el dedo; después toca Leer selección.');controls();}catch(e){say(e.message);}}
+ async function choose(file){if(!file||busy||aiBusy)return;if(file.size>20*1024*1024){say('La foto supera 20 MB. Toma una más pequeña.');return;}const token=++seq;try{const img=await imageFromFile(file);if(!active||token!==seq)return;image=img;rotation=0;selection=null;clearFields();q('zs-mode').value='label';draw();say('Selecciona solamente una etiqueta arrastrando el dedo; después toca Leer selección.');controls();}catch(e){say(e.message);}}
  for(const id of ['camera','gallery']){const input=q('zs-'+id+'-input');q('zs-'+id).onclick=()=>{if(!live)input.click();};input.onchange=()=>{const file=input.files?.[0];input.value='';if(!live)choose(file);};}
  function crop(){
   const r=rotation%2,iw=r?image.height:image.width,ih=r?image.width:image.height,a=selection||{x:0,y:0,w:1,h:1};
@@ -86,7 +92,7 @@ export function shoeScannerView(){
  // a suggestion, never an inventory transaction. After confirmation wait for a
  // deliberate next-box action even if the next physical box has an identical label.
  function stopLive(message='Cámara cerrada.'){
-  clearTimeout(liveTimer);liveTimer=null;++seq;opening=false;live=false;paused=false;pauseRequested=false;busy=false;
+  clearTimeout(liveTimer);liveTimer=null;++seq;opening=false;live=false;paused=false;pauseRequested=false;busy=false;aiController?.abort();aiController=null;aiBusy=false;aiFrame=null;q('zs-ai-preview').hidden=true;
   if(stream)dropCam(stream);stream=null;video.srcObject=null;
   if(worker){worker.terminate();worker=null;}lastReading=null;lastKey='';same=0;passes=0;
   if(active){controls();say(message);}
@@ -101,7 +107,7 @@ export function shoeScannerView(){
   out.getContext('2d').drawImage(video,sx,sy,sw,sh,0,0,out.width,out.height);return out;
  }
  function showCandidate(reading){
-  paused=true;pauseRequested=false;clearTimeout(liveTimer);liveTimer=null;
+  paused=true;pauseRequested=false;clearTimeout(liveTimer);liveTimer=null;aiFrame=reading?.frame||null;
   const p=reading?.parsed||{code:'',color:'',size:'',format:'Sin lectura clara',warnings:['Completa los datos manualmente.']};
   code.value=p.code;color.value=p.color;size.value=p.size;raw.textContent=reading?.text||'No se detectó texto';
   warning.textContent=p.format+'. '+p.warnings.join(' ');
@@ -153,7 +159,7 @@ export function shoeScannerView(){
   return {data:{...data,text:data.text+extra},parsed};
  }
  async function liveTick(){
-  if(!active||!live||paused||busy)return;
+  if(!active||!live||paused||busy||aiBusy)return;
   if(!stream?.getTracks().some(t=>t.readyState==='live')){stopLive('La cámara se detuvo. Puedes abrirla de nuevo.');return;}
   if(video.readyState<2||!video.videoWidth){scheduleLive(500);return;}
   busy=true;controls();const token=++seq;let timer,reading=null,err=null;
@@ -162,7 +168,7 @@ export function shoeScannerView(){
    const task=(async()=>{const w=await getWorker(token);return readLabel(w,frame,passes%2===0?'11':'6');})();
    const {data,parsed}=await Promise.race([task,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('La lectura tardó demasiado. Cierra y vuelve a abrir la cámara.')),110000);})]);
    if(!active||token!==seq||!live)return;
-   const p=parsed;reading={parsed:p,text:data.text,confidence:data.confidence};
+   const p=parsed;reading={parsed:p,text:data.text,confidence:data.confidence,frame};
    const score=Number(!!p.code)+Number(!!p.color)+Number(!!p.size);
    if(!lastReading || score>=lastReading.score){lastReading={...reading,score};}
    const key=JSON.stringify([p.code,p.color,p.size]);same=key===lastKey?same+1:1;lastKey=key;passes++;
@@ -173,7 +179,7 @@ export function shoeScannerView(){
   finally{clearTimeout(timer);if(active&&token===seq){busy=false;controls();if(live&&!paused&&!err)scheduleLive();}}
  }
  async function startLive(){
-  if(!active||live||opening||busy)return;
+  if(!active||live||opening||busy||aiBusy)return;
   if(!navigator.mediaDevices?.getUserMedia){say('Este navegador no permite cámara en vivo. Abre ZoCo en Chrome o usa foto/galería.');return;}
   opening=true;clearFields();image=null;canvas.hidden=true;selection=null;q('zs-photo-fallback').open=false;controls();say('Permite el acceso a la cámara trasera.');
   const token=++seq;
@@ -185,7 +191,7 @@ export function shoeScannerView(){
    say('Cámara abierta. Coloca una sola etiqueta dentro del recuadro.');scheduleLive(300);
   }catch(e){if(active&&token===seq)stopLive(e?.name==='NotAllowedError'?'Permiso de cámara denegado. Actívalo en el navegador y vuelve a intentar.':'No pude abrir la cámara. Intenta nuevamente o usa la galería.');}
  }
- function nextLive(){if(!live||busy)return;clearFields();paused=false;pauseRequested=false;lastReading=null;lastKey='';same=0;passes=0;controls();say('Apunta a la siguiente caja dentro del recuadro.');scheduleLive(400);}
+ function nextLive(){if(!live||busy||aiBusy)return;clearFields();paused=false;pauseRequested=false;lastReading=null;lastKey='';same=0;passes=0;controls();say('Apunta a la siguiente caja dentro del recuadro.');scheduleLive(400);}
  q('zs-live-start').onclick=startLive;
  q('zs-stop').onclick=()=>stopLive();
  q('zs-next').onclick=nextLive;
@@ -193,7 +199,7 @@ export function shoeScannerView(){
  const onHidden=()=>{if(document.visibilityState==='hidden'&&(live||opening))stopLive('Cámara cerrada al salir de la pantalla.');};
  document.addEventListener('visibilitychange',onHidden);
  async function recognize(){
-  if(!image||busy||live)return;const token=++seq;busy=true;controls();say('Preparando lector local…');let timer;
+  if(!image||busy||aiBusy||live)return;const token=++seq;busy=true;controls();say('Preparando lector local…');let timer;
   const task=async()=>{const w=await getWorker(token),mode=q('zs-mode').value;if(mode==='label')return {...await readLabel(w,crop(),'11'),mode};await w.setParameters({tessedit_pageseg_mode:mode==='label'?'11':'7',tessedit_char_whitelist:mode==='size'||mode==='short'?'0123456789.':mode==='code'?'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-':'',preserve_interword_spaces:'1'});const {data}=await w.recognize(crop());return {data,mode};};
   try{const {data,mode,parsed}=await Promise.race([task(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('La lectura tardó demasiado. Recorta una etiqueta más pequeña o escribe los datos.')),110000);})]);if(!active||token!==seq)return;raw.textContent=data.text||'No se detectó texto';
    if(mode==='label'){const p=parsed||parseShoeLabel(data.text);code.value=p.code;color.value=p.color;size.value=p.size;warning.textContent=p.format+'. '+p.warnings.join(' ');}
@@ -202,11 +208,33 @@ export function shoeScannerView(){
     else if(mode==='code'){if(/^[A-Z0-9][A-Z0-9-]{0,31}$/.test(t))code.value=t;else warning.textContent='La clave necesita revisión.';}
     else if(mode==='color'){if(/^[A-Z][A-Z -]{1,63}$/.test(t))color.value=t;else warning.textContent='El color necesita revisión.';}}
    say('Lectura terminada. Revisa los campos antes de contar la caja. '+(data.confidence<70?'La lectura es poco clara; corrige los datos.':''));
-  }catch(e){++seq;worker?.terminate();worker=null;say(e.message||'No pude leer la etiqueta. Escribe los datos manualmente.');}finally{clearTimeout(timer);if(active){busy=false;controls();}}
+  }catch(e){if(active&&token===seq){++seq;worker?.terminate();worker=null;busy=false;say(e.message||'No pude leer la etiqueta. Escribe los datos manualmente.');controls();}}finally{clearTimeout(timer);if(active&&token===seq){busy=false;controls();}}
  }
+ // The IA call is only triggered by this explicit button. Freeze/capture one
+ // ROI, interrupt the free OCR loop, and never send a whole camera stream.
+ async function recognizeWithAi(){
+  if(!active||aiBusy||opening||!appState.superadmin)return;
+  let frame;try{frame=paused&&aiFrame?aiFrame:live?liveFrame():image?crop():null;}catch(e){say('Mantén la etiqueta en el recuadro y espera a que la cámara esté lista.');return;}
+  if(!frame){say('Primero encuadra una etiqueta o elige una foto.');return;}
+  clearTimeout(liveTimer);liveTimer=null;const token=++seq;
+  worker?.terminate();worker=null;busy=false;pauseRequested=false;if(live)paused=true;aiFrame=frame;
+  const tenant=appState.currentCompany||'default',settings={...appState.settings};
+  aiBusy=true;const controller=new AbortController();aiController=controller;controls();
+  say('Verificando tu conexión de IA…');const timeout=setTimeout(()=>controller.abort(),45000);
+  try{
+   const thumb=q('zs-ai-crop'),scale=Math.min(1,500/Math.max(frame.width,frame.height));thumb.width=Math.max(1,Math.round(frame.width*scale));thumb.height=Math.max(1,Math.round(frame.height*scale));thumb.getContext('2d').drawImage(frame,0,0,thumb.width,thumb.height);q('zs-ai-preview').hidden=false;
+   const p=await readShoeWithAi({frame,settings,company:tenant,signal:controller.signal,isCurrent:()=>active&&token===seq&&appState.superadmin&&(appState.currentCompany||'default')===tenant,onProvider:name=>say('Consultando la etiqueta con '+name+'…')});
+   if(!active||token!==seq)return;
+   code.value=p.code;color.value=p.color;size.value=p.size;warning.textContent='Sugerencia de '+p.provider+'. '+p.warnings.join(' ')+' Revisa los datos antes de sumar un par.';
+   raw.textContent='Lectura IA: '+JSON.stringify({code:p.code||null,color:p.color||null,size:p.size||null},null,2);
+   say('Lectura con IA terminada. Confirma los datos; aún no se agregó ningún par.');
+  }catch(e){if(active&&token===seq)say(controller.signal.aborted?'Lectura interrumpida. No se reintenta automáticamente. Revisa los datos antes de solicitar otra lectura.':e.message||'No pude leer con IA. Puedes corregir los campos manualmente.');}
+  finally{clearTimeout(timeout);if(active&&token===seq){aiBusy=false;aiController=null;controls();}}
+ }
+ q('zs-ai').onclick=recognizeWithAi;
  q('zs-run').onclick=recognize;
  function paint(){const grouped=groupScans(rows);q('zs-count').textContent=rows.length+' '+(rows.length===1?'par':'pares');const list=q('zs-list');list.replaceChildren();if(!rows.length){const empty=document.createElement('small');empty.className='zs-detail';empty.textContent='No hay cajas confirmadas todavía.';list.append(empty);}else for(const row of grouped){const div=document.createElement('div');div.className='zs-item';const a=document.createElement('strong'),b=document.createElement('span');a.textContent=row.code+' · '+row.color+' · MX '+row.size;b.textContent=row.quantity+' '+(row.quantity===1?'par':'pares');div.append(a,b);list.append(div);}q('zs-undo').disabled=q('zs-export').disabled=!rows.length;}
- q('zs-add').onclick=()=>{if(busy||opening||(live&&!paused))return;const c=normalize(code.value),co=normalize(color.value),s=normalize(size.value);if(!/^[A-Z0-9][A-Z0-9-]{0,31}$/.test(c)||!/[A-Z]/.test(co)||co.length>64||!validSize(s)){warning.textContent='Revisa clave, color y talla mexicana (10 a 35, con medios números).';return;}rows.push({code:c,color:co,size:String(Number(s))});paint();clearFields();image=null;selection=null;canvas.hidden=true;if(live){paused=true;lastReading=null;lastKey='';same=0;passes=0;}controls();say(live?'Se agregó 1 par. Cambia de caja y toca Escanear otra caja.':'Se agregó 1 par al lote de prueba. Abre la cámara o elige otra foto.');try{navigator.vibrate?.(70);}catch{}};
+ q('zs-add').onclick=()=>{if(busy||aiBusy||opening||(live&&!paused))return;const c=normalize(code.value),co=normalize(color.value),s=normalize(size.value);if(!/^[A-Z0-9][A-Z0-9-]{0,31}$/.test(c)||!/[A-Z]/.test(co)||co.length>64||!validSize(s)){warning.textContent='Revisa clave, color y talla mexicana (10 a 35, con medios números).';return;}rows.push({code:c,color:co,size:String(Number(s))});paint();clearFields();image=null;selection=null;canvas.hidden=true;if(live){paused=true;lastReading=null;lastKey='';same=0;passes=0;}controls();say(live?'Se agregó 1 par. Cambia de caja y toca Escanear otra caja.':'Se agregó 1 par al lote de prueba. Abre la cámara o elige otra foto.');try{navigator.vibrate?.(70);}catch{}};
  q('zs-undo').onclick=()=>{rows.pop();paint();};
  q('zs-export').onclick=()=>{const quote=x=>'"'+String(x).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';const csv='\uFEFFClave,Color,Talla MX,Cantidad\r\n'+groupScans(rows).map(r=>[r.code,r.color,r.size,r.quantity].map(quote).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='zoco-lote-prueba.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  controls();return {root,refresh(){},destroy(){active=false;stopLive();document.removeEventListener('visibilitychange',onHidden);image=null;}};

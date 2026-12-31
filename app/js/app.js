@@ -782,7 +782,7 @@ function mount() {
     admin: () => adminView(ctx),
     partners: () => state.superadmin ? partnersPreviewView() : soonView('Sin permiso'),
     'fondos-blancos': () => state.superadmin ? whiteBackgroundView() : soonView('Sin permiso'),
-    'inventario-camara': guard('products.edit', () => state.superadmin ? shoeScannerView() : soonView('Sin permiso')),
+    'inventario-camara': guard('products.edit', () => state.superadmin ? shoeScannerView(state) : soonView('Sin permiso')),
     finanzas: guard('finance.view', () => financeView(ctx)),
     apartados: () => layawaysView(ctx),
     cupones: guard('products.edit', () => couponsView(ctx)),
