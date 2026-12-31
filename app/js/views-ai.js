@@ -1,4 +1,5 @@
 import { isCloudSessionExpiring, refreshAiSession } from './ai-session.js';
+import { saveVerifiedAiCredential } from './ai-credential-save.js';
 import { animateChatMascot, getChatMascot, getChatTheme, openChatMascotPicker, renderChatMascot } from './chat-mascots.js';
 // Agente IA: conoce la plataforma y responde con la API key del cliente.
 import { el, money, esc, toast, modal } from './ui.js';
@@ -285,7 +286,7 @@ function openGuide() {
   });
   return m;
 }
-export function aiView() {
+export function aiView(options = {}) {
   const root = el(`<div class="ai-wrap"></div>`);
   let busy = false;
   const chatStorage = 'zoco.ai.chat.' + encodeURIComponent(state.currentCompany || 'default') + '.' + encodeURIComponent(currentUser()?.id || 'local');
@@ -337,11 +338,15 @@ export function aiView() {
       return Promise.resolve();
     }
     if (credentialWork?.actor === actor && credentialWork.tenant === tenant) return credentialWork.promise;
+    const previous = sameSession() && cloud.known && cloud.hasKey ? {...cloud} : null;
     const seq = ++credentialSeq;
     const stillCurrent = () => seq === credentialSeq && company() === tenant && aiCloudSession()?.user?.id === actor;
     const commit = (v) => {
       if (!stillCurrent()) return;
-      cloud = { status: 'checking', known:false, hasKey:false, canEdit:false, actor, tenant, ...v };
+      // A temporary disconnect is not evidence that an already confirmed key was erased.
+      const transient=['checking','unavailable'].includes(v.status);
+      cloud = transient && previous ? {...previous,actor,tenant,status:v.status} :
+        { status:'checking', known:false, hasKey:false, canEdit:false, actor, tenant, ...v };
       syncConnection(); onCredentialChange?.();
     };
     commit({status:'checking'});
@@ -381,6 +386,17 @@ export function aiView() {
     if (!sameSession() && cloud.status !== 'unknown' && cloud.status !== 'expired') return 'Conexión sin verificar';
     return ({checking:'Verificando llave…',expired:'Sesión vencida',restricted:'Sin acceso al negocio',
       unavailable:'Llave sin verificar'})[cloud.status] || '';
+  };
+  const credentialNote = (provider) => {
+    if (provider===selected() && cloudKey()) return cloud.status==='saved' ?
+      '✓ Llave guardada y verificada en el negocio. No necesitas volver a escribirla.' :
+      'Llave guardada anteriormente; la verificación está pendiente. No la vuelvas a pegar todavía.';
+    if (provider===selected() && state.settings.aiKey) return provider==='custom' ?
+      'Llave local guardada en este dispositivo.' :
+      'Llave local; toca Guardar conexión para confirmarla en el negocio.';
+    if (sameSession() && cloud.known && !cloud.hasKey) return 'No hay una llave guardada en este negocio.';
+    if (sameSession() && cloud.known && cloud.hasKey && cloud.provider!==provider) return 'El negocio tiene otro proveedor guardado.';
+    return credentialText() || 'Pega tu API key aquí y toca Guardar conexión.';
   };
   const shouldCheckCredential = () => !!aiCloudSession()?.access_token &&
     (isCloudSessionExpiring() || !sameSession() || !cloud.known || Date.now()-credentialAt > 240000);
@@ -490,7 +506,7 @@ export function aiView() {
     let provider = selected(), serial = 0, verified = null, pending = false;
     const host = el(`<dialog class="ai-connect-dialog" aria-labelledby="ai-connect-title">
       <div class="ai-connect-top"><button class="btn ghost sm" type="button" data-ai-back aria-label="Volver al chat">‹ Volver al chat</button>
-        <h2 id="ai-connect-title">Conecta tu IA</h2><p>Elige un proveedor y configura tu API key aquí mismo.</p></div>
+        <h2 id="ai-connect-title">Conecta tu IA</h2><p>La misma llave sirve para Asistente IA y el escáner. La opción Guardar conexión la verifica y cifra en tu negocio.</p>${options.fromScanner ? '<button type="button" class="btn ghost sm" data-ai-return>‹ Volver al escáner</button>' : ''}</div>
       <div class="ai-connect-body">
         <label class="ai-connect-label" for="ai-provider-search">Buscar proveedor</label>
         <input id="ai-provider-search" type="search" placeholder="Gemini, Claude, Groq…" autocomplete="off">
@@ -529,7 +545,7 @@ export function aiView() {
         <h3>${logo(provider)} ${cfg.label}</h3>
         <div class="field"><label for="ai-connect-key">API key</label>
           <input id="ai-connect-key" type="password" maxlength="2048" autocomplete="new-password" autocapitalize="none" spellcheck="false" placeholder="${saved ? '●●●●●●●●' : cfg.keyHint}" class="${saved ? 'ai-key-saved' : ''}" aria-describedby="ai-key-confirmation" ${readonly ? 'disabled' : ''}>
-          <small id="ai-key-confirmation" role="status">${saved ? 'Llave guardada. Escribe solo para cambiarla.' : credentialText()}</small>
+          <small id="ai-key-confirmation" role="status">${credentialNote(provider)}</small>
           ${cfg.link ? `<a href="${cfg.link}" target="_blank" rel="noopener noreferrer">Obtener mi API key ↗</a>` : ''}
         </div>
         <div class="field"><label for="${cfg.options.length ? 'ai-choose-model' : 'ai-connect-model'}">Modelo</label>
@@ -542,7 +558,7 @@ export function aiView() {
         </div>
         ${provider === 'custom' ? `<div class="field"><label for="ai-connect-url">URL autorizada</label><input id="ai-connect-url" type="url" value="${esc(same ? state.settings.aiBaseUrl || '' : '')}" placeholder="https://proveedor/v1"></div>` : ''}
         <p class="ai-key-note">${readonly ? 'Solo el dueño puede cambiar la llave del negocio.' : 'Tus consultas se envían al proveedor que elijas. El proveedor aplica sus propios cargos y límites.'}${textOnly ? ' Esta conexión admite texto.' : ''}${provider === 'openrouter' ? ' Si eliges openrouter/free, se usan modelos gratuitos sujetos al cupo de tu cuenta.' : ''}</p>
-        <div class="ai-connect-actions"><button type="button" class="btn ghost sm" data-ai-test>Probar conexión</button>${readonly ? '' : '<button type="button" class="btn sm" data-ai-save>Guardar conexión</button>'}</div>
+        <div class="ai-connect-actions"><button type="button" class="btn ghost sm" data-ai-test>Probar (no guarda)</button>${readonly ? '' : '<button type="button" class="btn sm" data-ai-save>Guardar conexión</button>'}</div>
         <p data-ai-result role="status" aria-live="polite"></p>
         <button type="button" class="btn ghost sm" data-ai-basic>Usar modo básico sin llave</button>`;
       if (cfg.options.length) {
@@ -570,6 +586,8 @@ export function aiView() {
       if (pending || tenant !== company()) return;
       if (shouldCheckCredential()) await refreshCredential();
       if (pending || tenant !== company() || !host.open) return;
+      const sessionAtSubmit = aiCloudSession(), actorAtSubmit = sessionAtSubmit?.user?.id;
+      if(save && provider!=='custom' && (!sessionAtSubmit?.access_token||!actorAtSubmit))return report('Tu sesión de ZoCo no está activa; inicia sesión para guardar la llave en el negocio. No se ha guardado.', 'error');
       const k = find('#ai-connect-key').value.trim(), current = provider === selected();
       const modelInput = find('#ai-connect-model');
       const model = (modelInput.value === '__custom' ? find('#ai-connect-model-id')?.value : modelInput.value)?.trim();
@@ -581,7 +599,7 @@ export function aiView() {
       if (!key && !(current && cloudKey())) return report(credentialText() || 'Pega primero una API key del proveedor.', 'error');
       const signature = JSON.stringify([provider, model, baseUrl, key]);
       const attempt = ++serial;
-      const valid = () => attempt === serial && tenant === company() && host.open;
+      const valid = () => attempt === serial && tenant === company() && host.open && root.isConnected && aiCloudSession()?.user?.id === actorAtSubmit;
       pending = true;
       const lock = (v) => { host.querySelectorAll('input,select').forEach(x => { if (v) { x.dataset.before = String(x.disabled); x.disabled = true; } else x.disabled = x.dataset.before === 'true'; }); };
       lock(true); refreshButtons(); report('Probando conexión…');
@@ -595,33 +613,33 @@ export function aiView() {
         }
         if (!save) {
           if (current && !k && model === activeModel()) { health = 'ready'; syncConnection(); }
-          report('Conexión correcta. Puedes guardar.', 'ok'); return;
+          report('Conexión correcta. Aún no se ha guardado esta llave: toca Guardar conexión.', 'ok'); return;
         }
-        const headers = cloudAuthHeader();
-        if (provider !== 'custom' && headers.Authorization && key) {
-          report('Guardando conexión…');
-          const r = await fetch('/api/secret?c=' + encodeURIComponent(tenant), {
-            method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ provider, key }),
-          });
-          const j = await r.json();
-          if (!r.ok || !j.ok) throw new Error(j.error || 'No se pudo guardar la conexión.');
-          if (tenant !== company()) return;
+        if(!valid())return;
+        if (provider !== 'custom' && key) {
+          report('Guardando y verificando la llave cifrada…');
+          await saveVerifiedAiCredential({company:tenant,provider,key,session:aiCloudSession,refresh:refreshAiSession,expiring:isCloudSessionExpiring,valid});
+          if(!valid())return;
           credentialSeq++;
-          cloud = { status:'saved', known:true, hasKey:true, provider, canEdit:true, actor:aiCloudSession()?.user?.id, tenant };
+          cloud = { status:'saved', known:true, hasKey:true, provider, canEdit:true, actor:actorAtSubmit, tenant };
           credentialAt = Date.now();
           state.settings.aiKey = '';
-        } else if (key) {
+        } else if (provider === 'custom' && key) {
           state.settings.aiKey = key;
+        } else if (provider !== 'custom' && !cloudKey()) {
+          throw Error('No se pudo confirmar que exista una llave guardada. No se modificó tu conexión.');
         }
-        if (tenant !== company()) return;
+        if (!valid()) return;
         state.settings.aiProvider = provider;
         state.settings.aiModel = model;
         state.settings.aiBaseUrl = baseUrl;
         state.settings.aiKeySaved = provider !== 'custom' && cloudKey() && !state.settings.aiKey;
         persist();
         basic = false; health = 'ready'; syncConnection();
-        if (host.open) host.close();
-        toast(state.settings.aiKey ? 'Conexión guardada en este dispositivo' : 'Conexión guardada en el negocio');
+        // Keep the modal open with a durable, visible confirmation. Never expose the key.
+        const savedInput=find('#ai-connect-key');savedInput.value='';savedInput.placeholder='●●●●●●●●';savedInput.classList.add('ai-key-saved');
+        find('#ai-key-confirmation').textContent=credentialNote(provider);verified=null;
+        report(state.settings.aiKey?'Conexión local guardada en este dispositivo.':'✓ Llave guardada y verificada en el negocio. Ya puedes usar el asistente y el escáner.','ok');
       } catch (e) {
         if (valid()) report(e.message || 'No se pudo verificar la conexión.', 'error');
         if (current && !k && valid()) { health = 'error'; syncConnection(); }
@@ -635,6 +653,7 @@ export function aiView() {
       find('.ai-credential-form').scrollIntoView({ block: 'nearest' });
     });
     find('[data-ai-back]').onclick = () => { if (!pending) host.close(); };
+    const backScanner=find('[data-ai-return]');if(backScanner)backScanner.onclick=()=>{if(!pending){host.close();location.hash='#/inventario-camara';}};
     host.addEventListener('cancel', e => { if (pending) e.preventDefault(); });
     host.addEventListener('close', () => { serial++; host.remove(); opener.focus(); }, { once: true });
     let manuallyPicked = false;
@@ -649,7 +668,7 @@ export function aiView() {
       const saved = selected() === provider && (cloudKey() || state.settings.aiKey);
       input.classList.toggle('ai-key-saved', !!saved);
       input.placeholder = saved ? '●●●●●●●●' : PROVIDERS[provider].keyHint;
-      find('#ai-key-confirmation').textContent = saved ? 'Llave guardada. Escribe solo para cambiarla.' : credentialText();
+      find('#ai-key-confirmation').textContent = credentialNote(provider);
       input.disabled = sameSession() && cloud.known && !cloud.canEdit;
       const saveButton = find('[data-ai-save]');
       if (saveButton) saveButton.hidden = input.disabled;
@@ -1029,6 +1048,7 @@ export function aiView() {
   window.addEventListener('online', connectivity);
   window.addEventListener('offline', connectivity);
   void refreshCredential();
+  if(options.openConnect)queueMicrotask(()=>{if(root.isConnected){const opener=root.querySelector('.ai-connection button');if(opener)openConnection(opener);}});
   return { root, refresh() { syncConnection(); } };
 
 }

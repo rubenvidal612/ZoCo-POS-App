@@ -70,7 +70,7 @@ async function whoAmI(req) {
   const r = await fetch(`${env('SUPABASE_URL')}/auth/v1/user`, {
     headers: { apikey: env('SUPABASE_SERVICE_ROLE_KEY'), Authorization: 'Bearer ' + token },
   });
-  if (!r.ok) return null;
+  if (!r.ok) { console.warn('[zoco-secret] sesión rechazada',r.status); return null; }
   const u = await r.json();
   return u?.id ? u : null;
 }
@@ -80,7 +80,7 @@ async function membership(userId, companyId) {
     `${env('SUPABASE_URL')}/rest/v1/members?user_id=eq.${encodeURIComponent(userId)}&company_id=eq.${encodeURIComponent(companyId)}&select=role`,
     { headers: { apikey: env('SUPABASE_SERVICE_ROLE_KEY'), Authorization: 'Bearer ' + env('SUPABASE_SERVICE_ROLE_KEY') } },
   );
-  if (!r.ok) return false;
+  if (!r.ok) { console.warn('[zoco-secret] membresía no verificable',r.status); return false; }
   const rows = await r.json();
   return Array.isArray(rows) ? String(rows[0]?.role || '').toLowerCase() : '';
 }
@@ -118,14 +118,26 @@ export default async function handler(req) {
     if (!key || key.length > 2048 || !Object.hasOwn(PROVIDER_HOSTS, provider)) {
       return json({ ok: false, error: 'API key o proveedor no válido.' }, 400);
     }
-    const encrypted = await encryptKey(key);
+    let encrypted;
+    try { encrypted = await encryptKey(key); } catch { console.error('[zoco-secret] cifrado no disponible');return json({ok:false,error:'No se pudo cifrar la llave. No se guardó la conexión.'},500); }
+    const savedAt = new Date().toISOString();
     const r = await fetch(`${env('SUPABASE_URL')}/rest/v1/company_secrets`, {
       method: 'POST',
       headers: { ...svc, Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify([{ company_id: company, encrypted, provider, updated_at: new Date().toISOString() }]),
+      body: JSON.stringify([{ company_id: company, encrypted, provider, updated_at: savedAt }]),
     });
-    if (!r.ok) return json({ ok: false, error: 'No se pudo guardar la llave cifrada.' }, 500);
-    return json({ ok: true, hasKey: true });
+    if (!r.ok) { console.error('[zoco-secret] escritura rechazada',r.status);return json({ ok: false, error: 'No se pudo guardar la llave cifrada en el negocio.' }, 502); }
+    // Confirm that this write actually persisted, without ever reading its ciphertext.
+    try {
+      const check = await fetch(`${env('SUPABASE_URL')}/rest/v1/company_secrets?company_id=eq.${encodeURIComponent(company)}&select=provider,updated_at`, {headers:svc});
+      const rows = check.ok ? await check.json() : [];
+      const record = Array.isArray(rows) ? rows[0] : null;
+      if (record?.provider !== provider || Date.parse(record.updated_at)!==Date.parse(savedAt)) {
+        console.warn('[zoco-secret] escritura sin confirmación',check.status);
+        return json({ok:false,saved:true,error:'El guardado fue aceptado, pero no se pudo confirmar. Revisa la conexión antes de cerrar.'},503);
+      }
+      return json({ok:true,hasKey:true,provider,updatedAt:record.updated_at,verified:true});
+    } catch { console.warn('[zoco-secret] confirmación no disponible');return json({ok:false,saved:true,error:'El guardado fue aceptado, pero no se pudo confirmar. Revisa la conexión.'},503); }
   }
 
   return json({ ok: false, error: 'Método no permitido' }, 405);

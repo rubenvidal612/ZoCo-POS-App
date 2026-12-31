@@ -1,7 +1,7 @@
 {
-  "version": "2.93.26",
+  "version": "2.93.27",
   "date": "2026-12-31",
   "notes": [
-    "Escáner híbrido: OCR local gratuito y Leer con IA solo a petición con la conexión del negocio; revisión manual antes de contar."
+    "Guardar conexión IA verifica el registro cifrado; renueva sesiones vencidas, distingue prueba/guardado y añade configuración desde el escáner."
   ]
 }

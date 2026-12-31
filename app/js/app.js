@@ -119,6 +119,7 @@ let current = null;
 const titles = {
   'fondos-blancos': 'Fondos blancos',
   'inventario-camara': 'Agregar inventario por cámara',
+  'ia-conectar': 'Conecta tu IA',
   partners: 'ZoCo Partners',
   inicio: 'Resumen', vender: 'Vender', productos: 'Productos', compras: 'Compras', ventas: 'Transacciones',
   reportes: 'Reportes', food: 'ZoCo Food', beauty: 'ZoCo Belleza', laundry: 'ZoCo Lavandería', digital: 'ZoCo Digital', integraciones: 'Integraciones', config: 'Configuración', ia: 'Asistente IA', clientes: 'Clientes',
@@ -779,6 +780,7 @@ function mount() {
     reportes: guard('reports.view', () => reportsView(ctx)),
     config: guard('settings.edit', () => settingsView(ctx)),
     ia: guard('ai.use', () => aiView(ctx)),
+    'ia-conectar': guard('ai.use', () => aiView({openConnect:true,fromScanner:true})),
     admin: () => adminView(ctx),
     partners: () => state.superadmin ? partnersPreviewView() : soonView('Sin permiso'),
     'fondos-blancos': () => state.superadmin ? whiteBackgroundView() : soonView('Sin permiso'),

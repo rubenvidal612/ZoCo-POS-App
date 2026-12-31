@@ -40,6 +40,8 @@ export function shoeScannerView(appState={}){
  </div></details>
  <button type="button" id="zs-ai" class="btn ghost" disabled style="min-height:48px">✨ Leer con IA</button>
  <small class="zs-detail">Para cajas difíciles: se envía solamente el recuadro a tu proveedor de IA (puede consumir saldo). El lector normal sigue siendo local y gratuito.</small>
+ <button type="button" id="zs-config-ai" class="btn ghost" style="min-height:44px">⚙ Configurar IA del negocio</button>
+ <small class="zs-detail">Usa la misma conexión que Asistente IA. Si ya tienes cajas en el lote, descarga el CSV antes de salir.</small>
  <div id="zs-ai-preview" hidden style="display:grid;gap:5px"><small class="zs-detail">Recuadro consultado con IA</small><canvas id="zs-ai-crop" style="width:100%;max-height:130px;object-fit:contain;border-radius:9px;background:#111827"></canvas></div>
  <div id="zs-status" role="status" aria-live="polite" style="line-height:1.5;color:var(--muted)">La primera lectura descarga el motor OCR. El video se procesa en tu dispositivo.</div>
  <details><summary>Ver texto detectado</summary><pre id="zs-raw" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:200px;overflow:auto">Sin lectura todavía</pre></details>
@@ -232,6 +234,7 @@ export function shoeScannerView(appState={}){
   finally{clearTimeout(timeout);if(active&&token===seq){aiBusy=false;aiController=null;controls();}}
  }
  q('zs-ai').onclick=recognizeWithAi;
+ q('zs-config-ai').onclick=()=>{if(aiBusy){say('Espera a que termine la consulta.');return;}if(rows.length){say('Primero descarga el lote temporal en CSV. Al abrir la configuración saldrás de esta pantalla.');q('zs-export').scrollIntoView?.({block:'center'});return;}location.hash='#/ia-conectar';};
  q('zs-run').onclick=recognize;
  function paint(){const grouped=groupScans(rows);q('zs-count').textContent=rows.length+' '+(rows.length===1?'par':'pares');const list=q('zs-list');list.replaceChildren();if(!rows.length){const empty=document.createElement('small');empty.className='zs-detail';empty.textContent='No hay cajas confirmadas todavía.';list.append(empty);}else for(const row of grouped){const div=document.createElement('div');div.className='zs-item';const a=document.createElement('strong'),b=document.createElement('span');a.textContent=row.code+' · '+row.color+' · MX '+row.size;b.textContent=row.quantity+' '+(row.quantity===1?'par':'pares');div.append(a,b);list.append(div);}q('zs-undo').disabled=q('zs-export').disabled=!rows.length;}
  q('zs-add').onclick=()=>{if(busy||aiBusy||opening||(live&&!paused))return;const c=normalize(code.value),co=normalize(color.value),s=normalize(size.value);if(!/^[A-Z0-9][A-Z0-9-]{0,31}$/.test(c)||!/[A-Z]/.test(co)||co.length>64||!validSize(s)){warning.textContent='Revisa clave, color y talla mexicana (10 a 35, con medios números).';return;}rows.push({code:c,color:co,size:String(Number(s))});paint();clearFields();image=null;selection=null;canvas.hidden=true;if(live){paused=true;lastReading=null;lastKey='';same=0;passes=0;}controls();say(live?'Se agregó 1 par. Cambia de caja y toca Escanear otra caja.':'Se agregó 1 par al lote de prueba. Abre la cámara o elige otra foto.');try{navigator.vibrate?.(70);}catch{}};
