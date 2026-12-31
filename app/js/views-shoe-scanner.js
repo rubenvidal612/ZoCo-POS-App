@@ -70,6 +70,7 @@ export function shoeScannerView(appState={},inventory={}){
  <div class="panel" style="display:grid;gap:12px;padding:16px">
  <div><small class="zs-detail" style="font-weight:700">📦 Etiquetas sin código de barras · lote editable</small></div>
  <p id="zs-instructions" style="margin:0">Enciende la cámara y apunta a una sola etiqueta dentro del recuadro.</p>
+ <label class="zs-field">Sección para productos nuevos <select id="zs-default-section" class="zs-select"></select><small class="zs-detail">Se aplica al lote nuevo; puedes cambiarla por modelo al editar. Los productos existentes conservan su sección.</small></label>
  <div class="zs-control-grid">
  <div class="zs-control-group"><span class="zs-kicker">Tipo de lector</span><div class="zs-choice" role="group" aria-label="Tipo de lector"><button type="button" id="zs-hybrid-mode" aria-pressed="true">Híbrido</button><button type="button" id="zs-ai-mode" aria-pressed="false">✨ IA</button></div></div>
  <div class="zs-control-group"><span class="zs-kicker">Captura</span><div class="zs-choice" role="group" aria-label="Velocidad de captura"><button type="button" id="zs-normal-button" aria-pressed="true">Normal</button><button type="button" id="zs-fast-button" aria-pressed="false">⚡ Rápido</button></div></div>
@@ -128,20 +129,40 @@ export function shoeScannerView(appState={},inventory={}){
  let aiWatchTimer=null,aiAutoArmed=false,aiLastSig=null,aiSample=null,aiStableCount=0,aiLastRequestAt=0,lastReadEngine='local';
  const company=appState.currentCompany,actor=appState.user?.id;
  const draftKey=company&&actor?'zoco.shoeScanDraft.v2:'+encodeURIComponent(company)+':'+encodeURIComponent(actor):null;
- let meta=Object.create(null),batchId=globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random(),branchId=appState.currentBranch||'',saving=false,reviewing=false,photoTarget=null,noticeTarget=null,lastModel='',lockedLabel='',emptyPasses=0,latestRow=null,audioCtx=null,editKey='',detailKey='',lastRepeatTime=0,draftAction='',draftActionToken='',backup=null,draftPersisted=true;
+ let defaultSection='',meta=Object.create(null),batchId=globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random(),branchId=appState.currentBranch||'',saving=false,reviewing=false,photoTarget=null,noticeTarget=null,lastModel='',lockedLabel='',emptyPasses=0,latestRow=null,audioCtx=null,editKey='',detailKey='',lastRepeatTime=0,draftAction='',draftActionToken='',backup=null,draftPersisted=true;
  function freshBatchId(){return globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random();}
  const recorded=id=>!!appState.adjustments?.some(a=>a.scanBatchId===id);
  const validDraft=d=>d?.company===company&&d.actor===actor&&typeof d.batchId==='string'&&Array.isArray(d.rows)&&d.rows.length<=3000&&!recorded(d.batchId);
- if(draftKey)try{const d=JSON.parse(localStorage.getItem(draftKey)||'null');if(validDraft(d)){rows.push(...d.rows);meta=d.meta||Object.create(null);batchId=d.batchId||batchId;branchId=d.branchId||branchId;if(validDraft(d.backup)&&d.backup.rows.length)backup=d.backup;}}catch{}
+ if(draftKey)try{const d=JSON.parse(localStorage.getItem(draftKey)||'null');if(validDraft(d)){rows.push(...d.rows);meta=d.meta||Object.create(null);batchId=d.batchId||batchId;branchId=d.branchId||branchId;defaultSection=d.defaultSection||'';if(validDraft(d.backup)&&d.backup.rows.length)backup=d.backup;}}catch{}
  if(!appState.branches?.some(b=>b.id===branchId))branchId=appState.branches?.[0]?.id||'';
  const branchInput=q('zs-branch');for(const b of appState.branches||[]){const o=document.createElement('option');o.value=b.id;o.textContent=b.name;if(b.id===branchId)o.setAttribute('selected','');branchInput.append(o);}
- function snapshot(){return {company,actor,rows:structuredClone(rows),meta:structuredClone(meta),batchId,branchId};}
+ const sections=()=>inventory.sections?.()||[];
+ const sectionInput=q('zs-default-section');
+ function syncSectionInput(){
+  if(!sections().some(sec=>sec.id===defaultSection))defaultSection='';
+  sectionInput.replaceChildren();const empty=document.createElement('option');empty.value='';empty.textContent='Elegir sección del lote';if(!defaultSection)empty.setAttribute('selected','');sectionInput.append(empty);
+  for(const sec of sections()){const opt=document.createElement('option');opt.value=sec.id;opt.textContent=sec.label;if(sec.id===defaultSection)opt.setAttribute('selected','');sectionInput.append(opt);}
+ }
+ syncSectionInput();
+ sectionInput.onchange=()=>{
+  if(saving||reviewing||draftAction)return;
+  if(live)stopLive('Cámara cerrada para cambiar la sección.');
+  const next=sectionInput.value||'';
+  defaultSection=sections().some(sec=>sec.id===next)?next:'';
+  for(const item of groupScans(rows)){
+   const key=modelKey(item.code,item.color),m=ensureMeta(key,item),found=matchShoeModel(appState,item.code,item.color);
+   if(!found.exact.length&&(!m.section||m.sectionFromDefault)){m.section=defaultSection;m.sectionFromDefault=true;}
+  }
+  invalidateReview();paint();
+  q('zs-save-status').textContent=defaultSection?'Sección del lote: '+sections().find(sec=>sec.id===defaultSection).label+'. Se respetan los cambios individuales.':'Sección automática desactivada.';
+ };
+ function snapshot(){return {company,actor,rows:structuredClone(rows),meta:structuredClone(meta),batchId,branchId,defaultSection};}
  function writeDraft(current,saved){
   if(!draftKey)return true;
   try{localStorage.setItem(draftKey,JSON.stringify({...current,backup:saved}));return true;}
   catch{q('zs-save-status').textContent='No se pudo guardar el respaldo local. Descarga el CSV antes de salir.';return false;}
  }
- function persist(){draftPersisted=writeDraft({company,actor,rows,meta,batchId,branchId},backup);return draftPersisted;}
+ function persist(){draftPersisted=writeDraft({company,actor,rows,meta,batchId,branchId,defaultSection},backup);return draftPersisted;}
  function resetAfterDraft(){
   editKey='';detailKey='';lastModel='';latestRow=null;noticeTarget=null;lockedLabel='';skipSig='';clearFields();q('zs-hit').hidden=true;q('zs-new-photo').hidden=true;q('zs-new-camera').hidden=true;invalidateReview();paint();controls();
  }
@@ -165,12 +186,12 @@ export function shoeScannerView(appState={},inventory={}){
   if(!draftAction||saving||reviewing||appState.currentCompany!==company)return;
   if(actionToken()!==draftActionToken){cancelDraftAction();q('zs-save-status').textContent='El lote cambió. Vuelve a confirmar la operación.';return;}
   const action=draftAction,current=snapshot();let next,saved;
-  if(action==='clear'&&rows.length){saved=current;next={company,actor,rows:[],meta:{},batchId:freshBatchId(),branchId};}
+  if(action==='clear'&&rows.length){saved=current;next={company,actor,rows:[],meta:{},batchId:freshBatchId(),branchId,defaultSection};}
   else if(action==='restore'&&backup&&validDraft(backup)&&backup.rows.length){next=structuredClone(backup);if(!appState.branches?.some(b=>b.id===next.branchId))next.branchId=appState.currentBranch||appState.branches?.[0]?.id||'';saved=rows.length?current:null;}
   else{cancelDraftAction();return;}
   // Persist the new draft AND its rollback together before mutating the view.
   if(!writeDraft(next,saved))return;
-  rows.splice(0,rows.length,...next.rows);meta=next.meta||Object.create(null);batchId=next.batchId;branchId=next.branchId;backup=saved;draftAction='';draftActionToken='';q('zs-draft-review').hidden=true;
+  rows.splice(0,rows.length,...next.rows);meta=next.meta||Object.create(null);batchId=next.batchId;branchId=next.branchId;defaultSection=next.defaultSection||'';syncSectionInput();backup=saved;draftAction='';draftActionToken='';q('zs-draft-review').hidden=true;
   for(const o of branchInput.options||[])o.selected=o.value===branchId;
   resetAfterDraft();q('zs-save-status').textContent=action==='clear'?'✓ Lote eliminado. Puedes recuperar el anterior.':'✓ Lote recuperado: '+rows.length+' pares.';
  };
@@ -191,7 +212,7 @@ export function shoeScannerView(appState={},inventory={}){
   q('zs-new-label').textContent=(match?'Otro modelo/color':'Modelo o color nuevo')+': '+r.code+' · '+r.color+'. ¿Agregar foto?';
  }
  function hit(r){const count=rows.filter(x=>labelKey(x)===labelKey(r)).length;const found=matchShoeModel(appState,r.code,r.color);q('zs-hit').hidden=false;q('zs-hit').textContent='✓ '+r.code+' · '+r.color+' · MX '+r.size+' · '+count+' en lote'+(count>1?' (otra caja igual)':'')+(found.exact.length===1?' · Ya existe en inventario':'');notifyModel(r);}
- function ensureMeta(key,r){return meta[key]||=( {name:'Modelo '+r.code+' · '+r.color,section:'',price:'',cost:'',brand:'',confirmNew:false} );}
+ function ensureMeta(key,r){return meta[key]||=( {name:'Modelo '+r.code+' · '+r.color,section:defaultSection,sectionFromDefault:true,price:'',cost:'',brand:'',confirmNew:false} );}
  function invalidateReview(){reviewing=false;q('zs-save-review').hidden=true;}
 
  const say=t=>{if(active)status.textContent=t;};
@@ -485,9 +506,9 @@ export function shoeScannerView(appState={},inventory={}){
  function node(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;}
  function button(label,fn){const b=node('button',label,'btn ghost');b.type='button';b.onclick=fn;return b;}
  function formInput(parent,label,value,onchange,extra={}){const l=node('label',label,'zs-field'),input=node('input');input.value=value??'';Object.assign(input,extra);input.onfocus=()=>{if(live)stopLive('Cámara cerrada para editar el lote.');};input.oninput=()=>{onchange(input.value);invalidateReview();persist();};l.append(input);parent.append(l);return input;}
- function photoChoose(key,camera){if(!key||saving)return;photoTarget=key;stopLive('Cámara pausada para fotografiar el zapato.');q(camera?'zs-product-camera':'zs-product-gallery').click();}
+ function photoChoose(key,camera){if(!key||saving)return;photoTarget={key,batchId};stopLive('Cámara pausada para fotografiar el zapato.');q(camera?'zs-product-camera':'zs-product-gallery').click();}
  q('zs-new-camera').onclick=()=>photoChoose(noticeTarget,true);q('zs-new-gallery').onclick=()=>photoChoose(noticeTarget,false);q('zs-new-skip').onclick=()=>{q('zs-new-photo').hidden=true;q('zs-new-camera').hidden=true;};
- for(const id of ['zs-product-camera','zs-product-gallery'])q(id).onchange=async e=>{const file=e.target.files?.[0],key=photoTarget;e.target.value='';if(!file||!key)return;try{if(file.size>20*1024*1024)throw Error('La foto supera 20 MB.');const img=await imageFromFile(file),out=document.createElement('canvas'),k=Math.min(1,640/Math.max(img.width,img.height));out.width=Math.round(img.width*k);out.height=Math.round(img.height*k);out.getContext('2d').drawImage(img,0,0,out.width,out.height);let data=out.toDataURL('image/jpeg',.65);if(data.length>120000){out.width=Math.round(out.width*.67);out.height=Math.round(out.height*.67);out.getContext('2d').drawImage(img,0,0,out.width,out.height);data=out.toDataURL('image/jpeg',.55);}if(data.length>160000)throw Error('La foto es demasiado grande; usa otra.');if(!active)return;const r=rows.find(x=>modelKey(x.code,x.color)===key);if(!r)return;ensureMeta(key,r).image=data;invalidateReview();detailKey=key;paint();q('zs-new-photo').hidden=true;q('zs-new-camera').hidden=true;say('Foto del modelo/color guardada en el borrador.');}catch(err){say(err.message||'No pude preparar la foto.');}};
+ for(const id of ['zs-product-camera','zs-product-gallery'])q(id).onchange=async e=>{const file=e.target.files?.[0],target=photoTarget,key=target?.key;e.target.value='';if(!file||!key)return;try{if(file.size>20*1024*1024)throw Error('La foto supera 20 MB.');const img=await imageFromFile(file),out=document.createElement('canvas'),k=Math.min(1,640/Math.max(img.width,img.height));out.width=Math.round(img.width*k);out.height=Math.round(img.height*k);out.getContext('2d').drawImage(img,0,0,out.width,out.height);let data=out.toDataURL('image/jpeg',.65);if(data.length>120000){out.width=Math.round(out.width*.67);out.height=Math.round(out.height*.67);out.getContext('2d').drawImage(img,0,0,out.width,out.height);data=out.toDataURL('image/jpeg',.55);}if(data.length>160000)throw Error('La foto es demasiado grande; usa otra.');if(!active||target.batchId!==batchId||saving||draftAction)return;const r=rows.find(x=>modelKey(x.code,x.color)===key);if(!r)return;const m=ensureMeta(key,r),old=m.image;m.image=data;if(!persist()){if(old===undefined)delete m.image;else m.image=old;say('No se pudo guardar la foto en el borrador. Libera espacio e inténtalo de nuevo.');return;}invalidateReview();paint();q('zs-new-photo').hidden=true;q('zs-new-camera').hidden=true;say('Foto del modelo/color guardada en el borrador.');}catch(err){say(err.message||'No pude preparar la foto.');}};
  function paint(){
   if(latestRow&&!rows.includes(latestRow)){latestRow=null;lockedLabel='';if(aiReadAdded)clearFields();q('zs-hit').hidden=true;controls();}
   if(noticeTarget&&!rows.some(r=>modelKey(r.code,r.color)===noticeTarget)){q('zs-new-photo').hidden=true;q('zs-new-camera').hidden=true;noticeTarget=null;}
@@ -511,19 +532,29 @@ export function shoeScannerView(appState={},inventory={}){
     mini('Quitar',()=>{for(let i=rows.length-1;i>=0;i--)if(labelKey(rows[i])===k)rows.splice(i,1);editKey='';detailKey='';invalidateReview();paint();}),
     mini('Cerrar',()=>{editKey='';detailKey='';paint();}));box.append(actions);
    // Product metadata is separate from the compact label rows; shared across sizes.
-   const details=node('details',null,'zs-product-details'),sum=node('summary',exact?'Datos y foto del producto':'Datos del producto nuevo y foto');details.append(sum);details.open=detailKey===key;details.ontoggle=()=>{detailKey=details.open?key:'';};
+   const details=node('details',null,'zs-product-details'),sum=node('summary',exact?'Datos del producto':'Datos del producto nuevo');details.append(sum);details.open=detailKey===key;details.ontoggle=()=>{detailKey=details.open?key:'';};
    const info=node('div',null,'zs-expand');info.style.padding='9px 0 0';info.style.borderTop='0';
    const msg=found.exact.length>1?'Hay más de un registro exacto. Resuelve el duplicado en Productos.':exact?'Ya registrado: '+exact.product.name:'Completa los datos una sola vez por modelo y color.';
    info.append(node('small',msg,'zs-detail'));
    if(found.aliases.length&&!exact)info.append(node('small','Clave similar con ceros diferentes. No se combinará automáticamente.','zs-detail'));
    const photo=m.image||(exact?.variantColor?exact.product.colorImages?.[exact.variantColor]:exact?.product.image);
-   const photos=node('div',null,'zs-actions');if(photo&&/^(data:image\/(?:jpeg|png|webp);base64,|https:\/\/)/i.test(photo)){const img=node('img',null,'zs-modelphoto');img.src=photo;img.alt='Foto del modelo y color';info.append(img);}
-   photos.append(mini(photo?'Cambiar foto':'📷 Foto',()=>photoChoose(key,true),true),mini('Galería',()=>photoChoose(key,false)));
-   if(m.image)photos.append(mini('Quitar foto nueva',()=>{delete m.image;invalidateReview();detailKey=key;paint();}));info.append(photos);
+   const photos=node('div',null,'zs-actions');if(photo&&/^(data:image\/(?:jpeg|png|webp);base64,|https:\/\/)/i.test(photo)){const img=node('img',null,'zs-modelphoto');img.src=photo;img.alt='Foto del modelo y color';photos.append(img);}
+   const chooseRowPhoto=camera=>{
+    if(values.code!==item.code||values.color!==item.color||values.size!==item.size||values.quantity!==String(item.quantity)){
+     q('zs-save-status').textContent='Primero guarda los cambios del renglón; después agrega la foto.';q('zs-save-status').scrollIntoView?.({block:'center'});return;
+    }
+    photoChoose(key,camera);
+   };
+   photos.append(mini(photo?'📷 Cambiar foto':'📷 Foto del zapato',()=>chooseRowPhoto(true),true),mini('Galería',()=>chooseRowPhoto(false)));
+   if(m.image)photos.append(mini('Quitar foto nueva',()=>{delete m.image;invalidateReview();paint();}));
+   const photoBlock=node('div',null,'zs-product-details');photoBlock.append(photos,node('small','Una foto para todas las tallas de este modelo y color.','zs-subtle'));box.append(photoBlock);
+   if(exact){const sec=sections().find(s=>s.id===exact.product.section);if(sec)box.append(node('small','Sección: '+sec.label,'zs-subtle'));}
+   else if(m.section){const sec=sections().find(s=>s.id===m.section);if(sec)box.append(node('small','Sección: '+sec.label,'zs-subtle'));}
+
    if(!exact&&found.exact.length===0&&inventory.receive){
     const productFields=node('div',null,'zs-edit');formInput(productFields,'Nombre',m.name,v=>m.name=v,{maxLength:120});formInput(productFields,'Marca (opcional)',m.brand,v=>m.brand=v,{maxLength:80});
     const section=node('label','Sección','zs-field'),sel=node('select',null,'zs-select');const opt=node('option','Elegir sección');opt.value='';sel.append(opt);
-    for(const sec of inventory.sections?.()||[]){const o=node('option',sec.label);o.value=sec.id;if(sec.id===m.section)o.setAttribute('selected','');sel.append(o);}sel.onchange=()=>{m.section=sel.value;invalidateReview();persist();};section.append(sel);productFields.append(section);
+    for(const sec of inventory.sections?.()||[]){const o=node('option',sec.label);o.value=sec.id;if(sec.id===m.section)o.setAttribute('selected','');sel.append(o);}sel.onchange=()=>{m.section=sel.value;m.sectionFromDefault=false;invalidateReview();persist();};section.append(sel);productFields.append(section);
     formInput(productFields,'Precio venta MXN',m.price,v=>m.price=v,{type:'number',min:'0.01',step:'0.01'});formInput(productFields,'Costo MXN',m.cost,v=>m.cost=v,{type:'number',min:'0',step:'0.01'});info.append(productFields);
     if(found.same.length||found.aliases.length){const l=node('label','', 'zs-check'),ch=node('input');ch.type='checkbox';ch.checked=!!m.confirmNew;ch.onchange=()=>{m.confirmNew=ch.checked;invalidateReview();persist();};l.append(ch,node('span','Confirmo que es un modelo/color distinto.'));info.append(l);}
    }
@@ -532,7 +563,7 @@ export function shoeScannerView(appState={},inventory={}){
   q('zs-undo').disabled=q('zs-export').disabled=!rows.length||!!draftAction||saving;
   q('zs-clear-all').disabled=!rows.length||!!draftAction||saving||reviewing;
   q('zs-restore-all').disabled=!backup||!validDraft(backup)||!backup.rows.length||!!draftAction||saving||reviewing;
-  q('zs-import').disabled=!!draftAction||saving||reviewing;branchInput.disabled=!!draftAction||saving||reviewing;
+  q('zs-import').disabled=!!draftAction||saving||reviewing;branchInput.disabled=sectionInput.disabled=!!draftAction||saving||reviewing;
   q('zs-save').disabled=!rows.length||!inventory.receive||!inventory.canSave?.()||saving||!!draftAction;
   persist();
  }

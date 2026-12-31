@@ -1,5 +1,5 @@
 {
-  "version": "2.93.37",
+  "version": "2.93.38",
   "date": "2026-12-31",
-  "notes": ["Eliminar y recuperar borrador con confirmación, reintentar lectura con recuadro nuevo, captura manual y Guardar y siguiente sin duplicar pares."]
+  "notes": ["Sección para productos nuevos desde el inicio del lote, foto y galería visibles al editar; fotos y sección guardadas con el inventario."]
 }
