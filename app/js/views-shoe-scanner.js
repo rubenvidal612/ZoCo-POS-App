@@ -41,6 +41,7 @@ export function shoeScannerView(appState={},inventory={}){
  .zs-root .btn{color:#18283d!important;background:#f2f5f9!important;border:1px solid #dfe7ef!important;border-radius:9px!important;box-shadow:none!important;min-height:42px;font-size:13px;font-weight:750}
  .zs-root #zs-live-start,.zs-root #zs-ai-now,.zs-root #zs-next{background:var(--zs-orange)!important;color:white!important;border-color:var(--zs-orange)!important}
  .zs-root #zs-add{background:var(--zs-green)!important;color:white!important;border-color:var(--zs-green)!important;min-height:43px!important}
+ .zs-root #zs-save-next{background:#087b58!important;color:white!important;border-color:#087b58!important;min-height:43px!important}.zs-root #zs-save-next[data-correcting="true"]{background:#2356a2!important;color:white!important;border-color:#2356a2!important}.zs-root #zs-manual{background:#e7f0ff!important;color:#2356a2!important;border-color:#bdd1f2!important}.zs-root .zs-correction-actions{flex-wrap:wrap}.zs-root .zs-correction-actions #zs-add,.zs-root .zs-correction-actions #zs-save-next{flex:1 1 125px;min-width:0;padding:9px 6px;line-height:1.2}
  .zs-root #zs-add[data-correcting="true"]{background:#e7f0ff!important;color:#2356a2!important;border-color:#bdd1f2!important}
  .zs-root #zs-save,.zs-root #zs-save-final{background:#087b58!important;color:white!important;border-color:#087b58!important;min-height:46px!important;font-size:14px}
  .zs-root #zs-hybrid-ai,.zs-root #zs-ai,.zs-root #zs-repeat,.zs-root #zs-edit-last,.zs-root #zs-export,.zs-root #zs-undo,.zs-root #zs-import{background:#e7f0ff!important;color:#2356a2!important;border-color:#bdd1f2!important}
@@ -62,6 +63,7 @@ export function shoeScannerView(appState={},inventory={}){
  .zs-root #zs-count{padding:5px 10px;border-radius:18px;background:#fff2e6;color:#9a3412;font-size:13px;font-weight:800;white-space:nowrap}
  .zs-root #zs-photo-fallback,.zs-root #zs-settings,.zs-root #zs-ai-preview{font-size:12px;color:#5b6f85}
  .zs-root #zs-ai-preview summary,.zs-root #zs-photo-fallback summary,.zs-root #zs-settings summary{cursor:pointer;font-weight:700;padding:6px 0}
+ .zs-root #zs-clear-all,.zs-root #zs-clear-confirm[data-action='clear']{background:#fff0ef!important;color:#a12822!important;border:1px solid #f2b7b0!important}.zs-root #zs-clear-confirm[data-action='clear']{background:#a12822!important;color:white!important}.zs-root #zs-restore-all,.zs-root #zs-retry,.zs-root #zs-retry-photo{background:#e7f0ff!important;color:#2356a2!important;border-color:#bdd1f2!important}.zs-root #zs-draft-review{border:1px solid #eab4a9;background:#fff7f4;border-radius:10px;padding:10px;display:grid;gap:7px}.zs-root #zs-draft-review[data-action='restore']{background:#f0f6ff;border-color:#bdd1f2}.zs-root #zs-clear-confirm[data-action='restore']{background:#2356a2!important;color:white!important;border-color:#2356a2!important}
  .zs-root [disabled]{opacity:.55!important;cursor:not-allowed!important}.zs-root :focus-visible{outline:3px solid #2356a2;outline-offset:2px}
  @media(max-width:360px){.zs-root .zs-control-grid{padding:6px;gap:5px}.zs-root .zs-choice button{font-size:11px}.zs-root .zs-field input{font-size:13px;padding:6px}.zs-root .zs-compact button.zs-summary{font-size:13px}.zs-root #zs-new-camera{font-size:12px}}
  </style>
@@ -78,16 +80,16 @@ export function shoeScannerView(appState={},inventory={}){
  <button type="button" class="btn orange" id="zs-live-start" style="min-height:54px">📷 Abrir cámara y escanear</button>
  <div id="zs-live-panel" hidden>
   <div class="zs-video-box"><video id="zs-video" playsinline autoplay muted></video><div id="zs-guide" class="zs-guide" aria-hidden="true"></div><span class="zs-video-label" id="zs-video-label">Encuadra una etiqueta</span></div>
-  <div class="zs-buttons" style="margin-top:10px"><button type="button" class="btn orange" id="zs-ai-now" hidden>✨ Leer caja con IA</button><button type="button" class="btn" id="zs-hybrid-ai" hidden>✨ Leer con IA</button><button type="button" class="btn ghost" id="zs-ai-pause" hidden>Pausar IA</button><button type="button" class="btn ghost" id="zs-review">Pausar y revisar</button><button type="button" class="btn ghost" id="zs-next" hidden>Escanear otra caja</button><button type="button" class="btn ghost" id="zs-repeat" hidden>Otra caja igual +1</button><button type="button" class="btn ghost" id="zs-stop">Cerrar cámara</button></div>
+  <div class="zs-buttons" style="margin-top:10px"><button type="button" class="btn orange" id="zs-ai-now" hidden>✨ Leer caja con IA</button><button type="button" class="btn" id="zs-hybrid-ai" hidden>✨ Leer con IA</button><button type="button" class="btn ghost" id="zs-ai-pause" hidden>Pausar IA</button><button type="button" class="btn ghost" id="zs-review">Pausar y revisar</button><button type="button" class="btn ghost" id="zs-next" hidden>Escanear otra caja</button><button type="button" class="btn ghost" id="zs-retry" hidden>↻ Reintentar lectura</button><button type="button" class="btn ghost" id="zs-repeat" hidden>Otra caja igual +1</button><button type="button" class="btn ghost" id="zs-stop">Cerrar cámara</button></div>
  </div>
  <div id="zs-confirm" style="display:grid;gap:9px;padding:12px 0 6px;border-top:1px solid #94a3b844">
  <div id="zs-hit" class="zs-hit" hidden role="status" aria-live="polite"></div><button id="zs-edit-last" type="button" class="zs-mini action" hidden>✎ Editar última caja</button>
- <h3 id="zs-confirm-title" style="margin:0;font-size:18px">Confirma los datos de esta caja</h3>
+ <div class="zs-row"><h3 id="zs-confirm-title" style="margin:0;font-size:18px">Confirma los datos de esta caja</h3><button type="button" id="zs-manual" class="zs-mini action">✎ Captura manual</button></div>
  <div class="zs-fields">${field('zs-code','Clave / estilo','Sin leer','maxlength="32" autocomplete="off"')}${field('zs-color','Color','Sin leer','maxlength="64" autocomplete="off"')}${field('zs-size','Talla MX','Sin leer','inputmode="decimal" maxlength="4" autocomplete="off"')}</div>
  <small id="zs-warning" class="zs-detail">Revisa clave, color completo y talla MX.</small>
- <div class="zs-correction-actions"><button type="button" class="btn orange" id="zs-add" style="min-height:48px">✓ Confirmar y sumar 1 par</button><button type="button" id="zs-new-camera" class="zs-mini action" hidden>📷 Foto</button><button type="button" id="zs-cancel-correction" class="zs-mini" hidden>Cancelar</button></div>
+ <div class="zs-correction-actions"><button type="button" class="btn orange" id="zs-add" style="min-height:48px">✓ Confirmar y sumar 1 par</button><button type="button" id="zs-save-next" class="btn orange">Guardar y siguiente →</button><button type="button" id="zs-new-camera" class="zs-mini action" hidden>📷 Foto</button><button type="button" id="zs-cancel-correction" class="zs-mini" hidden>Cancelar</button></div>
  <div id="zs-new-photo" hidden style="display:grid;gap:6px;padding:9px;border:1px solid #94a3b844;border-radius:9px"><small id="zs-new-label" style="font-weight:700"></small><div class="zs-photo-actions"><button class="zs-mini" type="button" id="zs-new-gallery">Galería</button><button class="zs-mini" type="button" id="zs-new-skip">Después</button></div></div>
- <button type="button" id="zs-ai" class="btn ghost" disabled style="min-height:44px">✨ Leer con IA</button>
+ <button type="button" id="zs-ai" class="btn ghost" disabled style="min-height:44px">✨ Leer con IA</button><button type="button" id="zs-retry-photo" class="btn ghost" hidden>↻ Reintentar lectura</button>
  <small class="zs-detail" id="zs-ai-cost">IA opcional: consulta solo el recuadro y puede consumir saldo.</small>
  <div id="zs-status" role="status" aria-live="polite" style="line-height:1.4;color:var(--muted);font-size:13px">La primera lectura descarga el lector local.</div>
  <details id="zs-ai-preview" hidden><summary>Ver recuadro consultado con IA</summary><canvas id="zs-ai-crop" style="width:100%;max-height:130px;object-fit:contain;border-radius:9px;background:#111827"></canvas></details>
@@ -110,6 +112,8 @@ export function shoeScannerView(appState={},inventory={}){
  <h3 class="zs-lot-title">Lote por guardar <span id="zs-count">0 pares</span></h3>
  <small class="zs-detail">Toca cualquier renglón para editarlo o agregar la foto y los datos del producto.</small><div id="zs-list" class="zs-result"><small class="zs-detail">Aún no hay cajas en el lote.</small></div>
  <div class="zs-buttons"><button type="button" id="zs-undo" class="btn ghost" disabled>Deshacer último</button><button type="button" id="zs-export" class="btn ghost" disabled>Descargar CSV</button><button type="button" id="zs-import" class="btn ghost">Recuperar lote CSV</button><input type="file" accept=".csv,text/csv" id="zs-import-input" hidden></div>
+ <div class="zs-buttons"><button type="button" id="zs-clear-all" class="btn ghost" disabled>Eliminar todo</button><button type="button" id="zs-restore-all" class="btn ghost" disabled>Recuperar lote anterior</button></div>
+ <div id="zs-draft-review" hidden role="alert"><strong id="zs-draft-question"></strong><small id="zs-draft-explanation" class="zs-detail"></small><div class="zs-buttons"><button type="button" id="zs-clear-cancel" class="btn ghost">Cancelar</button><button type="button" id="zs-clear-confirm" class="btn">Confirmar</button></div></div>
  <label class="zs-field">Sucursal donde sumarás los pares <select id="zs-branch" class="zs-select"></select></label>
  <button type="button" id="zs-save" class="btn orange" style="min-height:50px" disabled>Revisar y guardar en inventario</button>
  <div id="zs-save-review" class="zs-group" hidden><strong id="zs-save-summary"></strong><small class="zs-detail">Esta operación SUMA a las existencias actuales; no reemplaza el conteo. Verifica la sucursal y que estos pares no estén registrados todavía.</small><div class="zs-buttons"><button type="button" id="zs-save-cancel" class="btn ghost">Volver a revisar</button><button type="button" id="zs-save-final" class="btn orange">Confirmar entrada</button></div></div>
@@ -121,14 +125,55 @@ export function shoeScannerView(appState={},inventory={}){
  let image=null,selection=null,drag=null,worker=null,busy=false,active=true,seq=0,rotation=0;
  let stream=null,opening=false,live=false,paused=false,liveTimer=null,pauseRequested=false,lastReading=null,lastKey='',same=0,passes=0;
  let aiBusy=false,aiFrame=null,aiController=null,engine='hybrid',aiReadAdded=false,aiAttempts=0,unclearPasses=0,fallbackUsed=false,pauseKind='',skipSig='';
- let aiWatchTimer=null,aiAutoArmed=false,aiLastSig=null,aiSample=null,aiStableCount=0,aiLastRequestAt=0;
+ let aiWatchTimer=null,aiAutoArmed=false,aiLastSig=null,aiSample=null,aiStableCount=0,aiLastRequestAt=0,lastReadEngine='local';
  const company=appState.currentCompany,actor=appState.user?.id;
  const draftKey=company&&actor?'zoco.shoeScanDraft.v2:'+encodeURIComponent(company)+':'+encodeURIComponent(actor):null;
- let meta=Object.create(null),batchId=globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random(),branchId=appState.currentBranch||'',saving=false,reviewing=false,photoTarget=null,noticeTarget=null,lastModel='',lockedLabel='',emptyPasses=0,latestRow=null,audioCtx=null,editKey='',detailKey='',lastRepeatTime=0;
- if(draftKey)try{const d=JSON.parse(localStorage.getItem(draftKey)||'null');if(d?.company===company&&d.actor===actor&&Array.isArray(d.rows)&&d.rows.length<=3000&&!appState.adjustments?.some(a=>a.scanBatchId===d.batchId)){rows.push(...d.rows);meta=d.meta||Object.create(null);batchId=d.batchId||batchId;branchId=d.branchId||branchId;}}catch{}
+ let meta=Object.create(null),batchId=globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random(),branchId=appState.currentBranch||'',saving=false,reviewing=false,photoTarget=null,noticeTarget=null,lastModel='',lockedLabel='',emptyPasses=0,latestRow=null,audioCtx=null,editKey='',detailKey='',lastRepeatTime=0,draftAction='',draftActionToken='',backup=null,draftPersisted=true;
+ function freshBatchId(){return globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random();}
+ const recorded=id=>!!appState.adjustments?.some(a=>a.scanBatchId===id);
+ const validDraft=d=>d?.company===company&&d.actor===actor&&typeof d.batchId==='string'&&Array.isArray(d.rows)&&d.rows.length<=3000&&!recorded(d.batchId);
+ if(draftKey)try{const d=JSON.parse(localStorage.getItem(draftKey)||'null');if(validDraft(d)){rows.push(...d.rows);meta=d.meta||Object.create(null);batchId=d.batchId||batchId;branchId=d.branchId||branchId;if(validDraft(d.backup)&&d.backup.rows.length)backup=d.backup;}}catch{}
  if(!appState.branches?.some(b=>b.id===branchId))branchId=appState.branches?.[0]?.id||'';
  const branchInput=q('zs-branch');for(const b of appState.branches||[]){const o=document.createElement('option');o.value=b.id;o.textContent=b.name;if(b.id===branchId)o.setAttribute('selected','');branchInput.append(o);}
- function persist(){if(!draftKey)return;try{localStorage.setItem(draftKey,JSON.stringify({company,actor,rows,meta,batchId,branchId}));}catch{q('zs-save-status').textContent='No se pudo conservar el borrador local. Descarga el CSV antes de salir.';}}
+ function snapshot(){return {company,actor,rows:structuredClone(rows),meta:structuredClone(meta),batchId,branchId};}
+ function writeDraft(current,saved){
+  if(!draftKey)return true;
+  try{localStorage.setItem(draftKey,JSON.stringify({...current,backup:saved}));return true;}
+  catch{q('zs-save-status').textContent='No se pudo guardar el respaldo local. Descarga el CSV antes de salir.';return false;}
+ }
+ function persist(){draftPersisted=writeDraft({company,actor,rows,meta,batchId,branchId},backup);return draftPersisted;}
+ function resetAfterDraft(){
+  editKey='';detailKey='';lastModel='';latestRow=null;noticeTarget=null;lockedLabel='';skipSig='';clearFields();q('zs-hit').hidden=true;q('zs-new-photo').hidden=true;q('zs-new-camera').hidden=true;invalidateReview();paint();controls();
+ }
+ function actionToken(){return JSON.stringify([batchId,rows.length,backup?.batchId||'',backup?.rows?.length||0]);}
+ function cancelDraftAction(){draftAction='';draftActionToken='';q('zs-draft-review').hidden=true;paint();controls();}
+ function showDraftAction(action){
+  if(saving||reviewing||draftAction||appState.currentCompany!==company)return;
+  if(unsavedCorrection()){say('Guarda o cancela la corrección antes de modificar el lote.');q('zs-confirm').scrollIntoView?.({block:'center'});return;}
+  if(action==='clear'&&!rows.length)return;
+  if(action==='restore'&&(!backup||!validDraft(backup)||!backup.rows.length))return;
+  stopLive('Cámara cerrada para revisar el lote.');editKey='';detailKey='';draftAction=action;draftActionToken=actionToken();
+  q('zs-draft-review').hidden=false;q('zs-draft-review').dataset.action=action;q('zs-clear-confirm').dataset.action=action;
+  q('zs-draft-question').textContent=action==='clear'?'¿Eliminar todo el lote de '+rows.length+' '+(rows.length===1?'par':'pares')+'?':'¿Recuperar el lote anterior de '+backup.rows.length+' '+(backup.rows.length===1?'par':'pares')+'?';
+  q('zs-draft-explanation').textContent=action==='clear'?'Solo se elimina el borrador de esta pantalla, no existencias. Podrás recuperarlo antes de guardar otro lote. Se conserva el último lote eliminado.':rows.length?'El lote actual quedará como respaldo; no se combinarán los conteos.':'Se recuperarán las cajas, datos y fotos del borrador anterior. No cambia las existencias.';
+  q('zs-clear-confirm').textContent=action==='clear'?'Sí, eliminar todo':'Sí, recuperar lote';paint();controls();
+ }
+ q('zs-clear-all').onclick=()=>showDraftAction('clear');
+ q('zs-restore-all').onclick=()=>showDraftAction('restore');
+ q('zs-clear-cancel').onclick=cancelDraftAction;
+ q('zs-clear-confirm').onclick=()=>{
+  if(!draftAction||saving||reviewing||appState.currentCompany!==company)return;
+  if(actionToken()!==draftActionToken){cancelDraftAction();q('zs-save-status').textContent='El lote cambió. Vuelve a confirmar la operación.';return;}
+  const action=draftAction,current=snapshot();let next,saved;
+  if(action==='clear'&&rows.length){saved=current;next={company,actor,rows:[],meta:{},batchId:freshBatchId(),branchId};}
+  else if(action==='restore'&&backup&&validDraft(backup)&&backup.rows.length){next=structuredClone(backup);if(!appState.branches?.some(b=>b.id===next.branchId))next.branchId=appState.currentBranch||appState.branches?.[0]?.id||'';saved=rows.length?current:null;}
+  else{cancelDraftAction();return;}
+  // Persist the new draft AND its rollback together before mutating the view.
+  if(!writeDraft(next,saved))return;
+  rows.splice(0,rows.length,...next.rows);meta=next.meta||Object.create(null);batchId=next.batchId;branchId=next.branchId;backup=saved;draftAction='';draftActionToken='';q('zs-draft-review').hidden=true;
+  for(const o of branchInput.options||[])o.selected=o.value===branchId;
+  resetAfterDraft();q('zs-save-status').textContent=action==='clear'?'✓ Lote eliminado. Puedes recuperar el anterior.':'✓ Lote recuperado: '+rows.length+' pares.';
+ };
  function unlockSound(){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;audioCtx ||= new A();audioCtx.resume?.().catch(()=>{});}catch{}}
  function beep(accepted=true){try{if(audioCtx?.state==='running'){const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=accepted?1050:720;g.gain.setValueAtTime(.13,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.13);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+.14);}navigator.vibrate?.(accepted?70:35);}catch{}}
  const modeFast=()=>q('zs-fast').checked;
@@ -151,7 +196,7 @@ export function shoeScannerView(appState={},inventory={}){
 
  const say=t=>{if(active)status.textContent=t;};
  const controls=()=>{
-  const scanning=live&&!paused,usesAI=engine==='ai',changing=aiBusy||opening||saving||reviewing;
+  const scanning=live&&!paused,usesAI=engine==='ai',changing=aiBusy||opening||saving||reviewing||!!draftAction;
   for(const [id,on] of [['zs-hybrid-mode',!usesAI],['zs-ai-mode',usesAI],['zs-normal-button',!modeFast()],['zs-fast-button',modeFast()]]){q(id).setAttribute('aria-pressed',String(on));q(id).disabled=changing;}
   q('zs-fast').disabled=changing;q('zs-auto-label').hidden=usesAI;q('zs-auto-fallback').disabled=changing;q('zs-continuous-label').hidden=!(usesAI&&modeFast());q('zs-continuous').disabled=changing;
   q('zs-instructions').textContent=usesAI?'Encuadra la etiqueta y toca Leer caja con IA.':'Encuadra una etiqueta. La lectura comienza sola.';
@@ -163,19 +208,23 @@ export function shoeScannerView(appState={},inventory={}){
   const correcting=aiReadAdded&&!!latestRow&&rows.includes(latestRow);
   q('zs-confirm-title').textContent=correcting?'Última caja · puedes editarla':'Confirma los datos de esta caja';
   q('zs-add').textContent=correcting?'✎ Guardar corrección':'✓ Confirmar y sumar 1 par';q('zs-add').dataset.correcting=String(correcting);
-  q('zs-add').disabled=busy||aiBusy||opening||(scanning&&!correcting)||saving||reviewing;
+  q('zs-add').disabled=busy||aiBusy||opening||(scanning&&!correcting)||saving||reviewing||!!draftAction;
+  q('zs-save-next').disabled=q('zs-add').disabled;q('zs-save-next').dataset.correcting=String(correcting);
+  q('zs-manual').textContent=correcting?'✎ Editar manual':'✎ Captura manual';q('zs-manual').disabled=opening||saving||reviewing||!!draftAction;
   for(const f of [code,color,size])f.disabled=(scanning&&!correcting)||opening||aiBusy||saving||reviewing;
   q('zs-cancel-correction').hidden=!correcting||!unsavedCorrection();
   q('zs-edit-last').hidden=!latestRow||!rows.includes(latestRow)||correcting;
   q('zs-edit-last').disabled=aiBusy||opening||saving||reviewing;
   for(const id of ['zs-reset','zs-rotate','zs-run'])q(id).disabled=busy||aiBusy||!image||live||(id==='zs-run'&&aiReadAdded);
   q('zs-run').textContent=usesAI?'✨ Leer selección con IA':'🔎 Leer selección';
-  q('zs-live-start').hidden=live;q('zs-live-start').disabled=opening||busy||aiBusy;q('zs-live-panel').hidden=!live;
+  q('zs-live-start').hidden=live;q('zs-live-start').disabled=opening||busy||aiBusy||!!draftAction;q('zs-live-panel').hidden=!live;
   q('zs-ai-now').hidden=!(usesAI&&live&&!paused);q('zs-ai-now').disabled=aiBusy||opening||saving||reviewing;q('zs-ai-now').textContent=aiAutoArmed?'✨ Leer ahora':continuousAi()?'✨ Iniciar IA rápida':'✨ Leer caja con IA';
   q('zs-ai-pause').hidden=!(continuousAi()&&live&&aiAutoArmed&&!aiBusy);q('zs-ai-pause').textContent=paused?'Reanudar IA':'Pausar IA';q('zs-ai-pause').disabled=saving||reviewing||opening;
   q('zs-hybrid-ai').hidden=usesAI||!live||aiReadAdded;q('zs-hybrid-ai').disabled=aiBusy||opening||saving||reviewing;
   q('zs-review').hidden=paused||usesAI;q('zs-review').disabled=pauseRequested||aiBusy;
-  q('zs-next').hidden=!paused;q('zs-next').disabled=busy||aiBusy;q('zs-next').textContent=usesAI?'✨ Leer siguiente caja':'Escanear otra caja';
+  q('zs-next').hidden=!(paused||(!usesAI&&!modeFast()&&live&&lockedLabel));q('zs-next').disabled=busy||aiBusy;
+  q('zs-retry').hidden=!(live&&paused&&!aiReadAdded&&(pauseKind==='difficult'||pauseKind==='review'));q('zs-retry').disabled=busy||aiBusy||saving||reviewing||!!draftAction;
+  q('zs-retry-photo').hidden=!(image&&!live&&!aiReadAdded&&(pauseKind==='difficult'||pauseKind==='review'));q('zs-retry-photo').disabled=busy||aiBusy||saving||reviewing||!!draftAction;q('zs-next').textContent=usesAI?'✨ Leer siguiente caja':'Escanear otra caja';
   q('zs-ai').hidden=aiReadAdded||(live&&!usesAI)||(usesAI&&live&&!paused);q('zs-ai').disabled=aiBusy||opening||(!image&&!aiFrame&&!(live&&!paused))||aiReadAdded;q('zs-ai').textContent=aiBusy?'Consultando IA…':usesAI&&aiFrame?'Releer con IA (otra consulta)':'✨ Leer con IA';
   q('zs-repeat').hidden=!(live&&modeFast()&&lockedLabel&&latestRow&&(usesAI?aiReadAdded&&!aiBusy:!paused||pauseKind==='added'));q('zs-repeat').disabled=aiBusy||saving||reviewing;
   q('zs-guide').dataset.paused=String(paused&&!aiReadAdded);q('zs-video-label').textContent=aiBusy?'IA leyendo…':busy?(worker?'Leyendo etiqueta…':'Preparando lector…'):aiReadAdded?(aiAutoArmed&&!paused?'✓ Sumada · cambia de etiqueta':pauseKind==='user'?'IA pausada · reanuda cuando quieras':'✓ Sumada · siguiente caja'):paused?(pauseKind==='difficult'?'Lectura difícil · usa IA':'Revisa esta caja'):usesAI?'Lista · encuadra y lee':lockedLabel?'✓ Leída · cambia de caja':'Encuadra una etiqueta';
@@ -305,7 +354,7 @@ export function shoeScannerView(appState={},inventory={}){
   if(!active||!live||paused||busy||aiBusy||engine!=='hybrid')return;
   if(!stream?.getTracks().some(t=>t.readyState==='live')){stopLive('La cámara se detuvo. Puedes abrirla de nuevo.');return;}
   if(video.readyState<2||!video.videoWidth){scheduleLive(500);return;}
-  busy=true;controls();const token=++seq;let timer,reading=null,err=null,frame=null;
+  lastReadEngine='local';busy=true;controls();const token=++seq;let timer,reading=null,err=null,frame=null;
   try{
    frame=liveFrame();say(worker?'Leyendo la etiqueta… Mantén la cámara quieta.':'Cargando lector local por primera vez…');
    const task=(async()=>{const w=await getWorker(token);return readLabel(w,frame,passes%2===0?'11':'6');})();
@@ -332,14 +381,15 @@ export function shoeScannerView(appState={},inventory={}){
     }else if(meaningful&&unclearPasses>=2){
      await difficult(score===3?reading:lastReading||reading);
     }else say(meaningful?'Verificando lectura…':'Encuadra una sola etiqueta.');
-   }else if(pauseRequested||score===3){showCandidate(pauseRequested?lastReading:reading);}
+   }else if(!pauseRequested&&score===3&&lockedLabel&&(labelKey(p)===lockedLabel||labelKey(p)===skipSig)){lastReading=null;lastKey='';same=0;passes=0;unclearPasses=0;say('Caja ya guardada. Cambia de etiqueta; si es otra igual toca Escanear otra caja.');}
+   else if(pauseRequested||score===3){showCandidate(pauseRequested?lastReading:reading);}
    else if(meaningful&&unclearPasses>=2){await difficult(lastReading||reading);}
    else say('Buscando clave, color y talla…');
   }catch(e){if(active&&token===seq&&live){err=e;++seq;worker?.terminate();worker=null;busy=false;showCandidate(frame?{frame,parsed:{code:'',color:'',size:'',warnings:['El lector local tardó demasiado.'],format:'Lectura difícil'},text:''}:null);pauseKind='difficult';controls();say(e.message||'No se pudo leer. Usa IA o revisa manualmente.');}}
   finally{clearTimeout(timer);if(active&&token===seq){busy=false;controls();if(live&&!paused&&!err)scheduleLive();}}
  }
  async function startLive(){
-  if(!active||live||opening||busy||aiBusy||saving||reviewing)return;
+  if(!active||live||opening||busy||aiBusy||saving||reviewing||draftAction)return;
   if(!navigator.mediaDevices?.getUserMedia){say('Este navegador no permite cámara en vivo. Abre ZoCo en Chrome o usa foto/galería.');return;}
   unlockSound();opening=true;unclearPasses=0;fallbackUsed=false;pauseKind='';skipSig='';clearFields();image=null;canvas.hidden=true;selection=null;q('zs-photo-fallback').open=false;controls();say('Permite el acceso a la cámara trasera.');
   const token=++seq;
@@ -363,21 +413,21 @@ export function shoeScannerView(appState={},inventory={}){
  const onHidden=()=>{if(document.visibilityState==='hidden'&&(live||opening))stopLive('Cámara cerrada al salir de la pantalla.');};
  document.addEventListener('visibilitychange',onHidden);
  async function recognize(){
-  if(!image||busy||aiBusy||live)return;const token=++seq;busy=true;controls();say('Preparando lector local…');let timer;
+  if(!image||busy||aiBusy||live||draftAction)return;lastReadEngine='local';const token=++seq;busy=true;controls();say('Preparando lector local…');let timer;
   const task=async()=>{const w=await getWorker(token),mode=q('zs-mode').value;if(mode==='label')return {...await readLabel(w,crop(),'11'),mode};await w.setParameters({tessedit_pageseg_mode:mode==='label'?'11':'7',tessedit_char_whitelist:mode==='size'||mode==='short'?'0123456789.':mode==='code'?'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-':'',preserve_interword_spaces:'1'});const {data}=await w.recognize(crop());return {data,mode};};
   try{const {data,mode,parsed}=await Promise.race([task(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('La lectura tardó demasiado. Recorta una etiqueta más pequeña o escribe los datos.')),110000);})]);if(!active||token!==seq)return;raw.textContent=data.text||'No se detectó texto';
-   if(mode==='label'){const p=parsed||parseShoeLabel(data.text);code.value=p.code;color.value=p.color;size.value=p.size;warning.textContent=p.format+'. '+p.warnings.join(' ');}
+   if(mode==='label'){const p=parsed||parseShoeLabel(data.text);pauseKind=p.code&&p.color&&p.size?'review':'difficult';code.value=p.code;color.value=p.color;size.value=p.size;warning.textContent=p.format+'. '+p.warnings.join(' ');}
    else{const t=normalize(data.text).replace(/\n/g,' ').trim();if(mode==='size'){const v=exactSize(t);if(v)size.value=v;else warning.textContent='No se reconoció la talla. Escríbela o recorta otra vez.';}
     else if(mode==='short'){if(/^\d$/.test(t))size.value=String(20+Number(t));else warning.textContent='No se reconoció una talla abreviada.';}
     else if(mode==='code'){if(/^[A-Z0-9][A-Z0-9-]{0,31}$/.test(t))code.value=t;else warning.textContent='La clave necesita revisión.';}
     else if(mode==='color'){if(/^[A-Z][A-Z -]{1,63}$/.test(t))color.value=t;else warning.textContent='El color necesita revisión.';}}
    say('Lectura terminada. Revisa los campos antes de contar la caja. '+(data.confidence<70?'La lectura es poco clara; corrige los datos.':''));
-  }catch(e){if(active&&token===seq){++seq;worker?.terminate();worker=null;busy=false;say(e.message||'No pude leer la etiqueta. Escribe los datos manualmente.');controls();}}finally{clearTimeout(timer);if(active&&token===seq){busy=false;controls();}}
+  }catch(e){if(active&&token===seq){++seq;worker?.terminate();worker=null;busy=false;pauseKind='difficult';say(e.message||'No pude leer la etiqueta. Escribe los datos manualmente.');controls();}}finally{clearTimeout(timer);if(active&&token===seq){busy=false;controls();}}
  }
  // Each IA read is explicitly armed by a tap. Only the single cropped ROI
  // is sent; normal mode reviews, fast mode adds a complete result to the draft.
  async function recognizeWithAi({primary=false,automatic=false,frameOverride=null}={}){
-  if(!active||aiBusy||opening||saving||reviewing||!appState.superadmin)return;
+  if(!active||aiBusy||opening||saving||reviewing||draftAction||!appState.superadmin)return;
   if(automatic&&(!continuousAi()||!aiAutoArmed||!live||paused))return;
   const continuing=primary&&continuousAi()&&live,previousKey=lockedLabel,previousSkip=skipSig;
   if(aiReadAdded&&!continuing)return;
@@ -393,7 +443,7 @@ export function shoeScannerView(appState={},inventory={}){
   clearTimeout(liveTimer);liveTimer=null;const token=++seq;
   worker?.terminate();worker=null;busy=false;pauseRequested=false;if(live)paused=true;aiFrame=frame;
   const tenant=appState.currentCompany||'default',settings={...appState.settings},autoAdd=primary&&modeFast();
-  aiBusy=true;const controller=new AbortController();aiController=controller;controls();
+  lastReadEngine='ai';aiBusy=true;const controller=new AbortController();aiController=controller;controls();
   say('Verificando tu conexión de IA…');const timeout=setTimeout(()=>controller.abort(),45000);
   try{
    const thumb=q('zs-ai-crop'),scale=Math.min(1,500/Math.max(frame.width,frame.height));thumb.width=Math.max(1,Math.round(frame.width*scale));thumb.height=Math.max(1,Math.round(frame.height*scale));thumb.getContext('2d').drawImage(frame,0,0,thumb.width,thumb.height);q('zs-ai-preview').hidden=false;q('zs-ai-preview').open=false;
@@ -416,6 +466,19 @@ export function shoeScannerView(appState={},inventory={}){
   }catch(e){if(active&&token===seq){disarmAiWatch();pauseKind='difficult';say(controller.signal.aborted?'Lectura interrumpida. No se reintenta automáticamente. Revisa los datos antes de solicitar otra lectura.':e.message||'No pude leer con IA. Puedes corregir los campos manualmente.');}}
   finally{clearTimeout(timeout);if(active&&token===seq){aiBusy=false;aiController=null;controls();scheduleAiWatch();}}
  }
+ function retryRead(){
+  if(!active||busy||aiBusy||opening||saving||reviewing||draftAction||aiReadAdded)return;
+  if(live&&!paused)return;
+  if(!live&&!image)return;
+  unlockSound();const retryAi=engine==='ai'||lastReadEngine==='ai';const savedLock=lockedLabel;
+  disarmAiWatch();clearFields();lockedLabel=savedLock;pauseKind='';lastReading=null;lastKey='';same=0;passes=0;unclearPasses=0;emptyPasses=0;fallbackUsed=retryAi;
+  if(retryAi){
+   try{const frame=live?liveFrame():crop();recognizeWithAi({primary:true,frameOverride:frame});}
+   catch{pauseKind='difficult';controls();say('Mantén la caja en el recuadro y reintenta.');}
+  }else if(live){paused=false;pauseRequested=false;controls();say('Reintentando lectura de esta caja…');scheduleLive(200);}
+  else recognize();
+ }
+ q('zs-retry').onclick=retryRead;q('zs-retry-photo').onclick=retryRead;
  q('zs-ai').onclick=()=>recognizeWithAi({primary:engine==='ai'});
  q('zs-config-ai').onclick=()=>{if(aiBusy){say('Espera a que termine la consulta.');return;}persist();location.hash='#/ia-conectar';};
  q('zs-run').onclick=()=>engine==='ai'?recognizeWithAi({primary:true}):recognize();
@@ -435,7 +498,7 @@ export function shoeScannerView(appState={},inventory={}){
    const isOpen=editKey===k,isLatest=latestRow&&labelKey(latestRow)===k,card=node('div',null,'zs-compact'+(isOpen?' is-open':'')+(isLatest?' is-latest':''));
    const summary=node('button',null,'zs-summary');summary.type='button';summary.setAttribute('aria-expanded',String(isOpen));summary.setAttribute('aria-label',(isOpen?'Cerrar edición de ':'Editar ')+item.code+' '+item.color+' talla '+item.size);
    summary.append(node('strong',item.code+' · '+item.color+' · MX '+item.size),node('span',item.quantity+' '+(item.quantity===1?'par':'pares'),'zs-qty'),node('span',isOpen?'⌃':'⌄','zs-chevron'));
-   summary.onclick=()=>{if(saving||reviewing)return;if(isOpen){editKey='';detailKey='';}else{if(live)stopLive('Cámara cerrada para editar el lote.');editKey=k;detailKey='';}paint();};
+   summary.onclick=()=>{if(saving||reviewing||draftAction)return;if(isOpen){editKey='';detailKey='';}else{if(live)stopLive('Cámara cerrada para editar el lote.');editKey=k;detailKey='';}paint();};
    card.append(summary);list.append(card);
    if(!isOpen)continue;
    const box=node('div',null,'zs-expand'),fields=node('div',null,'zs-fields'),values={code:item.code,color:item.color,size:item.size,quantity:String(item.quantity)};
@@ -466,7 +529,11 @@ export function shoeScannerView(appState={},inventory={}){
    }
    details.append(info);box.append(details);card.append(box);
   }
-  q('zs-undo').disabled=q('zs-export').disabled=!rows.length;q('zs-save').disabled=!rows.length||!inventory.receive||!inventory.canSave?.()||saving;
+  q('zs-undo').disabled=q('zs-export').disabled=!rows.length||!!draftAction||saving;
+  q('zs-clear-all').disabled=!rows.length||!!draftAction||saving||reviewing;
+  q('zs-restore-all').disabled=!backup||!validDraft(backup)||!backup.rows.length||!!draftAction||saving||reviewing;
+  q('zs-import').disabled=!!draftAction||saving||reviewing;branchInput.disabled=!!draftAction||saving||reviewing;
+  q('zs-save').disabled=!rows.length||!inventory.receive||!inventory.canSave?.()||saving||!!draftAction;
   persist();
  }
  function validRow(r){const c=normalize(r.code),co=normalize(r.color),s=normalize(r.size);return /^[A-Z0-9][A-Z0-9-]{0,31}$/.test(c)&&/[A-Z]/.test(co)&&co.length<=64&&validSize(s)?{code:c,color:co,size:String(Number(s))}:null;}
@@ -490,20 +557,49 @@ export function shoeScannerView(appState={},inventory={}){
   f.onfocus=()=>{if(live&&aiAutoArmed&&aiReadAdded){suspendAiWatch();paused=true;pauseKind='edit';controls();say('Editando última caja. Guarda la corrección para continuar.');}};
   f.oninput=()=>{q('zs-cancel-correction').hidden=!unsavedCorrection();};
  }
- q('zs-add').onclick=()=>{
-  if(busy||aiBusy||opening||saving||reviewing||(live&&!paused&&!aiReadAdded))return;unlockSound();
+ function advanceAfterManualSave(){
+  if(!draftPersisted){say('Los datos siguen en el lote, pero no se pudo guardar el borrador en este dispositivo. Descarga el CSV antes de seguir.');return;}
+  // Never blindly send a paid request while the user still points at the
+  // just-confirmed box. Use the same local motion latch as continuous IA.
+  if(!live){clearFields();controls();say('✓ Guardado en el lote. Captura la siguiente caja.');return;}
+  if(engine==='ai'){
+   const sig=continuousAi()?(()=>{try{return frameSignature(liveFrame());}catch{return null;}})():null;
+   suspendAiWatch();
+   if(continuousAi()&&sig?.usable){aiLastSig=sig;aiAutoArmed=true;aiLastRequestAt=Date.now();paused=false;pauseKind='added';controls();say('✓ Guardado. Cambia de etiqueta; IA continua lista.');scheduleAiWatch(500);}
+   else{disarmAiWatch();clearFields();paused=false;pauseKind='';controls();say('✓ Guardado. Encuadra la siguiente caja y toca Leer.');}
+  }else{
+   clearFields();paused=false;pauseKind='';pauseRequested=false;fallbackUsed=true;lastReading=null;lastKey='';same=0;passes=0;unclearPasses=0;controls();say('✓ Guardado. Cambia a la siguiente etiqueta.');scheduleLive(500);
+  }
+ }
+ q('zs-manual').onclick=()=>{
+  if(!active||opening||saving||reviewing||draftAction)return;
+  suspendAiWatch();clearTimeout(liveTimer);liveTimer=null;++seq;
+  worker?.terminate();worker=null;aiController?.abort();aiController=null;busy=false;aiBusy=false;pauseRequested=false;disarmAiWatch();
+  if(live)paused=true;
+  pauseKind='manual';
+  if(aiReadAdded&&latestRow&&rows.includes(latestRow))lastFields();
+  else{aiReadAdded=false;aiFrame=null;}
+  controls();warning.textContent=aiReadAdded?'Corrige este par ya registrado; no se sumará otro.':'Escribe clave, color y talla. Después toca Guardar y siguiente.';say('Captura manual. La cámara no sustituirá los datos mientras escribes.');code.focus?.();
+ };
+ function saveCurrent(advance=false){
+  if(busy||aiBusy||opening||saving||reviewing||draftAction||(live&&!paused&&!aiReadAdded))return;unlockSound();
   const v=validRow({code:code.value,color:color.value,size:size.value});
   if(!v){warning.textContent='Revisa clave, color y talla mexicana.';return;}
   if(aiReadAdded){
    const i=rows.indexOf(latestRow);if(i<0){clearFields();controls();say('La última caja ya no está en el lote.');return;}
-   skipSig=labelKey(latestRow);rows[i]=v;latestRow=v;lockedLabel=labelKey(v);invalidateReview();lastFields();paint();hit(v);beep(true);say('✓ Corrección guardada. El lote sigue con '+rows.length+' pares.');warning.textContent='Caja corregida sin sumar otro par.';controls();if(pauseKind!=='added')resumeHybridAfterEdit();resumeAiAfterEdit();return;
+   skipSig=labelKey(latestRow);rows[i]=v;latestRow=v;lockedLabel=labelKey(v);invalidateReview();lastFields();paint();hit(v);beep(true);say('✓ Corrección guardada. El lote sigue con '+rows.length+' pares.');warning.textContent='Caja corregida sin sumar otro par.';controls();
+   if(advance){advanceAfterManualSave();return;}
+   if(pauseKind!=='added')resumeHybridAfterEdit();resumeAiAfterEdit();return;
   }
   if(!addRow(v))return;image=null;selection=null;canvas.hidden=true;aiReadAdded=true;lastFields();lockedLabel=labelKey(v);
-  if(live){paused=true;lastReading=null;lastKey='';same=0;passes=0;}warning.textContent='Caja sumada al lote. Puedes corregirla aquí mismo.';controls();if(live&&modeFast()&&engine==='hybrid'&&!fallbackUsed)resumeHybridAfterEdit();
- };
- q('zs-undo').onclick=()=>{if(live)stopLive('Cámara cerrada para corregir el lote.');rows.pop();invalidateReview();paint();};
+  if(live){paused=true;lastReading=null;lastKey='';same=0;passes=0;}warning.textContent='Caja sumada al lote. Puedes corregirla aquí mismo.';controls();
+  if(advance){advanceAfterManualSave();return;}
+  if(live&&modeFast()&&engine==='hybrid'&&!fallbackUsed)resumeHybridAfterEdit();
+ }
+ q('zs-add').onclick=()=>saveCurrent(false);q('zs-save-next').onclick=()=>saveCurrent(true);
+ q('zs-undo').onclick=()=>{if(draftAction||saving||reviewing)return;if(live)stopLive('Cámara cerrada para corregir el lote.');rows.pop();invalidateReview();paint();};
  branchInput.onchange=()=>{branchId=branchInput.value;invalidateReview();paint();};
- q('zs-save').onclick=()=>{if(!rows.length||saving||!inventory.canSave?.())return;if(unsavedCorrection()){say('Guarda o cancela la corrección de la última caja.');q('zs-confirm').scrollIntoView?.({block:'center'});return;}stopLive('Cámara cerrada para revisar el lote.');const pending=groupScans(rows).find(x=>{const f=matchShoeModel(appState,x.code,x.color),m=meta[modelKey(x.code,x.color)]||{};return f.exact.length!==1&&(f.exact.length>1||!m.name?.trim()||!m.section||m.price===''||m.price==null||Number(m.price)<=0||m.cost===''||m.cost==null||Number(m.cost)<0||((f.same.length||f.aliases.length)&&!m.confirmNew));});
+ q('zs-save').onclick=()=>{if(!rows.length||saving||draftAction||!inventory.canSave?.())return;if(unsavedCorrection()){say('Guarda o cancela la corrección de la última caja.');q('zs-confirm').scrollIntoView?.({block:'center'});return;}stopLive('Cámara cerrada para revisar el lote.');const pending=groupScans(rows).find(x=>{const f=matchShoeModel(appState,x.code,x.color),m=meta[modelKey(x.code,x.color)]||{};return f.exact.length!==1&&(f.exact.length>1||!m.name?.trim()||!m.section||m.price===''||m.price==null||Number(m.price)<=0||m.cost===''||m.cost==null||Number(m.cost)<0||((f.same.length||f.aliases.length)&&!m.confirmNew));});
   if(pending){editKey=labelKey(pending);detailKey=modelKey(pending.code,pending.color);paint();q('zs-save-status').textContent='Completa los datos del producto '+pending.code+' · '+pending.color+' antes de guardar.';q('zs-list').querySelector('.is-open')?.scrollIntoView?.({block:'center'});return;}
   reviewing=true;const branch=appState.branches?.find(b=>b.id===branchId);q('zs-save-summary').textContent='Sumar '+rows.length+' pares a '+(branch?.name||'Sucursal sin elegir');q('zs-save-review').hidden=false;controls();};
  q('zs-save-cancel').onclick=()=>{invalidateReview();controls();};
@@ -513,12 +609,12 @@ export function shoeScannerView(appState={},inventory={}){
   saving=false;for(const field of root.querySelectorAll('button,input,select'))field.disabled=false;invalidateReview();
   if(!r.ok){q('zs-save-status').textContent='Entrada no confirmada: '+r.msg;paint();controls();return;}
   q('zs-save-status').textContent=r.already?'Este lote ya se había registrado. No se volvió a sumar.':'✓ Entrada registrada: '+r.total+' pares. '+r.created+' productos nuevos. Guardado en ZoCo.';
-  rows.splice(0);meta=Object.create(null);batchId=globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random();lastModel='';latestRow=null;q('zs-hit').hidden=true;q('zs-new-photo').hidden=true;q('zs-new-camera').hidden=true;paint();controls();beep(true);
+  rows.splice(0);meta=Object.create(null);backup=null;batchId=freshBatchId();lastModel='';latestRow=null;q('zs-hit').hidden=true;q('zs-new-photo').hidden=true;q('zs-new-camera').hidden=true;paint();controls();beep(true);
  };
- q('zs-import').onclick=()=>{if(rows.length){q('zs-save-status').textContent='Para evitar duplicados, recupera el CSV solo con un lote vacío.';return;}q('zs-import-input').click();};
+ q('zs-import').onclick=()=>{if(draftAction||saving||reviewing)return;if(rows.length){q('zs-save-status').textContent='Para evitar duplicados, recupera el CSV solo con un lote vacío.';return;}q('zs-import-input').click();};
  q('zs-import-input').onchange=async e=>{const file=e.target.files?.[0];e.target.value='';if(!file||rows.length)return;try{if(file.size>500000)throw Error('El CSV es demasiado grande.');const text=(await file.text()).replace(/^﻿/,'').trim(),lines=text.split(/\r?\n/);if(lines.shift()!=='Clave,Color,Talla MX,Cantidad')throw Error('Selecciona un CSV descargado desde el escáner ZoCo.');const recovered=[];
   for(const line of lines){const m=line.match(/^"((?:[^"]|"")*)","((?:[^"]|"")*)","((?:[^"]|"")*)","(\d+)"$/);if(!m)throw Error('No pude leer un renglón del CSV.');const v=validRow({code:m[1].replace(/""/g,'"'),color:m[2].replace(/""/g,'"'),size:m[3]});const qty=Number(m[4]);if(!v||!Number.isSafeInteger(qty)||qty<1||recovered.length+qty>3000)throw Error('Datos o cantidad inválidos. No se importó el lote.');for(let i=0;i<qty;i++)recovered.push({...v});}
-  if(!active||rows.length)return;rows.push(...recovered);invalidateReview();paint();q('zs-save-status').textContent='Lote recuperado: '+rows.length+' pares. Revisa antes de guardar.';}catch(err){q('zs-save-status').textContent=err.message;}};
+  if(!active||rows.length||draftAction||saving||reviewing)return;rows.push(...recovered);invalidateReview();paint();q('zs-save-status').textContent='Lote recuperado: '+rows.length+' pares. Revisa antes de guardar.';}catch(err){q('zs-save-status').textContent=err.message;}};
  q('zs-export').onclick=()=>{const quote=x=>'"'+String(x).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';const csv='\uFEFFClave,Color,Talla MX,Cantidad\r\n'+groupScans(rows).map(r=>[r.code,r.color,r.size,r.quantity].map(quote).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='zoco-lote-inventario.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  paint();controls();return {root,refresh(){},destroy(){persist();active=false;stopLive();audioCtx?.close?.().catch(()=>{});document.removeEventListener('visibilitychange',onHidden);image=null;}};
 }
