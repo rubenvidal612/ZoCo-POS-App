@@ -1,5 +1,7 @@
 {
-  "version": "2.93.21",
-  "date": "2026-12-17",
-  "notes": ["ZoCo original aparece primero con la misma miniatura alta que los temas retro."]
+  "version": "2.93.22",
+  "date": "2026-12-31",
+  "notes": [
+    "Prueba privada de Fondos blancos: recorte local y descarga, sin modificar inventario."
+  ]
 }

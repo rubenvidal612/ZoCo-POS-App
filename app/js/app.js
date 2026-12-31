@@ -44,6 +44,7 @@ import { loadDemoForMode, syncBranchesForMode } from './store.js';
 import { cloudSignIn, cloudSignUp, cloudSignOut, amISuperadmin, signInWithGoogle, handleOAuthReturn, alignCompany, cloudSession, googleSignIn, ensureCompany, sendMagicLink, sendRecovery, logOauth, claimInvites, oauthErrorEs } from './auth.js';
 import { adminView } from './views-admin.js';
 import { partnersPreviewView } from './views-partners-preview.js';
+import { whiteBackgroundView } from './views-white-background.js';
 import { checkUpdate, initNotifPill, watchServiceWorker, startUpdateWatcher } from './update.js';
 import { toast, $, el, money, esc, modal } from './ui.js';
 
@@ -87,6 +88,7 @@ const NAV_GROUPS = [
   {id:'mercado-digital',label:'¿No sabes qué vender?',icon:'💡'},
   {id:'guia',label:'Ayuda de ZoCo',icon:'🤖'},
   {id:'instalar',label:'Instalar App',icon:'⬇'},
+  {id:'fondos-blancos',label:'Fondos blancos',icon:'📷',super:true},
   {id:'partners',label:'Marca Blanca',icon:'◈',super:true}
  ]},
  {label:'CONFIGURACIÓN',icon:'⚙',items:[
@@ -113,6 +115,7 @@ let pendingCreate = false;
 let current = null;
 
 const titles = {
+  'fondos-blancos': 'Fondos blancos',
   partners: 'ZoCo Partners',
   inicio: 'Resumen', vender: 'Vender', productos: 'Productos', compras: 'Compras', ventas: 'Transacciones',
   reportes: 'Reportes', food: 'ZoCo Food', beauty: 'ZoCo Belleza', laundry: 'ZoCo Lavandería', digital: 'ZoCo Digital', integraciones: 'Integraciones', config: 'Configuración', ia: 'Asistente IA', clientes: 'Clientes',
@@ -775,6 +778,7 @@ function mount() {
     ia: guard('ai.use', () => aiView(ctx)),
     admin: () => adminView(ctx),
     partners: () => state.superadmin ? partnersPreviewView() : soonView('Sin permiso'),
+    'fondos-blancos': () => state.superadmin ? whiteBackgroundView() : soonView('Sin permiso'),
     finanzas: guard('finance.view', () => financeView(ctx)),
     apartados: () => layawaysView(ctx),
     cupones: guard('products.edit', () => couponsView(ctx)),
