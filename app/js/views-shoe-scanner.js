@@ -2,7 +2,7 @@
 import {registerCam,dropCam} from './camera.js';
 import {findSizeOval} from './shoe-label-vision.js';
 import {readShoeWithAi} from './shoe-label-ai.js';
-import {normalize,validSize,exactSize,parseShoeLabel,groupScans} from './shoe-label-parser.js';
+import {normalize,validSize,exactSize,parseShoeLabel,groupScans,reconcilePrintedReadings} from './shoe-label-parser.js';
 const CDN='https://cdn.jsdelivr.net/npm/';
 let enginePromise;
 const loadEngine=()=>enginePromise??=new Promise((resolve,reject)=>{
@@ -30,6 +30,16 @@ export function shoeScannerView(appState={}){
   <div class="zs-video-box"><video id="zs-video" playsinline autoplay muted></video><div id="zs-guide" class="zs-guide" aria-hidden="true"></div><span class="zs-video-label" id="zs-video-label">Encuadra una etiqueta</span></div>
   <div class="zs-buttons" style="margin-top:10px"><button type="button" class="btn ghost" id="zs-review">Pausar y revisar</button><button type="button" class="btn ghost" id="zs-next" hidden>Escanear otra caja</button><button type="button" class="btn ghost" id="zs-stop">Cerrar cámara</button></div>
  </div>
+ <div id="zs-confirm" style="display:grid;gap:9px;padding:12px 0 6px;border-top:1px solid #94a3b844">
+ <h3 style="margin:0;font-size:18px">Confirma los datos de esta caja</h3>
+ <div class="zs-fields">${field('zs-code','Clave / estilo','Sin leer','maxlength="32" autocomplete="off"')}${field('zs-color','Color','Sin leer','maxlength="64" autocomplete="off"')}${field('zs-size','Talla MX','Sin leer','inputmode="decimal" maxlength="4" autocomplete="off"')}</div>
+ <small id="zs-warning" class="zs-detail">Revisa clave, color completo y talla MX.</small>
+ <button type="button" class="btn orange" id="zs-add" style="min-height:48px">✓ Confirmar y sumar 1 par</button>
+ <button type="button" id="zs-ai" class="btn ghost" disabled style="min-height:44px">✨ Leer con IA</button>
+ <small class="zs-detail">IA opcional: consulta solo el recuadro y puede consumir saldo.</small>
+ <div id="zs-status" role="status" aria-live="polite" style="line-height:1.4;color:var(--muted);font-size:13px">La primera lectura descarga el lector local.</div>
+ <div id="zs-ai-preview" hidden style="display:grid;gap:5px"><small class="zs-detail">Recuadro consultado con IA</small><canvas id="zs-ai-crop" style="width:100%;max-height:130px;object-fit:contain;border-radius:9px;background:#111827"></canvas></div>
+ </div>
  <details id="zs-photo-fallback"><summary>Otras opciones: foto o galería</summary><div style="display:grid;gap:10px;margin-top:10px">
  <div class="zs-buttons"><button type="button" class="btn ghost" id="zs-camera">📸 Tomar foto</button><button type="button" class="btn ghost" id="zs-gallery">Elegir foto</button></div>
  <input type="file" id="zs-camera-input" accept="image/*" capture="environment" hidden><input type="file" id="zs-gallery-input" accept="image/*" hidden>
@@ -38,19 +48,11 @@ export function shoeScannerView(appState={}){
  <label class="zs-field">Qué leer <select id="zs-mode" class="zs-select"><option value="label">Etiqueta completa</option><option value="code">Solo clave (recorta clave)</option><option value="color">Solo color (recorta color)</option><option value="size">Solo talla (recorta número)</option><option value="short">Talla abreviada de chancla (4 = 24)</option></select></label>
  <button type="button" id="zs-run" class="btn orange" disabled>🔎 Leer selección</button>
  </div></details>
- <button type="button" id="zs-ai" class="btn ghost" disabled style="min-height:48px">✨ Leer con IA</button>
- <small class="zs-detail">Para cajas difíciles: se envía solamente el recuadro a tu proveedor de IA (puede consumir saldo). El lector normal sigue siendo local y gratuito.</small>
+ <details id="zs-settings"><summary>Configuración de IA y lectura</summary><div style="display:grid;gap:8px;margin-top:10px">
  <button type="button" id="zs-config-ai" class="btn ghost" style="min-height:44px">⚙ Configurar IA del negocio</button>
- <small class="zs-detail">Usa la misma conexión que Asistente IA. Si ya tienes cajas en el lote, descarga el CSV antes de salir.</small>
- <div id="zs-ai-preview" hidden style="display:grid;gap:5px"><small class="zs-detail">Recuadro consultado con IA</small><canvas id="zs-ai-crop" style="width:100%;max-height:130px;object-fit:contain;border-radius:9px;background:#111827"></canvas></div>
- <div id="zs-status" role="status" aria-live="polite" style="line-height:1.5;color:var(--muted)">La primera lectura descarga el motor OCR. El video se procesa en tu dispositivo.</div>
+ <small class="zs-detail">Usa la misma conexión que Asistente IA. Descarga el lote antes de salir.</small>
  <details><summary>Ver texto detectado</summary><pre id="zs-raw" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:200px;overflow:auto">Sin lectura todavía</pre></details>
- </div>
- <div class="panel" style="display:grid;gap:12px;padding:16px">
- <h3 style="margin:0">Confirma los datos de esta caja</h3>
- <div class="zs-fields">${field('zs-code','Clave / estilo','Sin leer','maxlength="32" autocomplete="off"')}${field('zs-color','Color','Sin leer','maxlength="64" autocomplete="off"')}${field('zs-size','Talla MX','Sin leer','inputmode="decimal" maxlength="4" autocomplete="off"')}</div>
- <small id="zs-warning" class="zs-detail">Revisa los tres datos. Ignoramos la X y las tallas USA/EURO. La escritura manual puede requerir corrección.</small>
- <button type="button" class="btn orange" id="zs-add">✓ Confirmar y sumar 1 par</button>
+ </div></details>
  </div>
  <div class="panel" style="display:grid;gap:12px;padding:16px">
  <h3 style="margin:0">Lote de prueba · <span id="zs-count">0 pares</span></h3>
@@ -73,7 +75,7 @@ export function shoeScannerView(appState={}){
   q('zs-ai').disabled=aiBusy||opening||(!image&&!aiFrame&&!(live&&!paused));q('zs-ai').textContent=aiBusy?'Consultando IA…':'✨ Leer con IA';
   q('zs-guide').dataset.paused=String(paused);q('zs-video-label').textContent=paused?'En pausa · confirma los datos':'Encuadra una etiqueta';
  };
- function clearFields(){aiFrame=null;q('zs-ai-preview').hidden=true;code.value=color.value=size.value='';raw.textContent='Sin lectura todavía';warning.textContent='Confirma los tres datos antes de sumar un par.';}
+ function clearFields(){aiFrame=null;q('zs-ai-preview').hidden=true;code.value=color.value=size.value='';raw.textContent='Sin lectura todavía';warning.textContent='Confirma clave, color completo y talla antes de sumar un par.';}
  function draw(){if(!image)return;const r=rotation%2,iw=r?image.height:image.width,ih=r?image.width:image.height,k=Math.min(1,960/Math.max(iw,ih));canvas.width=Math.round(iw*k);canvas.height=Math.round(ih*k);canvas.hidden=false;const c=canvas.getContext('2d');c.save();c.translate(canvas.width/2,canvas.height/2);c.rotate(rotation*Math.PI/2);c.drawImage(image,-image.width*k/2,-image.height*k/2,image.width*k,image.height*k);c.restore();if(selection){const {x,y,w,h}=selection;c.fillStyle='rgba(0,0,0,.45)';c.beginPath();c.rect(0,0,canvas.width,canvas.height);c.rect(x*canvas.width,y*canvas.height,w*canvas.width,h*canvas.height);c.fill('evenodd');c.strokeStyle='#12dba1';c.lineWidth=4;c.strokeRect(x*canvas.width,y*canvas.height,w*canvas.width,h*canvas.height);}}
  function point(e){const rect=canvas.getBoundingClientRect(); // object-fit is unnecessary at intrinsic size; compensate for letterbox on tall photos.
  const k=Math.min(rect.width/canvas.width,rect.height/canvas.height),w=canvas.width*k,h=canvas.height*k;
@@ -139,15 +141,18 @@ export function shoeScannerView(appState={}){
   // international size tables, labels with multiple boxes, or handwritten text.
   const printed=parsed.format==='Estilo impreso'&&/\bBASE\b/i.test(data.text)&&! /\b(?:MEX|USA|EURO)\b/i.test(data.text);
   if(printed){
-   if(!parsed.code||!parsed.color){
-    await w.setParameters({...settings,tessedit_pageseg_mode:'6'});
-    const {data:left}=await w.recognize(cropFrame(frame,{x:0,y:0,w:.65,h:1},8));const l=parseShoeLabel(left.text);
-    if(l.format==='Estilo impreso'){
-     // Don't combine records if the two readers identify conflicting labels.
-     if((!parsed.code||!l.code||parsed.code===l.code)&&(!parsed.color||!l.color||parsed.color===l.color)){parsed.code ||= l.code;parsed.color ||= l.color;}else parsed.warnings.push('Clave o color no coincide entre lecturas. Revisa la etiqueta.');
-    }
-    extra+='\nLectura izquierda: '+left.text;
+   // Read the left-hand label independently even when OCR found all three fields.
+   // The full-frame reading sometimes duplicates a printed digit (07 -> 077).
+   const leftFrame=cropFrame(frame,{x:0,y:0,w:.65,h:1},8);
+   await w.setParameters({...settings,tessedit_pageseg_mode:'6'});
+   const {data:left}=await w.recognize(leftFrame);const l=parseShoeLabel(left.text);
+   extra+='\nLectura izquierda: '+left.text;
+   let third=null;
+   if(l.format==='Estilo impreso'&&((parsed.code&&l.code&&parsed.code!==l.code)||(parsed.color&&l.color&&parsed.color!==l.color))){
+    await w.setParameters({...settings,tessedit_pageseg_mode:'11'});
+    const {data:check}=await w.recognize(leftFrame);third=parseShoeLabel(check.text);extra+='\nVerificación izquierda: '+check.text;
    }
+   parsed=reconcilePrintedReadings(parsed,l,third);
    const interior=sizeInterior(frame);
    if(interior){
     await w.setParameters({...settings,tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789.'});

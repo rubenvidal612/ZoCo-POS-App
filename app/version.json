@@ -1,7 +1,7 @@
 {
-  "version": "2.93.29",
+  "version": "2.93.30",
   "date": "2026-12-31",
   "notes": [
-    "Corrige bloqueo del puente IA para todos los proveedores; no sigue redirecciones y no expone API keys."
+    "Confirmación inmediatamente debajo de cámara; lectura de colores compuestos y claves impresas con doble verificación local."
   ]
 }

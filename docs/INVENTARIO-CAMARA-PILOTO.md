@@ -15,3 +15,7 @@ Un ESTILO sin clave en la misma línea no absorbe el color de la línea siguient
 ## Lectura híbrida (v2.93.26)
 
 El OCR local continúa gratis. Al tocar Leer con IA se pausa el OCR y se congela solamente el recuadro seleccionado (o la última muestra de una etiqueta en pausa). Se envía un JPG reducido a una conexión de IA ya configurada por el negocio (Gemini, OpenAI o Claude). No hay envío automático, video continuo, herramientas, datos del negocio ni reintentos de consultas pagadas. La clave se reutiliza desde Asistente IA (local o cifrada por empresa); el proveedor se valida y no se cambia. La API fija instrucciones de etiqueta única, salida JSON corta y un máximo de tokens; conserva ceros a la izquierda y convierte tallas abreviadas de chancla con medios números. Los campos faltantes quedan vacíos. El usuario confirma cada par; no hay guardado de existencias. Pruebas simuladas de navegador y servidor sin consumo de proveedor. Pendiente prueba con conexión y cámara reales.
+
+## Confirmación compacta y códigos impresos (v2.93.30)
+
+Confirmación y botón de IA debajo del recuadro y botones de cámara, opciones secundarias al final. En etiquetas ESTILO / BASE, se conserva la línea de color completa (YUTE-ORO), se corrige la confusión O/0 de claves numéricas y se compara una segunda lectura del lado izquierdo. Si los datos discrepan, se realiza una tercera lectura; no se rellena un campo conflictivo sin coincidencia. Captura real de Rubén verificada con OCR WASM: 07, YUTE-ORO, 25. Pruebas de parser y flujo híbrido simuladas; sin cambios de inventario.
