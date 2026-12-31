@@ -97,7 +97,19 @@ export default async function handler(req) {
   if (images?.length && ['deepseek','grok','mistral','groq','perplexity','openrouter'].includes(provider)) {
     return json({ error: 'Esta conexión admite solo texto en ZoCo. Usa Gemini, OpenAI o Claude para fotos.' }, 400);
   }
-  const send = (url, options) => fetch(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(30000) });
+  // Edge runtimes do not consistently implement the static AbortSignal.timeout
+  // helper. Use a standard controller; never retry paid upstream generation.
+  const send = async (url, options) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 30000);
+    try { return await fetch(url, { ...options, redirect: 'error', signal: controller.signal }); }
+    catch (err) {
+      const category = controller.signal.aborted ? 'timeout' : 'network';
+      // Only provider and exception category: no key, response body, URL, or prompt.
+      console.warn('[zoco-ai] upstream transport', provider, category, typeof globalThis.AbortSignal?.timeout === 'function' ? 'native-timeout-supported' : 'native-timeout-unavailable');
+      throw Object.assign(new Error(category), { aiTransportCategory: category });
+    } finally { clearTimeout(timer); }
+  };
   const upstreamError = (status) => json({ error: status === 401 || status === 403
     ? 'El proveedor rechazó la API key o no tienes permiso para usar el modelo.'
     : status === 429 ? 'El proveedor limitó las solicitudes. Revisa tu cuota o saldo.'
@@ -249,7 +261,9 @@ export default async function handler(req) {
       }),
     });
   } catch (e) {
-    return json({ error: 'No se pudo conectar con el proveedor. Vuelve a intentar.' }, 502);
+    const kind = e?.aiTransportCategory || 'response';
+    console.warn('[zoco-ai] request failed', provider, kind);
+    return json({ error: kind==='timeout' ? 'El proveedor tardó demasiado. Revisa tu conexión y vuelve a intentar.' : kind==='network' ? 'No se pudo establecer conexión con el proveedor desde ZoCo. Vuelve a intentar.' : 'No se pudo interpretar la respuesta del proveedor. Vuelve a intentar.', code:kind==='timeout'?'UPSTREAM_TIMEOUT':kind==='network'?'UPSTREAM_NETWORK':'UPSTREAM_RESPONSE' }, 502);
   }
 }
 

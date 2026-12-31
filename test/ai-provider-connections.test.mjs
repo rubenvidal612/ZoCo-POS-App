@@ -99,3 +99,16 @@ test('GPT-6 avanzado manda fotos y herramientas locales por Responses, sin almac
     assert.deepEqual(await r.json(),{text:'Listo',calls:[{name:'buscar_datos',args:{tipo:'ventas'}}]});
   }finally{globalThis.fetch=old;}
 });
+
+test('proxy works without AbortSignal.timeout, passes provider status, and never retries paid requests', async()=>{
+ const prev=globalThis.fetch,original=AbortSignal.timeout;
+ const req=mk({provider:'openai',model:'gpt-6-luna',key:'not-a-real-key',check:true,messages:[{role:'user',content:'OK'}]});
+ let calls=0;
+ try{
+  AbortSignal.timeout=undefined;
+  globalThis.fetch=async(url,opts)=>{calls++;assert.equal(url,'https://api.openai.com/v1/responses');assert.ok(opts.signal instanceof AbortSignal);return new Response('',{status:401});};
+  const r=await handler(req);assert.equal(r.status,401);assert.match((await r.json()).error,/rechazó/);assert.equal(calls,1);
+  globalThis.fetch=async()=>{calls++;throw new TypeError('synthetic failure');};
+  const e=await handler(mk({provider:'openai',model:'gpt-6-luna',key:'not-a-real-key',messages:[{role:'user',content:'OK'}]}));assert.equal(e.status,502);assert.equal((await e.json()).code,'UPSTREAM_NETWORK');assert.equal(calls,2);
+ }finally{AbortSignal.timeout=original;globalThis.fetch=prev;}
+});

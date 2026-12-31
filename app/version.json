@@ -1,7 +1,7 @@
 {
-  "version": "2.93.27",
+  "version": "2.93.28",
   "date": "2026-12-31",
   "notes": [
-    "Guardar conexión IA verifica el registro cifrado; renueva sesiones vencidas, distingue prueba/guardado y añade configuración desde el escáner."
+    "Corrige transporte IA compatible con Edge y distingue errores de red, espera y respuesta de proveedor."
   ]
 }
