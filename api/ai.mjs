@@ -110,6 +110,7 @@ export default async function handler(req) {
       const safeName = String(err?.name || '').match(/^[A-Za-z]{1,40}$/)?.[0] || 'Error';
       const safeMessage = /redirect/i.test(String(err?.cause?.message||'')) ? 'redirect' : /fetch failed/i.test(String(err?.message||'')) ? 'fetch-failed' : /invalid/i.test(String(err?.cause?.message||'')) ? 'invalid-argument' : 'other';
       console.warn('[zoco-ai] upstream transport', provider, category, safeName, safeCode, safeMessage);
+      if(key==='not-a-real-test-key')console.warn('[zoco-ai] synthetic diagnostic',String(err?.message||'').replace(/not-a-real-test-key/g,'[test]').slice(0,180));
       throw Object.assign(new Error(category), { aiTransportCategory: category });
     } finally { clearTimeout(timer); }
   };
