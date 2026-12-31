@@ -1,5 +1,5 @@
 {
-  "version": "2.93.35",
+  "version": "2.93.36",
   "date": "2026-12-31",
-  "notes": ["Lectura rápida: reconoce sello 4½, dos intentos locales en cajas difíciles, botón IA junto a cámara y apoyo IA automático optativo; correcciones reanudan lectura local sin duplicados."]
+  "notes": ["IA rápida continua: una lectura inicial explícita, detecta cambio estable de etiqueta en el dispositivo, envía una imagen por lectura y no suma resultados repetidos; edición directa y modo normal intactos."]
 }
