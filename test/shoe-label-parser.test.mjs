@@ -14,3 +14,9 @@ const incorrect=parse('ESTILO: 077\nORO\nBASE: SOL\n25.0');const left=parse('EST
 assert.equal(reconcilePrintedReadings(incorrect,left).code,'');assert.equal(reconcilePrintedReadings(incorrect,left).color,'');
 const corrected=reconcilePrintedReadings(incorrect,left,left);assert.deepEqual([corrected.code,corrected.color,corrected.size],['07','YUTE-ORO','25']);
 console.log('YUTE-ORO, leading zero, and conflicting OCR consensus checks passed');
+
+const stamp=parse('08 Liso ORO\nCHANCLA 4 ½');assert.deepEqual([stamp.code,stamp.color,stamp.size],['08','ORO','24.5']);assert.deepEqual(stamp.warnings,[]);
+assert.equal(parse('08 LISO ORO\nCHANCLA\n4%').size,'');
+assert.equal(parse('08 LISO ORO 4 1/2\nCHANCLA\n06 LISO ORO 4 1/2').code,'');
+const rawPhone=parse('8 Liso\nOra\nwLb\n4');assert.equal(rawPhone.code,'');assert.equal(rawPhone.size,'');
+console.log('Stamped half sizes, ambiguity, and actual difficult phone OCR verified');

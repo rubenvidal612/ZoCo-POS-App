@@ -1,5 +1,5 @@
 {
-  "version": "2.93.34",
+  "version": "2.93.35",
   "date": "2026-12-31",
-  "notes": ["Diseño Naranja ZoCo: controles compactos, IA azul, rápido amarillo, edición azul y guardado verde; preserva el lote y modos existentes."]
+  "notes": ["Lectura rápida: reconoce sello 4½, dos intentos locales en cajas difíciles, botón IA junto a cámara y apoyo IA automático optativo; correcciones reanudan lectura local sin duplicados."]
 }

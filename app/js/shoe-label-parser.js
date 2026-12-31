@@ -4,11 +4,11 @@ export const normalize = x=>String(x??'').normalize('NFD').replace(/[\u0300-\u03
 export function validSize(x){ if(!/^\d{1,2}(?:\.[05])?$/.test(String(x??'').trim()))return false;const n=Number(x);return n>=10&&n<=35&&n*2===Math.round(n*2);}
 export function exactSize(x){const s=normalize(x).replace(/[()]/g,'').trim();return validSize(s)?String(Number(s)):'';}
 export function parseShoeLabel(raw){
- const text=normalize(raw).replace(/\bESTIL©[OE]?(?=[\s:.-]|$)/g,'ESTILO');const rows=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+ const text=normalize(raw).replace(/\bESTIL©[OE]?(?=[\s:.-]|$)/g,'ESTILO').replace(/½/g,' 1/2');const rows=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
  const result={code:'',color:'',size:'',format:'Sin identificar',warnings:[]};
  // A frame with several labeled boxes is not one unambiguous reading.
  const headers=[...text.matchAll(/\b(?:ESTILO|EDTILO|ESTIL0|ESTILQ)\b/g)];
- if(headers.length>1){result.warnings.push('Hay varias etiquetas. Recorta solamente una caja.');return result;}
+ if(headers.length>1||(headers.length===1&&/\bCHANCLA\b/.test(text)&&rows.some(l=>/^[0-9O]{1,8}\s+(?:LISO|LISA|CHANCLA)\b/.test(l)))){result.warnings.push('Hay varias etiquetas. Recorta solamente una caja.');return result;}
  if(headers.length===1){
   // Never cross a line break into the color line or accept a color as the style.
   const m=rows.map(l=>l.match(/\b(?:ESTILO|EDTILO|ESTIL0|ESTILQ)[ \t]*[:.-]?[ \t]*([A-Z0-9][A-Z0-9-]{0,17})(?=\s|$)/)).find(Boolean);
@@ -48,9 +48,37 @@ export function parseShoeLabel(raw){
    if(candidates.length===1)result.size=candidates[0];else if(candidates.length>1)result.warnings.push('Hay más de una talla posible.');
   }
  }else{
-  const simple=rows.map(l=>l.match(/^([A-Z0-9][A-Z0-9-]{0,17})\s+(?:(CHANCLA)\s+)?([A-Z][A-Z ]{1,30}?)\s+(\d{1,2}(?:\.[05])?)\s*$/)).filter(Boolean);
-  if(simple.length===1){const m=simple[0];result.code=/\d/.test(m[1])?m[1]:'';result.format=m[2]?'Sello abreviado':'Texto en caja';if(COLORS.includes(m[3]))result.color=m[3];else result.warnings.push('Confirma el color leído.');if(m[2]&&/^\d$/.test(m[4])){result.size=String(20+Number(m[4]));result.warnings.push('Talla abreviada: confirma la equivalencia.');}else result.size=exactSize(m[4]);}
-  else if(simple.length>1)result.warnings.push('Hay varias cajas. Selecciona solamente una etiqueta.');
+  // Stamped chancla labels can put CHANCLA on a different line, and omit
+  // the leading 2 of the MX size: 4 1/2 = 24.5. Never infer a lost style zero.
+  const isStamp=/\bCHANCLA\b/.test(text);
+  if(isStamp){
+   result.format='Sello abreviado';
+   const codeLines=rows.map(l=>l.match(/^([0-9O]{1,8})(?:[ \t]+(?:LISO|LISA|CHANCLA|[A-Z]))/)).filter(Boolean);
+   if(codeLines.length>1){result.warnings.push('Hay varias cajas. Selecciona solamente una etiqueta.');return result;}
+   const codeLine=codeLines[0];
+   const shades=COLORS.filter(c=>new RegExp('(?:^|[^A-Z])'+c+'(?:$|[^A-Z])').test(text));
+   const precise=shades.filter(c=>!shades.some(d=>d!==c&&d.includes(c)));
+   if(codeLine){result.code=codeLine[1].replace(/O/g,'0');if(codeLine[1].includes('O'))result.warnings.push('Revisa los ceros de la clave del sello.');}
+   if(precise.length===1)result.color=precise[0];
+   if(precise.length>1){result.warnings.push('Hay varios colores. Revisa una sola caja.');result.code='';}
+   // A size may be on its own line or after the color, but a single digit
+   // at the beginning of a line (the model) cannot be reused as a size.
+   const candidates=[];
+   for(const l of rows){
+    if(l===rows[0]&&!/\b(?:CHANCLA|LISO|LISA)\b/.test(l)&&!precise.some(c=>l.includes(c)))continue;
+    const m=l.match(/(?:^|\s)([0-9]{1,2})(?:\s+1\s*\/\s*2|\.([05]))?\s*$/);
+    if(!m||(/^\d{1,2}$/.test(l)&&l===rows[0]))continue;
+    let n=Number(m[1]);if(n<10)n+=20;const half=/1\s*\/\s*2\s*$/.test(l)||m[2]==='5';
+    const v=String(n+(half ? .5 : 0));if(validSize(v))candidates.push(v);
+   }
+   const sizes=[...new Set(candidates)];
+   if(sizes.length===1&&precise.length===1)result.size=sizes[0];
+   else if(sizes.length>1)result.warnings.push('Hay más de una talla posible.');
+  }else{
+   const simple=rows.map(l=>l.match(/^([A-Z0-9][A-Z0-9-]{0,17})\s+([A-Z][A-Z ]{1,30}?)\s+(\d{1,2}(?:\.[05])?)\s*$/)).filter(Boolean);
+   if(simple.length===1){const m=simple[0];result.code=/\d/.test(m[1])?m[1]:'';result.format='Texto en caja';if(COLORS.includes(m[2]))result.color=m[2];else result.warnings.push('Confirma el color leído.');result.size=exactSize(m[3]);}
+   else if(simple.length>1)result.warnings.push('Hay varias cajas. Selecciona solamente una etiqueta.');
+  }
  }
  if(!result.color){const found=COLORS.filter(c=>new RegExp('(?:^|[^A-Z])'+c+'(?:$|[^A-Z])').test(text));const precise=found.filter(c=>!found.some(d=>d!==c&&d.includes(c)));if(precise.length===1)result.color=precise[0];}
  if(!result.code||!result.color||!result.size)result.warnings.push('Completa o corrige los campos que faltan. Puedes recortar la talla por separado.');
@@ -74,3 +102,4 @@ export function reconcilePrintedReadings(primary,secondary,third=null){
  }
  return result;
 }
+
