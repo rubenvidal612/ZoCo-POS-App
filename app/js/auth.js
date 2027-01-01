@@ -390,6 +390,13 @@ export async function handleOAuthReturn() {
     user.email = claims.email || '';
   }
 
+  // Independent accountant signup must never bootstrap a commercial tenant.
+  if(params.get('type')==='signup'&&user.user_metadata?.zoco_accountant_only===true){
+    try{
+      if(!user._fromToken)sessionStorage.setItem('zoco.accountant.session.v1',JSON.stringify({access_token,refresh_token,expires_in,expires_at:Math.floor(Date.now()/1000)+expires_in,user,token_type:'bearer'}));
+    }catch{}
+    history.replaceState(null,'',location.pathname);location.replace('/contador');return {ok:false,redirected:true};
+  }
   // If the email confirmation fallback lands at the business root, do not create a company for an independent affiliate.
   if(params.get('type')==='signup'&&user.user_metadata?.zoco_affiliate_only===true&&!user._fromToken){
     try{localStorage.setItem('zoco.affiliate.session.v1',JSON.stringify({access_token,refresh_token,expires_in,user,token_type:'bearer'}));history.replaceState(null,'',location.pathname);location.replace('/mi-afiliacion');return {ok:false};}catch{}

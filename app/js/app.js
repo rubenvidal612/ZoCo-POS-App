@@ -168,6 +168,7 @@ function paintLogin() {
           <button type="button" id="lg-magic">Entrar sin contraseña</button>
         </div>
         <div id="lg-alt" class="login-alt"></div>
+        <a href="/contador" class="btn ghost" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:14px;border-color:#bcdce4;color:#116c75;background:#e9f8f9;text-decoration:none">🧮 Soy contador · acceso gratis</a>
         <div class="login-ver"><span id="lg-ver">v…</span> · <button type="button" id="lg-hard">Forzar actualización</button></div>
       </form>
     </div>`;
@@ -906,6 +907,7 @@ async function bootOAuth() {
   try {
     const r = await handleOAuthReturn();
     // Si falló, el motivo se conserva para poder mostrarlo en el login.
+    if (r.redirected) return {redirected:true};
     if (!r.ok) return r.error ? { ok: false, error: r.error } : false;
     // La sesión de Supabase ya está validada; la sesión local se establece
     // después de hydrate(), que puede reemplazar los usuarios locales.
@@ -929,6 +931,7 @@ captureRef();
   }
   }
 bootOAuth().then(async (oauth) => {
+  if(oauth?.redirected)return;
   await hydrate();
   void migrateLegacyAIKey();
   // ¿Se intentó Google y volvimos SIN tokens? Casi siempre es la URL de Supabase.
