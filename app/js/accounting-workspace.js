@@ -1,4 +1,6 @@
 import { $, el, esc, money, modal, toast } from './ui.js';
+import { REGIMES, demoRegimes } from './fiscal-2027.js';
+import { renderOtherFiscal } from './fiscal-ui.js';
 import { currentMonth, monthBounds, operationalTotals, compareIsr2027, compareIva2027, readCfdi, exportCsv, moneyRound, n } from './accounting-core.js';
 
 const RMF='https://wwwnp.sat.gob.mx/minisitio/NormatividadRMFyRGCE/documentos2027/rmf/rmf/RMF_2027-DOF-29122026.pdf#page=443';
@@ -56,6 +58,15 @@ export function createAccountingWorkspace({getSession,getActor,config,preferredC
  let clients=[],selected='',month=demo()&&!currentMonth().startsWith('2027-')?'2027-01':currentMonth(),snap=null,grants=[],tab='resumen',filter='',showAll=false,loading=true,error='',actionMsg='',destroyed=false,epoch=0,abort=new AbortController(),files=new Map(),fileMsg='',localRfc='',grantBusy=false;
  let authActor=sessionKey(),lastAccessCheck=0,refreshTimer;
  const memo={isr:{},iva:{},recon:{},isrResult:null,ivaResult:null,reconResult:null};
+ const regimeByClient=new Map();
+ const regimeKey=()=>authActor+'|'+selected;
+ const fiscalRegime=()=>regimeByClient.get(regimeKey())||(demo()?demoRegimes[selected]||'':'');
+ function selectRegime(id){
+  if(!selected||!REGIMES.some(r=>r.id===id))return;
+  regimeByClient.set(regimeKey(),id);
+  memo.isr={};memo.iva={};memo.isrResult=null;memo.ivaResult=null;
+  render();
+ }
  function resetLocal(){files.clear();fileMsg='';localRfc='';memo.isr={};memo.iva={};memo.recon={};memo.isrResult=null;memo.ivaResult=null;memo.reconResult=null;}
  const selectedClient=()=>clients.find(c=>c.company_id===selected);
  function renderClientList(){
@@ -76,7 +87,7 @@ export function createAccountingWorkspace({getSession,getActor,config,preferredC
  function render(){
   if(destroyed)return;
   const chosen=selectedClient(),own=chosen?.owner===true,ownerActions=allowOwnerActions&&own,readText=demo()?'Datos ficticios · sin cambios reales':'Solo datos contables · lectura';
-  root.innerHTML=`<header class="zc-hero"><div class="zc-eyebrow"><img src="/assets/landing-3/zoco-z.svg" alt="" width="29" height="29"> ZoCo Contador</div><h1>Tu despacho, en un solo lugar.</h1><p>Organiza ventas, gastos y obligaciones de cada negocio autorizado.</p><div class="zc-badges"><span>${esc(readText)}</span><span>RESICO 2027</span></div></header>
+  root.innerHTML=`<header class="zc-hero"><div class="zc-eyebrow"><img src="/assets/landing-3/zoco-z.svg" alt="" width="29" height="29"> ZoCo Contador</div><h1>Tu despacho, en un solo lugar.</h1><p>Organiza ventas, gastos y obligaciones de cada negocio autorizado.</p><div class="zc-badges"><span>${esc(readText)}</span><span>Fiscal 2027</span></div></header>
     ${error?`<div class="zc-alert" role="alert">${esc(error)} <button id="zc-retry">Reintentar</button> ${!demo()?'<a class="zc-demo-link" href="/contador?demo=1">Explorar demo sin cuenta ↗</a>':''}</div>`:''}
     <section class="zc-panel"><div class="zc-heading"><h2>Mis negocios y clientes</h2><button id="zc-refresh" class="zc-light" ${loading?'disabled':''}>↻ Actualizar</button></div>
       <p class="zc-muted">${demo()?'Elige un negocio de muestra para explorar sus datos. Ninguno es real.':'Toca un negocio para consultar sus reportes. No cambia tu negocio ni tu sesión.'}</p>
@@ -87,7 +98,7 @@ export function createAccountingWorkspace({getSession,getActor,config,preferredC
     </section>
     ${loading?'<div class="zc-panel zc-muted" role="status">Consultando…</div>':''}
     ${chosen&&!loading?`<section class="zc-panel"><div class="zc-heading"><h2>${esc(chosen.name)}</h2><input id="zc-month" type="month" value="${esc(month)}" aria-label="Mes de consulta"></div><p class="zc-muted">${snap?.updated_at?(demo()?'Corte de ejemplo: ':'Último estado sincronizado: ')+esc(new Date(snap.updated_at).toLocaleString('es-MX')):'Los datos aparecen cuando el negocio sincroniza ZoCo.'}</p>${snap?.truncated?'<p class="zc-alert">El volumen supera el límite de consulta. No uses estos totales para declarar ni exportar un cierre completo.</p>':''}</section>
-      <nav class="zc-tabs" aria-label="Áreas del contador">${[['resumen','Resumen'],['movimientos','Movimientos'],['cfdi','CFDI XML'],['resico','RESICO 2027'],['calendario','Calendario'],...(ownerActions?[['accesos','Accesos']]:[])].map(([k,label])=>`<button data-zc-tab="${k}" aria-pressed="${tab===k}">${label}</button>`).join('')}</nav><div id="zc-content"></div>`:''}`;
+      <nav class="zc-tabs" aria-label="Áreas del contador">${[['resumen','Resumen'],['movimientos','Movimientos'],['cfdi','CFDI XML'],['resico','Fiscal 2027'],['calendario','Calendario'],...(ownerActions?[['accesos','Accesos']]:[])].map(([k,label])=>`<button data-zc-tab="${k}" aria-pressed="${tab===k}">${label}</button>`).join('')}</nav><div id="zc-content"></div>`:''}`;
    $('#zc-retry',root)?.addEventListener('click',()=>loadClients());
    $('#zc-refresh',root).onclick=()=>loadClients();
    renderClientList();$('#zc-search',root).oninput=e=>{filter=e.target.value;renderClientList();};
@@ -147,6 +158,16 @@ export function createAccountingWorkspace({getSession,getActor,config,preferredC
   $('#zc-export-xml',target).onclick=async()=>{const company=selected,period=month;if(!await confirmRead()||company!==selected||period!==month)return;download([['UUID','Fecha de emisión','Dirección','Tipo','Moneda','Método','Subtotal','IVA trasladado','IVA retenido','ISR retenido','Total'],...docs.map(d=>[d.uuid,d.date,d.direction,d.type,d.currency,d.method,d.subtotal,d.iva,d.ivaRet,d.isrRet,d.total])],'zoco-cfdi-'+month);};
  }
  function renderFiscal(target){
+   const regime=fiscalRegime();
+   target.innerHTML='<section class="zc-panel"><h2>Fiscal 2027 · '+esc(selectedClient()?.name||'')+'</h2><p>Elige el régimen que consta en la situación fiscal del contribuyente. La selección es solo para simular; no modifica el régimen ni los datos del SAT.</p><div class="zc-regimes">'+REGIMES.map(r=>'<button type="button" class="zc-regime" data-zc-regime="'+esc(r.id)+'" aria-pressed="'+(r.id===regime)+'"><span class="zc-regime-icon" aria-hidden="true">'+esc(r.icon)+'</span><span><b>'+esc(r.label)+'</b><small>'+esc(r.type)+' · '+esc(r.detail)+'</small></span><span aria-hidden="true">'+(r.id===regime?'✓':'›')+'</span></button>').join('')+'</div><p class="zc-muted">'+(demo()?'Régimen asignado solo como ejemplo; puedes cambiarlo libremente.':'La selección se mantiene por cliente durante esta sesión del panel. Si el mismo RFC tiene varios negocios, usa bases del contribuyente completo.')+'</p></section><div id="zc-regime-content" class="zc-fiscal-body"></div>';
+   target.querySelectorAll('[data-zc-regime]').forEach(b=>b.onclick=()=>selectRegime(b.dataset.zcRegime));
+   const area=$('#zc-regime-content',target);
+   if(!regime){area.innerHTML='<section class="zc-panel"><p>Selecciona un régimen para mostrar sus herramientas y cálculos. No aplicaremos RESICO automáticamente.</p></section>';return;}
+   if(!month.startsWith('2027-')){area.innerHTML='<section class="zc-panel"><p>Elige un periodo de 2027 para usar los cálculos de este ejercicio. No se aplican a otros años.</p></section>';return;}
+   if(regime==='resico_pf')renderResicoPF(area);
+   else renderOtherFiscal(area,{regime,month,demo:demo(),factor:demoClients.find(c=>c.company_id===selected)?.factor||1});
+ }
+ function renderResicoPF(target){
    if(!month.startsWith('2027-')){target.innerHTML='<section class="zc-panel"><h2>RESICO 2027</h2><p>Selecciona un mes de 2027 para usar las reglas verificadas del ejercicio. No se aplican a otros años.</p></section>';return;}
    const quarter=Math.floor((Number(month.slice(5))-1)/3),names=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'].slice(quarter*3,quarter*3+3);
    target.innerHTML=`${demo()?'<section class="zc-panel"><span class="zc-pill">Simulación fiscal ficticia</span><p>Prueba la comparación con importes de muestra, independientes del POS. También puedes cambiarlos.</p><button id="zc-fiscal-demo" class="zc-light">Cargar y calcular ejemplo</button></section>':''}<section class="zc-panel"><h2>ISR mensual o trimestral</h2><span class="zc-pill">Persona física RESICO · 2027</span><p>Ingresa las bases de ISR efectivamente cobradas, comprobadas y sin IVA, y las retenciones de cada mes del trimestre. Es una comparación orientativa de pagos: no confirma que el contribuyente cumpla los requisitos.</p>
@@ -171,8 +192,22 @@ export function createAccountingWorkspace({getSession,getActor,config,preferredC
  function renderCalendar(target){
   const [y,m]=month.split('-').map(Number),date=new Date(y,m,17),day=date.toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'});
   const q=Math.floor((m-1)/3),quarterDate=new Date(y,(q+1)*3,17).toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'});
-  target.innerHTML=`<section class="zc-panel"><h2>Calendario fiscal 2027</h2>${y===2027?`<div class="zc-due"><strong>IVA mensual / ISR mensual</strong><b>${esc(day)}</b><small>Fecha nominal del mes siguiente, si corresponde al régimen.</small></div><div class="zc-due"><strong>ISR trimestral RESICO (opcional)</strong><b>${esc(quarterDate)}</b><small>Fecha nominal del trimestre seleccionado.</small></div><div class="zc-due"><strong>Aviso de opción IVA 7%</strong><small>Dentro de los 30 días siguientes al primer cobro del año; confirma el procedimiento con el SAT.</small></div>`:'<p>Selecciona 2027 para revisar las fechas de este ejercicio.</p>'}<p class="zc-muted">Días inhábiles, extensiones y otros plazos pueden modificar el vencimiento real. Verifica en el SAT. Este calendario no presenta declaraciones ni envía avisos externos.</p><a href="${RMF}" target="_blank" rel="noopener">Consultar RMF 2027</a></section>`;
+  const regime=fiscalRegime(),r=REGIMES.find(x=>x.id===regime);
+  const reminder=(label,value,note)=>'<div class="zc-due"><strong>'+esc(label)+'</strong>'+(value?'<b>'+esc(value)+'</b>':'')+'<small>'+esc(note)+'</small></div>';
+  let details='';
+  if(y!==2027)details='<p>Selecciona 2027 para revisar las fechas de este ejercicio.</p>';
+  else if(!r)details='<p>Selecciona el régimen en la pestaña Fiscal 2027 para consultar plazos orientativos. No todos tienen las mismas obligaciones.</p>';
+  else if(regime==='other')details=reminder('Obligaciones por confirmar','','Consulta la constancia fiscal del contribuyente y verifica los plazos aplicables.');
+  else{
+   details=reminder('IVA / ISR del periodo mensual',day,'Fecha nominal del mes siguiente, si corresponde a sus obligaciones.');
+   if(regime==='resico_pf'||regime==='resico_pm')details+=reminder('ISR trimestral RESICO (opcional)',quarterDate,'Solo si el contribuyente cumple requisitos y eligió la opción.');
+   if(regime==='rent_pf')details+=reminder('Arrendamiento trimestral (si procede)',quarterDate,'Confirma elegibilidad conforme a las obligaciones registradas y las reglas para IVA e ISR.');
+   if(regime==='resico_pf'||regime==='resico_pm')details+=reminder('Aviso opción IVA al 7%','','Dentro de los 30 días posteriores al primer cobro gravado del año, si ejerce la opción.');
+   if(regime==='platform')details+=reminder('Retenciones de plataforma','','Verifica comprobantes y si son provisionales o definitivas conforme a la opción aplicable.');
+  }
+  target.innerHTML='<section class="zc-panel"><h2>Calendario fiscal 2027</h2>'+(r?'<span class="zc-pill">'+esc(r.label+' · '+r.type)+'</span>':'')+details+'<p class="zc-muted">Días inhábiles, extensiones, opciones y otros plazos pueden modificar el vencimiento real. Confirma en el SAT. Este calendario no presenta declaraciones ni envía avisos externos.</p><a href="'+RMF+'" target="_blank" rel="noopener">Consultar RMF 2027</a></section>';
  }
+
  async function confirmRead(){
    const company=selected,period=month;
    if(!authorizedSession()||!company||!snap){clearSnapshot();error='Sesión o acceso no disponible.';render();return false;}
@@ -223,5 +258,5 @@ export function createAccountingWorkspace({getSession,getActor,config,preferredC
    catch{if(!destroyed&&company===selected){clearSnapshot();error='No se pudo verificar el acceso vigente. Actualiza para seguir.';render();}}
  }
  render();void loadClients();refreshTimer=setInterval(()=>{if(!root.isConnected){clearInterval(refreshTimer);return;}void recheck();},30000);
- return {root,refresh(){if(!authorizedSession()&&!demo()){clients=[];selected='';clearSnapshot();error='Sesión no disponible.';render();}},destroy(){destroyed=true;abort.abort();clearInterval(refreshTimer);clearSnapshot();clients=[];}};
+ return {root,refresh(){if(!authorizedSession()&&!demo()){clients=[];selected='';clearSnapshot();error='Sesión no disponible.';render();}},destroy(){destroyed=true;abort.abort();clearInterval(refreshTimer);clearSnapshot();clients=[];regimeByClient.clear();}};
 }
