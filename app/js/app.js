@@ -4,7 +4,7 @@ import { showZoCoRobotHelp } from './tour.js';
 // Shell + router + login de ZoCo POS
 import { MODES, state, emit, makeCart, subscribe, hydrate, currentUser, login, logout, can, readSession, setBranch, shoeScanSections } from './store.js';
 import { posView } from './views-pos.js';
-import { simpleView } from './views-simple.js?v=3';
+import { simpleView } from './views-simple.js?v=4';
 import { accountingView } from './views-accounting.js';
 import { foodView } from './views-food.js';
 import { beautyView } from './views-beauty.js';

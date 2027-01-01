@@ -85,7 +85,7 @@ function headline(rows) {
 }
 const statusName=s=>s.status==='cancelled'?'Cancelada':s.status==='returned'?'Devuelta':Number(s.refunded)>0?'Dev. parcial':'Registrada';
 function rowsHTML(rows,limit=Infinity) {
-  return rows.length?rows.slice(0,limit).map(s=>`<button type="button" class="zs-sale-row" data-ticket="${esc(s.id)}"><span><b>${esc(METHODS[s.method]||s.method||'Otro')}</b><small>${esc(s.items?.[0]?.name||'Venta rápida')} · ${new Date(s.date).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})} · ${esc(statusName(s))}</small></span><strong>${money(s.total)} <span aria-hidden="true">›</span></strong></button>`).join(''):'<p class="zs-empty">Aún no hay ventas en esta fecha.</p>';
+  return rows.length?rows.slice(0,limit).map(s=>`<button type="button" class="zs-sale-row" data-ticket="${esc(s.id)}"><span><b><span class="zs-note-number">${s.code!=null&&String(s.code).trim()?`Nota #${esc(s.code)}`:"Nota sin folio"}</span> · ${esc(METHODS[s.method]||s.method||'Otro')}</b><small>${esc(s.items?.[0]?.name||'Venta rápida')} · ${new Date(s.date).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})} · ${esc(statusName(s))}</small></span><strong>${money(s.total)} <span aria-hidden="true">›</span></strong></button>`).join(''):'<p class="zs-empty">Aún no hay ventas en esta fecha.</p>';
 }
 function canVoid(s){return can('sales.cancel') && s.status==='done' && !s.refunded && registerStatus()==='open' && Date.parse(s.date)>=Date.parse(state.register?.openedAt||'');}
 function shareTicket(s){if(s?.branchId===state.currentBranch&&can('sales.sell'))window.open('https://wa.me/?text='+encodeURIComponent(ticketText(s)),'_blank','noopener,noreferrer');}

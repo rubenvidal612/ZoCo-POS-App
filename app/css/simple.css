@@ -95,3 +95,6 @@ body.demo-on .zs-shell{height:calc(100dvh - 64px)}
   .zs-centered-dialog .modal-head,.zs-centered-dialog .modal-foot{padding:8px 12px}
   .zs-centered-dialog .modal-body{padding:12px}
 }
+
+.zs-sale-row .zs-note-number{display:inline;color:#b94b0a;font-weight:800}
+.zs-sale-row>span{min-width:0}
