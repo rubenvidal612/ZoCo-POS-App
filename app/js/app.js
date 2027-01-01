@@ -4,6 +4,7 @@ import { showZoCoRobotHelp } from './tour.js';
 // Shell + router + login de ZoCo POS
 import { MODES, state, emit, makeCart, subscribe, hydrate, currentUser, login, logout, can, readSession, setBranch, shoeScanSections } from './store.js';
 import { posView } from './views-pos.js';
+import { simpleView } from './views-simple.js';
 import { foodView } from './views-food.js';
 import { beautyView } from './views-beauty.js';
 import { laundryView } from './views-laundry.js';
@@ -117,6 +118,7 @@ const ctx = {
   persist: () => emit(),
   refreshShell: () => paintShell(),
   switchBranch,
+  setSimple,
 };
 
 let route = (location.hash.replace('#/', '') || 'inicio');
@@ -494,6 +496,55 @@ function pedirNombreNegocio(seguir) {
   m.root.querySelector('#bn-name').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') guardar(); });
 }
 
+/* ================= MODO SENCILLO (preferencia de interfaz por cuenta/negocio) ================= */
+const SIMPLE_ROUTES = new Set(['inicio','vender','caja','ventas','config']);
+function simpleModeKey() {
+  const u=currentUser();
+  return 'zoco.simple.v1:' + [window.__ZOCO_DEMO__?'demo':'real',state.currentCompany||'default',u?.id||'',u?.email||''].map(encodeURIComponent).join(':');
+}
+function simpleMode() {
+  if (!currentUser() || !can('sales.sell')) return false;
+  try {return localStorage.getItem(simpleModeKey())==='1';}catch{return false;}
+}
+function setSimple(enabled) {
+  if(!can('sales.sell'))return;
+  if(enabled && cart.lines.length){toast('Termina la venta que tienes en el carrito antes de cambiar de modalidad');return;}
+  try {localStorage.setItem(simpleModeKey(),enabled?'1':'0');}catch{toast('No se pudo guardar la modalidad en este dispositivo');return;}
+  route='inicio';
+  history.replaceState(null,'','#/inicio');
+  paintShell();
+}
+function paintSimpleShell(u) {
+  // Nunca permitir que un hash directo abra un módulo que está fuera del modo simple.
+  if (!SIMPLE_ROUTES.has(route) || (route==='config'&&!can('settings.edit'))) {
+    route='inicio';history.replaceState(null,'','#/inicio');
+  }
+  const app=$('#app');
+  const br=state.branches.find(b=>b.id===state.currentBranch)||state.branches[0];
+  const tabs=[['inicio','⌂','Inicio'],['vender','✓','Vender'],['caja','▣','Caja'],['ventas','▤','Ventas']];
+  if(can('settings.edit'))tabs.push(['config','⚙','Ajustes']);
+  app.innerHTML=`<div class="zs-shell">
+    <header class="zs-header"><div class="zs-header-inner">
+      <button type="button" id="zs-menu-btn" class="zs-menu-btn" aria-label="Menú" aria-expanded="false">☰</button>
+      <div class="zs-logo"><img src="/assets/landing-3/zoco-z.svg" alt="" width="33" height="33"><span>ZoCo <em>POS</em><small>Modo sencillo</small></span></div>
+      <button type="button" id="zs-full" class="zs-switch">Modo completo ↗</button>
+    </div><div class="zs-business"><strong>${esc(state.company.name||'Mi negocio')}</strong>
+      ${u.role==='OWNER'?'<button class="zs-small" id="zs-branch">'+esc(br?.name||'Sucursal')+' ▾</button>':'<span>'+esc(br?.name||'Sucursal')+'</span>'}
+      </div></header>
+    <div class="zs-menu" id="zs-menu" hidden>${tabs.map(([id,icon,label])=>`<button type="button" data-zs-route="${id}"><span>${icon}</span>${label}</button>`).join('')}<button type="button" id="zs-menu-full">↗ Modo completo</button><button type="button" id="zs-logout">⏻ Cerrar sesión</button></div>
+    <main class="zs-main" id="content"></main>
+    <nav class="zs-nav" aria-label="Navegación sencilla">${tabs.map(([id,icon,label])=>`<button type="button" data-zs-route="${id}" class="${route===id?'on':''}" ${route===id?'aria-current="page"':''}><span>${icon}</span>${label}</button>`).join('')}</nav>
+    </div>`;
+  $('#zs-menu-btn').onclick=()=>{const m=$('#zs-menu');m.hidden=!m.hidden;$('#zs-menu-btn').setAttribute('aria-expanded',String(!m.hidden));};
+  $('#zs-full').onclick=()=>setSimple(false);
+  $('#zs-menu-full').onclick=()=>setSimple(false);
+  $('#zs-branch')?.addEventListener('click',switchBranch);
+  $('#zs-logout').onclick=()=>{if(confirm('¿Cerrar sesión?')){try{cloudSignOut();}catch{}logout();state.user=null;ctx.simpleDrafts={};paintLogin();}};
+  app.querySelectorAll('[data-zs-route]').forEach(b=>b.onclick=()=>{const dest=b.dataset.zsRoute;if(SIMPLE_ROUTES.has(dest)){if(dest===route){$('#zs-menu').hidden=true;$('#zs-menu-btn').setAttribute('aria-expanded','false');}else location.hash='#/'+dest;}});
+  stopAllCams();try{current?.destroy?.();}catch{};ctx.posApi=null;
+  current=simpleView(ctx,route);$('#content').appendChild(current.root);
+}
+
 /* ================= SHELL ================= */
 function paintShell() {
   if (!currentUser()) { paintLogin(); return; }
@@ -510,6 +561,8 @@ function paintShell() {
   if (!state.company || typeof state.company !== 'object') state.company = { name: 'Mi negocio', mode: 'general' };
   if (!Array.isArray(state.branches) || !state.branches.length) state.branches = [{ id: 'b1', name: 'Sucursal Principal' }];
   if (!state.branches.some((b) => b.id === state.currentBranch)) state.currentBranch = state.branches[0].id;
+  if(simpleMode()){paintSimpleShell(u);return;}
+  if(route==='caja'){route='inicio';history.replaceState(null,'','#/inicio');}
   const br = state.branches.find((b) => b.id === state.currentBranch) || state.branches[0];
   const initials = (u.name || 'Z').split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   const isHome = route === 'inicio';
@@ -560,6 +613,7 @@ function paintShell() {
           </details>`;
         }).join('')}
 
+        ${can('sales.sell')?'<button class="nav zs-enable-side" type="button" id="zs-enable-side"><span class="ic">⚡</span><span class="lbl">Modo sencillo</span></button>':''}
         <button class="nav" type="button" id="explore-demos-side"><span class="ic">🧪</span><span class="lbl">Modo DEMO · Explorar giros</span></button>
         <button class="nav logout" data-r="salir"><span class="ic">⏻</span><span class="lbl">Cerrar sesión</span></button>
         <div class="side-ver"><span id="app-ver">v…</span></div>
@@ -576,6 +630,7 @@ function paintShell() {
             </div>
           </div>
           <div class="spacer"></div>
+          ${can('sales.sell')?'<button type="button" class="zs-enable-top" id="zs-enable-top">⚡ Sencillo</button>':''}
           <span style="font-size:13px;font-weight:800;white-space:nowrap">${esc(MODES[state.company?.mode]?.label || 'Mi giro')}</span>
 
           ${u.role === 'OWNER' ? `<button type="button" class="chip-branch" id="brnch"><span class="dot"></span>${esc(br.name)} ▾</button>` : `<div class="chip-branch"><span class="dot"></span>${esc(br.name)}</div>`}
@@ -672,6 +727,8 @@ function paintShell() {
     else location.href = url; // el navegador bloqueó la pestaña nueva
   };
   $('#explore-demos-side')?.addEventListener('click', exploreDemos);
+  $('#zs-enable-top')?.addEventListener('click',()=>setSimple(true));
+  $('#zs-enable-side')?.addEventListener('click',()=>setSimple(true));
   $('#intro-preview')?.addEventListener('click', previewFirstBusinessSetup);
   $('#intro-preview-side')?.addEventListener('click', previewFirstBusinessSetup);
   $('#brnch')?.addEventListener('click', switchBranch);
@@ -829,11 +886,11 @@ subscribe(() => { current?.refresh?.(); });
 window.addEventListener('keydown', (e) => {
   if (!currentUser()) return;
   if (e.key === 'F2') { e.preventDefault(); if (route !== 'vender') location.hash = '#/vender'; setTimeout(() => $('#pos-q')?.focus(), 80); }
-  if (e.key === 'F3') { e.preventDefault(); location.hash = '#/productos'; }
+  if (e.key === 'F3' && !simpleMode()) { e.preventDefault(); location.hash = '#/productos'; }
 });
 
 installScanner((code) => {
-  if (!currentUser() || !can('sales.sell')) return;
+  if (!currentUser() || !can('sales.sell') || simpleMode()) return;
   if (route !== 'vender') location.hash = '#/vender';
   setTimeout(() => current?.scanCode?.(code), 120);
 });

@@ -903,7 +903,7 @@ export function salesView() {
       rows.innerHTML = `<tr><td colspan="9"><div class="cart-empty"><div class="big">🧾</div>Aún no hay ventas registradas.</div></td></tr>`;
       return;
     }
-    const mName = { cash: 'Efectivo', debit: 'Débito', credit: 'Crédito', other: 'Otros', credit_sale: 'Crédito' };
+    const mName = { cash: 'Efectivo', debit: 'Débito', credit: 'Crédito', transfer: 'Transferencia', other: 'Otros', credit_sale: 'Crédito' };
     rows.innerHTML = state.sales.map((s) => `
       <tr>
         <td class="t-strong mono">#${esc(s.code)}</td>

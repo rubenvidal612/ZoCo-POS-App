@@ -112,7 +112,7 @@ export function ticketText(sale) {
   if (sale.discount) pair(sale.promoLabel || 'Descuento', '-' + money(sale.discount));
   line('='.repeat(W));
   pair('TOTAL', money(sale.total));
-  const mName = { cash: 'Efectivo', debit: 'Debito', credit: 'Credito', other: 'Otro', split: 'Mixto', credit_sale: 'Credito cliente' };
+  const mName = { cash: 'Efectivo', debit: 'Debito', credit: 'Credito', transfer: 'Transferencia', other: 'Otro', split: 'Mixto', credit_sale: 'Credito cliente' };
   pair('Pago', mName[sale.method] || sale.method || '');
   if (sale.method === 'cash') {
     pair('Recibido', money(sale.received));

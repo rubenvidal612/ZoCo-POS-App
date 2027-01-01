@@ -2181,7 +2181,7 @@ export function payables() {
 
 /* ================= Caja ================= */
 export function openRegister(amount) {
-  state.register = { open: true, opening: Number(amount) || 0, openedAt: new Date().toISOString() };
+  state.register = { open: true, opening: Number(amount) || 0, openedAt: new Date().toISOString(), branchId: state.currentBranch };
   addCash('open', amount, 'Apertura de caja');
   emit();
 }

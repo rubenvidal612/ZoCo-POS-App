@@ -757,7 +757,7 @@ export function posView(ctx) {
   /* ---------------- RECIBO ---------------- */
   function renderReceipt() {
     const s = lastSale;
-    const mName = { cash: 'EFECTIVO', debit: 'DÉBITO', credit: 'CRÉDITO', other: 'OTROS', credit_sale: 'CRÉDITO', split: 'PAGO DIVIDIDO' }[s.method] || s.method;
+    const mName = { cash: 'EFECTIVO', debit: 'DÉBITO', credit: 'CRÉDITO', transfer: 'TRANSFERENCIA', other: 'OTROS', credit_sale: 'CRÉDITO', split: 'PAGO DIVIDIDO' }[s.method] || s.method;
     const d = new Date(s.date);
     box.className = 'posv';
     box.innerHTML = `
@@ -912,7 +912,7 @@ export function posView(ctx) {
   /* ---------------- SPLIT ---------------- */
   function renderSplit() {
     const t = cartTotals(cart);
-    const mNames = { cash: 'Efectivo', debit: 'Débito', credit: 'Crédito', other: 'Otros', credit_sale: 'A crédito' };
+    const mNames = { cash: 'Efectivo', debit: 'Débito', credit: 'Crédito', transfer: 'Transferencia', other: 'Otros', credit_sale: 'A crédito' };
     box.className = 'posv';
     box.innerHTML = `
       <div class="cash-screen">
@@ -985,7 +985,7 @@ export function ticketHTML(sale) {
   const d = new Date(sale.date);
   const dd = d.toLocaleDateString('es-MX', { day: '2-digit', month: 'long', year: 'numeric' });
   const hh = d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
-  const mName = { cash: 'Efectivo', debit: 'Débito', credit: 'Crédito', other: 'Otros', credit_sale: 'Crédito', split: 'Pago dividido' }[sale.method] || sale.method;
+  const mName = { cash: 'Efectivo', debit: 'Débito', credit: 'Crédito', transfer: 'Transferencia', other: 'Otros', credit_sale: 'Crédito', split: 'Pago dividido' }[sale.method] || sale.method;
   return `
   <div class="ticket">
     <div class="c"><h4>${esc(state.company.name.toUpperCase())}</h4><div>${esc(sale.branchName)}</div>
