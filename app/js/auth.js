@@ -31,6 +31,33 @@ export function clearCloudSession() {
   localStorage.removeItem(SESSION);
 }
 
+// Refresh only the current signed-in user; never changes business or local POS data.
+let cloudRefreshInFlight=null;
+export async function refreshCloudSessionIfNeeded(force=false){
+ const prior=cloudSession(),id=prior?.user?.id;
+ if(!prior?.access_token||!id)throw Error('Entra con tu cuenta ZoCo confirmada.');
+ const expiry=Number(prior.expires_at||decodeJwt(prior.access_token)?.exp||0);
+ if(!force&&expiry>Date.now()/1000+90)return;
+ if(cloudRefreshInFlight?.id===id)return cloudRefreshInFlight.promise;
+ if(!prior.refresh_token){if(!force&&!expiry)return;throw Error('Tu sesión venció. Cierra sesión y vuelve a entrar.');}
+ const promise=(async()=>{
+  let result;
+  try{
+   const r=await safeFetch(sbConfig().url.replace(/\/$/,'')+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:headers(),body:JSON.stringify({refresh_token:prior.refresh_token})},12000);
+   result=await r.json().catch(()=>null);
+   if(!r.ok||!result?.access_token||result.user?.id!==id)throw Error('No se pudo renovar tu sesión. Cierra sesión y vuelve a entrar.');
+  }catch(e){
+   const current=cloudSession();if(current?.user?.id===id&&current.access_token!==prior.access_token)return;
+   throw Error('No se pudo renovar tu sesión. Revisa tu conexión o vuelve a entrar.');
+  }
+  const current=cloudSession();
+  if(current?.user?.id!==id)throw Error('La sesión cambió. Vuelve a entrar.');
+  if(current.access_token!==prior.access_token)return;
+  saveCloudSession({...result,expires_at:result.expires_at||Math.floor(Date.now()/1000)+(result.expires_in||3600)});
+ })();
+ cloudRefreshInFlight={id,promise};
+ try{await promise;}finally{if(cloudRefreshInFlight?.promise===promise)cloudRefreshInFlight=null;}
+}
 export async function cloudSignIn(email, password) {
   if (!sbReady()) return { ok: false, error: 'Configura Supabase primero' };
   try {

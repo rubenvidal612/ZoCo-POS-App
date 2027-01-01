@@ -35,3 +35,22 @@ test('independent accountant account, affiliate creation and signout use no comm
  assert.equal($('zcp-auth').hidden,false);assert.equal($('zcp-aff-details').hidden,true);
  assert.equal(calls.some(([path])=>/bootstrap_company|members|company_state/.test(path)),false);
 });
+test('demo does not read storage or make real authentication or referral calls',async()=>{
+ const map=new Map();
+ const doc={getElementById:id=>{if(!map.has(id))map.set(id,{value:id==='zcp-plan'?'basic':id==='zcp-new'?'5':id==='zcp-month'?'12':'',hidden:false,addEventListener(){},replaceChildren(){}});return map.get(id);}};
+ const fail=()=>{throw Error('demo must not read or write account data');};
+ const storage={getItem:fail,setItem:fail,removeItem:fail};
+ const fn=new Function('document','sessionStorage','localStorage','location','history','navigator','affRequest','projection','personalLink','money','createAccountingWorkspace',source);
+ const {projection}=await import('../app/js/affiliate-program.js');let mounted=0;
+ fn(doc,storage,storage,{search:'?demo=1',hash:'',origin:'https://example.invalid',pathname:'/contador'},{},{},fail,projection,fail,String,opts=>{
+  assert.equal(opts.demo(),true);assert.equal(opts.getActor(),'');assert.equal(opts.getSession(),null);assert.equal(opts.allowOwnerActions,false);mounted++;return{root:{}};
+ });
+ await new Promise(r=>setTimeout(r,0));assert.equal(mounted,1);assert.equal(doc.getElementById('zcp-auth').hidden,true);assert.equal(doc.getElementById('zcp-demo').hidden,false);
+});
+test('demo businesses have isolated, varied accounting data',async()=>{
+ const {demoClients,fakeSnapshot}=await import('../app/js/accounting-workspace.js');
+ const {operationalTotals,monthBounds}=await import('../app/js/accounting-core.js');
+ assert.equal(demoClients.length,5);
+ const totals=demoClients.map(c=>{const s=fakeSnapshot(c.company_id,'2027-01');assert.equal(s.company_id,c.company_id);assert(s.sales.length>5&&s.expenses.length>2&&s.purchases.length>1&&s.returns.length>0);return operationalTotals(s,monthBounds('2027-01')).sales;});
+ assert.equal(new Set(totals).size,5);
+});

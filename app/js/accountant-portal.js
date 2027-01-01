@@ -23,9 +23,9 @@ async function verified(candidate){
  if(!user?.id||!user.email||!(user.email_confirmed_at||user.confirmed_at))throw Error('Confirma tu correo antes de entrar.');
  return {...candidate,user};
 }
-async function refresh(){
+async function refresh(force=false){
  if(!session?.access_token)throw Error('Inicia sesión de nuevo.');
- if(!session.expires_at||Number(session.expires_at)>Date.now()/1000+90)return;
+ if(!force&&(!session.expires_at||Number(session.expires_at)>Date.now()/1000+90))return;
  if(!session.refresh_token){clear();say('La sesión de ZoCo venció. Vuelve a iniciar sesión.');throw Error('Sesión vencida.');}
  if(refreshing)return refreshing;
  const previous=session;const pending=(async()=>{
@@ -38,7 +38,7 @@ async function refresh(){
  })();refreshing=pending;try{await pending;}finally{if(refreshing===pending)refreshing=null;}
 }
 function openWorkspace(){
- $('zcp-auth').hidden=true;$('zcp-welcome').hidden=true;$('zcp-account').hidden=false;$('zcp-account-email').textContent=session.user.email;
+ $('zcp-account-header').hidden=false;$('zcp-auth').hidden=true;$('zcp-welcome').hidden=true;$('zcp-account').hidden=false;$('zcp-account-email').textContent=session.user.email;
  say('Sesión confirmada. Consulta tus negocios autorizados.');
  workspace?.destroy();
  workspace=createAccountingWorkspace({getSession:()=>session,getActor:actor,config,refreshSession:refresh,allowOwnerActions:false});
@@ -103,6 +103,12 @@ function calc(){
 }
 for(const id of ['zcp-plan','zcp-new','zcp-month'])$(id).addEventListener('input',calc);calc();
 (async()=>{
+ if(new URLSearchParams(location.search||'').get('demo')==='1'){
+  // Pure fixture mode: no saved sessions, real auth calls or account mutation.
+  $('zcp-welcome').hidden=true;$('zcp-auth').hidden=true;$('zcp-account').hidden=false;$('zcp-account-header').hidden=true;$('zcp-aff-auth').hidden=true;$('zcp-status').hidden=true;$('zcp-demo').hidden=false;
+  workspace=createAccountingWorkspace({getSession:()=>null,getActor:()=>'',config:()=>({}),demo:()=>true,allowOwnerActions:false});
+  $('zcp-workspace').replaceChildren(workspace.root);return;
+ }
  const previous=saved();clear();setBusy(true);
  const params=new URLSearchParams(location.hash.slice(1));
  // Read confirmation once; do not store unverified URL credentials or pass them to the POS.
