@@ -5,6 +5,7 @@ import { showZoCoRobotHelp } from './tour.js';
 import { MODES, state, emit, makeCart, subscribe, hydrate, currentUser, login, logout, can, readSession, setBranch, shoeScanSections } from './store.js';
 import { posView } from './views-pos.js';
 import { simpleView } from './views-simple.js';
+import { accountingView } from './views-accounting.js';
 import { foodView } from './views-food.js';
 import { beautyView } from './views-beauty.js';
 import { laundryView } from './views-laundry.js';
@@ -68,7 +69,8 @@ const NAV_GROUPS = [
   {id:'inventario-camara',label:'Inventario por cámara',icon:'📦',super:true,perm:'products.edit'},
   {id:'clientes',label:'Clientes',icon:'👤',perm:'customers.manage'},
   {id:'giros',label:'Giros comerciales',icon:'▣',perm:'settings.edit'},
-  {id:'ia',label:'Asistente IA',icon:'✦',perm:'ai.use'}
+  {id:'ia',label:'Asistente IA',icon:'✦',perm:'ai.use'},
+  {id:'contador',label:'ZoCo Contador',icon:'🧮'}
  ]},
  {label:'VENTAS Y OPERACIONES',icon:'▤',items:[
   {id:'ventas',label:'Transacciones',icon:'$',mobile:true},
@@ -129,6 +131,7 @@ const titles = {
   'fondos-blancos': 'Fondos blancos',
   'inventario-camara': 'Inventario por cámara',
   'ia-conectar': 'Conecta tu IA',
+  contador: 'ZoCo Contador',
   partners: 'ZoCo Partners',
   inicio: 'Resumen', vender: 'Vender', productos: 'Productos', compras: 'Compras', ventas: 'Transacciones',
   reportes: 'Reportes', food: 'ZoCo Food', beauty: 'ZoCo Belleza', laundry: 'ZoCo Lavandería', digital: 'ZoCo Digital', integraciones: 'Integraciones', config: 'Configuración', ia: 'Asistente IA', clientes: 'Clientes',
@@ -823,6 +826,7 @@ function mount() {
 
   const map = {
     inicio: () => homeView(ctx),
+    contador: () => accountingView(),
     vender: guard('sales.sell', () => posView(ctx)),
     productos: guard('products.edit', () => {
       const v = productsView(ctx);
