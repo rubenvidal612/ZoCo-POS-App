@@ -40,6 +40,13 @@ import { subscribePush } from './notify.js';
 import { stopAllCams } from './camera.js';
 import { startSync, sbReady, pullCloud, saveShoeScanCloud } from './sync.js';
 import { captureRef, pendingRef, registerReferral } from './store.js';
+import { AFF_REF, claimAffiliateRef } from './affiliate-program.js';
+async function registerCloudAffiliate(){
+ if(window.__ZOCO_DEMO__)return;
+ const sess=cloudSession(),user=state.user,local=pendingRef(),code=AFF_REF.test(local)?local:sess?.user?.user_metadata?.zoco_ref;
+ if(!sess?.access_token||!user||String(user.email||'').toLowerCase()!==String(sess.user?.email||'').toLowerCase()||!AFF_REF.test(code||''))return;
+ try{const result=await claimAffiliateRef(code,sess);if(['registered','already','invalid','self','not_new'].includes(result)&&local===code&&pendingRef()===code)localStorage.removeItem('zoco.ref');}catch{}
+}
 import { loadDemoForMode, syncBranchesForMode } from './store.js';
 import { cloudSignIn, cloudSignUp, cloudSignOut, amISuperadmin, signInWithGoogle, handleOAuthReturn, alignCompany, cloudSession, googleSignIn, ensureCompany, sendMagicLink, sendRecovery, logOauth, claimInvites, oauthErrorEs } from './auth.js';
 import { adminView } from './views-admin.js';
@@ -305,7 +312,7 @@ function paintLogin() {
       if (!sbReady()) { $('#lg-err').textContent = 'Falta configurar Supabase'; return; }
       if (pass.length < 6) { $('#lg-err').textContent = 'La contraseña debe tener 6 caracteres o más'; return; }
       $('#lg-err').textContent = 'Creando tu cuenta…';
-      const r = await cloudSignUp(email, pass, $('#lg-name').value.trim() || email.split('@')[0]);
+      const r = await cloudSignUp(email, pass, $('#lg-name').value.trim() || email.split('@')[0], AFF_REF.test(pendingRef())?pendingRef():'');
       if (!r.ok) { $('#lg-err').textContent = r.error; return; }
       if (r.needConfirm) { $('#lg-err').textContent = '📬 Revisa tu correo para confirmar la cuenta'; return; }
 
@@ -322,7 +329,8 @@ function paintLogin() {
       state.superadmin = await amISuperadmin();
       // El asistente de bienvenida permite elegir el giro y sus ejemplos.
       const refCode = pendingRef();
-      if (refCode) { try { registerReferral({ code: refCode, email, name: $('#lg-name').value.trim() || email.split('@')[0] }); } catch {} }
+      if (AFF_REF.test(refCode)) registerCloudAffiliate();
+      else if (refCode) { try { registerReferral({ code: refCode, email, name: $('#lg-name').value.trim() || email.split('@')[0] }); } catch {} }
       toast('Cuenta creada. ¡Bienvenido!');
       setTimeout(openFirstBusinessSetup, 180);
       route = 'inicio'; location.hash = '#/inicio'; paintShell();
@@ -337,7 +345,7 @@ function paintLogin() {
       // en segundo plano se valida contra la nube
       if (sbReady()) {
         cloudSignIn(email, pass).then(async (r) => {
-          if (r.ok) { state.superadmin = await amISuperadmin(); paintShell(); }
+          if (r.ok) { state.superadmin = await amISuperadmin(); registerCloudAffiliate(); paintShell(); }
         }).catch(() => {});
       }
       return;
@@ -374,6 +382,7 @@ function paintLogin() {
       localStorage.setItem('zoco.session', JSON.stringify({ userId: u.id, at: Date.now() }));
       state.user = u;
       try { alignCompany(await ensureCompany(u.name || email.split('@')[0])); } catch {}
+      registerCloudAffiliate();
       state.superadmin = await amISuperadmin();
       toast('Bienvenido, ' + (u.name || email));
       route = 'inicio'; location.hash = '#/inicio'; paintShell();
@@ -940,6 +949,7 @@ bootOAuth().then(async (oauth) => {
     }
   }
   paintShell();
+  registerCloudAffiliate();
   logOauth('shell', currentUser() ? 'con usuario ' + currentUser().email : 'sin usuario');
     setTimeout(() => { if (!window.__ZOCO_DEMO__) initInstallPrompt(); }, 1200);
     setTimeout(() => maybeDailyNotice(), 2500);

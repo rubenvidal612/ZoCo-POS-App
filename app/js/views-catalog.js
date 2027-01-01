@@ -3526,19 +3526,25 @@ export function affiliatesView(ctx) {
   const root = el(`<div id="aff-root">
     <div class="aff-hero">
       <div>
-        <div class="aff-title">Programa de afiliados</div>
-        <div class="aff-sub">Comparte tu link: cada persona que se registre con él queda ligada a ti.</div>
+        <div class="aff-title">Afiliados y materiales de venta</div>
+        <div class="aff-sub">Abre el nuevo portal para tu enlace personal y tus registros. Los materiales y datos del programa anterior se conservan.</div>
       </div>
       <div class="aff-badge">Tu código: <b id="aff-code">—</b></div>
     </div>
 
-    <section aria-label="Material de afiliados" style="margin:18px 0">
+    <section class="panel" aria-label="Nuevo programa de afiliados" style="margin:16px 0;padding:18px;background:linear-gradient(140deg,#fff4e7,#fff);border:1px solid #fed2ac;color:#172338">
+      <div style="font-weight:800;color:#9a3412;font-size:12px;letter-spacing:.08em">NUEVO · BETA</div>
+      <h2 style="margin:6px 0;font-size:23px;color:#172338">Tu propia landing de ventas</h2>
+      <p style="margin:6px 0 14px;color:#475569">Abre tu perfil gratuito, comparte el enlace personal y revisa tus registros. Comisión residual prevista; no hay cobros activos.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" style="background:#c64e08;color:white;text-decoration:none" href="/mi-afiliacion">Mi cuenta de afiliado ↗</a><a class="btn ghost" style="text-decoration:none;color:#172338;background:white" href="/afiliados">Conoce el programa</a></div>
+    </section>
+    <section aria-label="Material anterior de afiliados" style="margin:18px 0">
       <div id="aff-pages-panel"></div>
     </section>
 
     <div class="aff-grid">
       <div class="panel aff-link-card">
-        <div class="panel-head"><h2>Tu link</h2></div>
+        <div class="panel-head"><h2>Enlace anterior</h2></div>
         <div style="padding:16px">
           <div class="aff-linkbox">
             <input id="aff-link" readonly>
@@ -3555,7 +3561,7 @@ export function affiliatesView(ctx) {
       </div>
 
       <div class="panel">
-        <div class="panel-head"><h2>Resumen</h2></div>
+        <div class="panel-head"><h2>Resumen anterior</h2></div>
         <div style="padding:16px">
           <div class="aff-stats">
             <div><span>Invitados</span><b id="aff-total">0</b></div>
@@ -3571,7 +3577,7 @@ export function affiliatesView(ctx) {
             ${PLAN_ORDER.map((c) => `<div><b>${esc(PLANS[c].name)}</b><span>$${PLANS[c].affiliate} MXN / mes</span></div>`).join('')}
           </div>
           <div class="hint" style="margin-top:10px">
-            Estos son los montos previstos por mensualidad elegible pagada. En la beta gratuita no se generan comisiones. Si un cobro se reembolsa o recibe un contracargo, deja de ser elegible.
+            Tarifas del esquema anterior, conservadas como referencia. Consulta el nuevo programa arriba. En la beta gratuita no se generan comisiones. Si un cobro se reembolsa o recibe un contracargo, deja de ser elegible.
           </div>
         </div>
       </div>

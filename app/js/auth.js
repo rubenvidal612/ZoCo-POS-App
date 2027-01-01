@@ -45,12 +45,12 @@ export async function cloudSignIn(email, password) {
   } catch (e) { return { ok: false, error: e.message }; }
 }
 
-export async function cloudSignUp(email, password, companyName) {
+export async function cloudSignUp(email, password, companyName, affiliateRef='') {
   if (!sbReady()) return { ok: false, error: 'Configura Supabase primero' };
   try {
     const r = await safeFetch(`${sbConfig().url}/auth/v1/signup`, {
       method: 'POST', headers: headers(), ...T(),
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, ...(/^ZC-[A-F0-9]{16}$/i.test(affiliateRef)?{data:{zoco_ref:affiliateRef.toUpperCase()}}:{}) }),
     });
     const j = await r.json();
     if (!r.ok) return { ok: false, error: j.msg || j.error_description || 'No se pudo crear la cuenta' };
@@ -388,6 +388,11 @@ export async function handleOAuthReturn() {
   if (!user.email) {
     const claims = decodeJwt(access_token) || {};
     user.email = claims.email || '';
+  }
+
+  // If the email confirmation fallback lands at the business root, do not create a company for an independent affiliate.
+  if(params.get('type')==='signup'&&user.user_metadata?.zoco_affiliate_only===true&&!user._fromToken){
+    try{localStorage.setItem('zoco.affiliate.session.v1',JSON.stringify({access_token,refresh_token,expires_in,user,token_type:'bearer'}));history.replaceState(null,'',location.pathname);location.replace('/mi-afiliacion');return {ok:false};}catch{}
   }
 
   logOauth('token', 'id=' + user.id + ' | email=' + (user.email || '(sin correo)') + (user._fromToken ? ' | leido del token' : ' | verificado en red'));

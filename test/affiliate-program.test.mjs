@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {affiliatePlan,projection,personalLink,AFF_REF,claimAffiliateRef} from '../app/js/affiliate-program.js';
+assert.deepEqual(affiliatePlan(false,true),{price:150,commission:50});assert.deepEqual(affiliatePlan(true,false),{price:250,commission:50});assert.deepEqual(affiliatePlan(true,true),{price:250,commission:100});
+assert.deepEqual(projection({newClients:2,month:3,pro:true}).map(x=>[x.active,x.rate,x.income,x.total]),[[2,50,100,100],[4,50,200,300],[6,100,600,900]]);
+assert.equal(projection({newClients:5,month:6,pro:true}).at(-1).income,3000);
+assert.equal(personalLink('zc-1234567890abcdef','https://example.com'),'https://example.com/presenta-zoco?ref=ZC-1234567890ABCDEF');
+assert.throws(()=>personalLink('javascript:alert(1)','https://example.com'));assert(AFF_REF.test('ZC-1234567890ABCDEF'));assert(!AFF_REF.test('foo'));
+globalThis.ZOCO_CONFIG={supabaseUrl:'https://example.com',supabaseKey:'public-test'};let calls=0;
+globalThis.fetch=async(url,opt)=>{calls++;assert.equal(url,'https://example.com/rest/v1/rpc/zoco_affiliate_claim');assert.equal(opt.headers.Authorization,'Bearer session-test');assert.deepEqual(JSON.parse(opt.body),{p_code:'ZC-1234567890ABCDEF'});return Response.json('registered');};
+assert.equal(await claimAffiliateRef('bad',{access_token:'session-test'}),null);assert.equal(calls,0);assert.equal(await claimAffiliateRef('zc-1234567890abcdef',{access_token:'session-test'}),'registered');assert.equal(calls,1);
+console.log('Plan proposal, tier math, unique link shape, verified-session attribution request: passed');
