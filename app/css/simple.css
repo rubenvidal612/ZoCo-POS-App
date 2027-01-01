@@ -75,3 +75,23 @@ body.demo-on .zs-shell{height:calc(100dvh - 64px)}
 @media(max-width:360px){.zs-logo{font-size:14px}.zs-menu-btn{width:35px}.zs-switch{max-width:92px;padding:8px 5px}.zs-header-inner{gap:6px}.zs-keypad button{min-height:49px}.zs-nav button{font-size:11px}}
 
 .zs-whatsapp{background:#e4f8e9!important;color:#087c42!important;border-color:#acdcb8!important}
+
+/* El cobro rápido permanece centrado, también con teclado en pantalla. */
+.overlay.zs-centered-payment {
+  top:var(--zs-visible-top,0px);bottom:auto;
+  height:var(--zs-visible-height,100dvh);
+  box-sizing:border-box;
+  align-items:center;justify-content:center;
+  padding:12px;
+}
+.zs-centered-payment .modal {
+  width:min(440px,100%)!important;max-width:100%!important;
+  max-height:100%;border-radius:22px;
+}
+.zs-centered-payment .modal-head,.zs-centered-payment .modal-foot {flex:0 0 auto}
+.zs-centered-payment .modal-body {min-height:0;overflow:auto}
+.zs-centered-payment .modal-foot {flex-wrap:wrap}
+@media(max-height:560px){
+  .zs-centered-payment .modal-head,.zs-centered-payment .modal-foot{padding:8px 12px}
+  .zs-centered-payment .modal-body{padding:12px}
+}
