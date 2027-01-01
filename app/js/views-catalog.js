@@ -1,5 +1,4 @@
 import { openVisualGiroSelector } from './giro-selector.js';
-import { affiliateLibraryView } from './views-affiliate-library.js';
 import { MASCOT_CHOICES, getMascotChoice, setMascotChoice, mascotPreviewAsset } from './mascot.js';
 // Vistas: Productos, Ventas, Reportes, Configuración
 import { $, el, money, esc, toast, modal, confirmDialog, num, readImageCompressed, captureVideoFrame, pad } from './ui.js';
@@ -19,9 +18,8 @@ import {
   addUserDoc, removeUserDoc, setUserCredential, setGoal, goalFor, goalProgress, sellerStats, commissionOf, addBaseCatalog,
   returnSale, registerAdjustment, transferStock, productById, SECTIONS, saveSectionDef, sectionsForModeNow, fillMissingDemoCategories, demoPhotoForProduct, addBranch, renameBranch, removeBranch, setCurrentBranch, UNITS, unitOf, fmtQty, isFractional, variantKey, variantsOf,
   PLANS, PLAN_ORDER, estimateBusinessTotal, currentPlan, planLimits, planUsage, canAdd, setPlan, migratePlan,
-  commissionsOf, commissionSummary, recordCommission, voidCommission, setCommissionStatus, subscribe,
+  recordCommission, voidCommission, setCommissionStatus, subscribe,
   isBetaFree, setBetaFree,
-  myAffCode, affiliateLink, referralsOf,
   importBackup, backupFileName, markBackupDone, lastBackupAt, folioConfig, setFolioConfig,
 } from './store.js';
 import { ticketHTML } from './views-pos.js';
@@ -3522,164 +3520,7 @@ export function payrollView() {
 }
 
 /* ================= AFILIADOS ================= */
-export function affiliatesView(ctx) {
-  const root = el(`<div id="aff-root">
-    <div class="aff-hero">
-      <div>
-        <div class="aff-title">Afiliados y materiales de venta</div>
-        <div class="aff-sub">Abre el nuevo portal para tu enlace personal y tus registros. Los materiales y datos del programa anterior se conservan.</div>
-      </div>
-      <div class="aff-badge">Tu código: <b id="aff-code">—</b></div>
-    </div>
-
-    <section class="panel" aria-label="Nuevo programa de afiliados" style="margin:16px 0;padding:18px;background:linear-gradient(140deg,#fff4e7,#fff);border:1px solid #fed2ac;color:#172338">
-      <div style="font-weight:800;color:#9a3412;font-size:12px;letter-spacing:.08em">NUEVO · BETA</div>
-      <h2 style="margin:6px 0;font-size:23px;color:#172338">Tu propia landing de ventas</h2>
-      <p style="margin:6px 0 14px;color:#475569">Abre tu perfil gratuito, comparte el enlace personal y revisa tus registros. Comisión residual prevista; no hay cobros activos.</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" style="background:#c64e08;color:white;text-decoration:none" href="/mi-afiliacion">Mi cuenta de afiliado ↗</a><a class="btn ghost" style="text-decoration:none;color:#172338;background:white" href="/afiliados">Conoce el programa</a></div>
-    </section>
-    <section aria-label="Material anterior de afiliados" style="margin:18px 0">
-      <div id="aff-pages-panel"></div>
-    </section>
-
-    <div class="aff-grid">
-      <div class="panel aff-link-card">
-        <div class="panel-head"><h2>Enlace anterior</h2></div>
-        <div style="padding:16px">
-          <div class="aff-linkbox">
-            <input id="aff-link" readonly>
-            <button class="btn sm" id="aff-copy">Copiar</button>
-          </div>
-          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-            <button class="btn sm" id="aff-wa" style="background:#25D366">WhatsApp</button>
-            <button class="btn ghost sm" id="aff-share">Compartir…</button>
-          </div>
-          <div class="hint" style="margin-top:10px">
-            También puedes mandarlo por Facebook, Instagram o donde quieras: el link ya trae tu código.
-          </div>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head"><h2>Resumen anterior</h2></div>
-        <div style="padding:16px">
-          <div class="aff-stats">
-            <div><span>Invitados</span><b id="aff-total">0</b></div>
-            <div><span>Activos</span><b id="aff-active">0</b></div>
-            <div><span>Por pagar</span><b id="aff-pending">$0</b></div>
-          </div>
-          <div class="aff-stats" style="margin-top:10px">
-            <div><span>Aprobadas</span><b id="aff-approved">$0</b></div>
-            <div><span>Pagadas</span><b id="aff-paid">$0</b></div>
-            <div><span>Devueltas</span><b id="aff-refunded">$0</b></div>
-          </div>
-          <div class="pl-unlimited" style="margin-top:14px">
-            ${PLAN_ORDER.map((c) => `<div><b>${esc(PLANS[c].name)}</b><span>$${PLANS[c].affiliate} MXN / mes</span></div>`).join('')}
-          </div>
-          <div class="hint" style="margin-top:10px">
-            Tarifas del esquema anterior, conservadas como referencia. Consulta el nuevo programa arriba. En la beta gratuita no se generan comisiones. Si un cobro se reembolsa o recibe un contracargo, deja de ser elegible.
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="panel" style="margin-top:14px">
-      <div class="panel-head"><h2>Personas que invitaste</h2><span id="aff-count" style="font-size:12.5px;color:var(--muted)"></span></div>
-      <div style="overflow:auto">
-        <table>
-          <thead><tr><th>Nombre</th><th>Correo</th><th>Fecha</th><th>Estado</th></tr></thead>
-          <tbody id="aff-rows"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="panel" style="margin-top:14px">
-      <div class="panel-head"><h2>Comisiones por mensualidad</h2></div>
-      <div style="overflow:auto">
-        <table>
-          <thead><tr><th>Periodo</th><th>Cliente</th><th>Plan</th><th>Monto</th><th>Estado</th></tr></thead>
-          <tbody id="aff-coms"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="panel" style="margin-top:14px">
-      <div class="panel-head"><h2>Cómo funciona</h2></div>
-      <div style="padding:16px;font-size:13px;line-height:1.6;color:var(--text-2)">
-        <div>1. Compartes tu link con quien quieras.</div>
-        <div>2. La persona se registra en ZoCo con ese link.</div>
-        <div>3. Queda guardado que tú la invitaste (nombre, correo y fecha).</div>
-        <div>4. Cuando actives comisiones, aquí verás cuánto generó cada afiliado.</div>
-        <div class="hint" style="margin-top:8px">Cada usuario de la app tiene su propio link y su propio código.</div>
-      </div>
-    </div>
-  </div>`);
-
-  const code = myAffCode();
-  const link = affiliateLink();
-  $('#aff-code', root).textContent = code;
-  $('#aff-link', root).value = link;
-
-  const gallery = affiliateLibraryView({ referralCode: code });
-  $('#aff-pages-panel', root).append(gallery.root);
-
-  const money2 = (v) => '$' + (Math.round((Number(v) || 0) * 100) / 100).toFixed(2);
-  const paint = () => {
-    const list = referralsOf(code);
-    const resumen = commissionSummary(code);
-    $('#aff-total', root).textContent = list.length;
-    $('#aff-active', root).textContent = list.filter((r) => r.status === 'registrado' || r.status === 'activo').length;
-    if ($('#aff-pending', root)) $('#aff-pending', root).textContent = money2(resumen.pending);
-    if ($('#aff-approved', root)) $('#aff-approved', root).textContent = money2(resumen.approved);
-    if ($('#aff-paid', root)) $('#aff-paid', root).textContent = money2(resumen.paid);
-    if ($('#aff-refunded', root)) $('#aff-refunded', root).textContent = money2(resumen.refunded);
-    $('#aff-count', root).textContent = list.length + ' persona(s)';
-    const coms = commissionsOf(code);
-    $('#aff-rows', root).innerHTML = list.length
-      ? list.map((r) => {
-          const mine = coms.filter((c) => c.companyId === r.companyId || (r.email && c.companyId === r.email));
-          const total = mine.filter((c) => c.status !== 'refunded').reduce((a, c) => a + (Number(c.amount) || 0), 0);
-          return `<tr>
-          <td class="t-strong">${esc(r.name || '—')}</td>
-          <td>${esc(r.email || '—')}</td>
-          <td>${new Date(r.date).toLocaleDateString('es-MX')}</td>
-          <td><span class="badge ${r.status === 'activo' ? 'ok' : 'grey'}">${esc(r.status || 'registrado')}</span></td>
-          <td class="mono">${total ? money2(total) : '—'}</td>
-        </tr>`;
-        }).join('')
-      : `<tr><td colspan="5"><div class="cart-empty">Todavía nadie se ha registrado con tu link.<br>Compártelo y aparecerán aquí.</div></td></tr>`;
-
-    const box = $('#aff-coms', root);
-    if (box) {
-      box.innerHTML = coms.length
-        ? coms.slice(0, 15).map((c) => `<tr>
-            <td>${esc(c.period || '')}</td>
-            <td>${esc(c.companyId || '—')}</td>
-            <td>${esc(c.planName || '')}</td>
-            <td class="mono">${money2(c.amount)}</td>
-            <td><span class="badge ${c.status === 'paid' ? 'ok' : c.status === 'refunded' ? 'warn' : c.status === 'approved' ? 'info' : 'grey'}">${esc(c.status)}</span></td>
-          </tr>`).join('')
-        : `<tr><td colspan="5"><div class="cart-empty">Sin comisiones registradas todavía.<br>Se generan cuando un referido paga su mensualidad.</div></td></tr>`;
-    }
-  };
-  paint();
-
-  $('#aff-copy', root).onclick = async () => {
-    const inp = $('#aff-link', root);
-    try { await navigator.clipboard.writeText(inp.value); toast('Link copiado ✓'); }
-    catch { inp.select(); document.execCommand('copy'); toast('Link copiado'); }
-  };
-  $('#aff-wa', root).onclick = () => {
-    const txt = 'Te invito a probar ZoCo POS, el punto de venta para tu negocio: ' + link;
-    window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
-  };
-  $('#aff-share', root).onclick = async () => {
-    if (navigator.share) {
-      try { await navigator.share({ title: 'ZoCo POS', text: 'Te invito a probar ZoCo POS', url: link }); } catch {}
-    } else { toast('Copia el link y compártelo'); }
-  };
-
-  return { root, refresh: paint, destroy: gallery.destroy };
-}
+export { affiliatesView } from './views-affiliate-dashboard.js';
 /* ================= Panel de plan reutilizable ================= */
 export function planPanelMarkup(withSec = true) {
   return `
