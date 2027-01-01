@@ -1,7 +1,26 @@
 // Modo sencillo: la interfaz cambia, las ventas y la caja siguen siendo las mismas.
 import { state, currentUser, can, makeCart, commitSale, openRegister, cashBreakdown, closeRegisterZ, emit, cancelSale } from './store.js';
-import { $, esc, el, money, modal, toast, uid } from './ui.js';
+import { $, esc, el, money, modal as baseModal, toast, uid } from './ui.js';
 import { printTicket, ticketText } from './printer.js';
+
+/** Ventanas del modo sencillo centradas en la zona visible, incluso con teclado. */
+function modal(options){
+  let detachViewport=()=>{};
+  const m=baseModal({...options,onClose:()=>{detachViewport();options.onClose?.();}});
+  m.root.classList.add('zs-centered-dialog');
+  const viewport=window.visualViewport;
+  if(viewport){
+    const fit=()=>{
+      m.root.style.setProperty('--zs-visible-top',viewport.offsetTop+'px');
+      m.root.style.setProperty('--zs-visible-height',viewport.height+'px');
+    };
+    fit();
+    viewport.addEventListener('resize',fit);
+    viewport.addEventListener('scroll',fit);
+    detachViewport=()=>{viewport.removeEventListener('resize',fit);viewport.removeEventListener('scroll',fit);};
+  }
+  return m;
+}
 
 const METHODS = {cash:'Efectivo', debit:'Débito', credit:'Crédito', transfer:'Transferencia', other:'Otro', split:'Pago dividido', credit_sale:'A crédito'};
 const payGroups = {cash:'Efectivo', card:'Tarjeta', transfer:'Transferencia'};
@@ -137,21 +156,7 @@ export function simpleView(ctx, page) {
     const scope=state.currentBranch, actor=currentUser()?.id, company=state.currentCompany;
     const pay=draft.method;const note=draft.note.trim();
     modalOpen=true;
-    let detachViewport=()=>{};
-    const m=modal({title:'Confirmar cobro',body:`<div class="zs-confirm-total">${money(amount)}</div>${pay==='cash'?`<label class="zs-field"><span>Efectivo recibido</span><input id="zs-received" inputmode="decimal" value="${amount.toFixed(2)}"></label><div class="zs-change"><span>Cambio</span><b id="zs-change">${money(0)}</b></div>`:pay==='card'?'<label class="zs-field"><span>Tipo de tarjeta</span><select id="zs-card-type"><option value="debit">Débito</option><option value="credit">Crédito</option></select></label><p class="zs-muted">Confirma que el pago ya fue recibido en tu terminal.</p>':'<p>Confirma que la transferencia ya fue recibida.</p>'}`,foot:'<button class="btn ghost sm" data-close>Cancelar</button><button class="btn orange sm" id="zs-confirm-sale">Registrar venta</button>',onClose:()=>{detachViewport();modalOpen=false;}});
-    m.root.classList.add('zs-centered-payment');
-    // Android suele reducir solo la zona visible, no el viewport de CSS.
-    const viewport=window.visualViewport;
-    if(viewport){
-      const fit=()=>{
-        m.root.style.setProperty('--zs-visible-top',viewport.offsetTop+'px');
-        m.root.style.setProperty('--zs-visible-height',viewport.height+'px');
-      };
-      fit();
-      viewport.addEventListener('resize',fit);
-      viewport.addEventListener('scroll',fit);
-      detachViewport=()=>{viewport.removeEventListener('resize',fit);viewport.removeEventListener('scroll',fit);};
-    }
+    const m=modal({title:'Confirmar cobro',body:`<div class="zs-confirm-total">${money(amount)}</div>${pay==='cash'?`<label class="zs-field"><span>Efectivo recibido</span><input id="zs-received" inputmode="decimal" value="${amount.toFixed(2)}"></label><div class="zs-change"><span>Cambio</span><b id="zs-change">${money(0)}</b></div>`:pay==='card'?'<label class="zs-field"><span>Tipo de tarjeta</span><select id="zs-card-type"><option value="debit">Débito</option><option value="credit">Crédito</option></select></label><p class="zs-muted">Confirma que el pago ya fue recibido en tu terminal.</p>':'<p>Confirma que la transferencia ya fue recibida.</p>'}`,foot:'<button class="btn ghost sm" data-close>Cancelar</button><button class="btn orange sm" id="zs-confirm-sale">Registrar venta</button>',onClose:()=>{modalOpen=false;}});
     const received=$('#zs-received',m.root);
     if(received){received.onfocus=()=>received.select();received.oninput=()=>{const n=amountOf(received.value,{zero:true});$('#zs-change',m.root).textContent=n===null?'—':money(Math.max(0,round(n-amount)));};}
     $('#zs-confirm-sale',m.root).onclick=()=>{

@@ -76,22 +76,22 @@ body.demo-on .zs-shell{height:calc(100dvh - 64px)}
 
 .zs-whatsapp{background:#e4f8e9!important;color:#087c42!important;border-color:#acdcb8!important}
 
-/* El cobro rápido permanece centrado, también con teclado en pantalla. */
-.overlay.zs-centered-payment {
+/* Los diálogos del modo sencillo permanecen centrados, también con teclado en pantalla. */
+.overlay.zs-centered-dialog {
   top:var(--zs-visible-top,0px);bottom:auto;
   height:var(--zs-visible-height,100dvh);
   box-sizing:border-box;
   align-items:center;justify-content:center;
   padding:12px;
 }
-.zs-centered-payment .modal {
+.zs-centered-dialog .modal {
   width:min(440px,100%)!important;max-width:100%!important;
   max-height:100%;border-radius:22px;
 }
-.zs-centered-payment .modal-head,.zs-centered-payment .modal-foot {flex:0 0 auto}
-.zs-centered-payment .modal-body {min-height:0;overflow:auto}
-.zs-centered-payment .modal-foot {flex-wrap:wrap}
+.zs-centered-dialog .modal-head,.zs-centered-dialog .modal-foot {flex:0 0 auto}
+.zs-centered-dialog .modal-body {min-height:0;overflow:auto}
+.zs-centered-dialog .modal-foot {flex-wrap:wrap}
 @media(max-height:560px){
-  .zs-centered-payment .modal-head,.zs-centered-payment .modal-foot{padding:8px 12px}
-  .zs-centered-payment .modal-body{padding:12px}
+  .zs-centered-dialog .modal-head,.zs-centered-dialog .modal-foot{padding:8px 12px}
+  .zs-centered-dialog .modal-body{padding:12px}
 }
