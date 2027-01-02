@@ -1,5 +1,5 @@
 // Service worker: cache del shell para usar ZoCo sin internet
-const CACHE = 'zoco-shell-v286';
+const CACHE = 'zoco-shell-v287';
 const SHELL = [
   '/',
   '/index.html',
@@ -31,7 +31,7 @@ const SHELL = [
   '/css/simple.css',
   '/css/simple.css?v=4',
   '/assets/landing-3/zoco-z.svg',
-  '/js/app.js?v=2.93.53',
+  '/js/app.js?v=2.93.54',
   '/js/views-food.js',
   '/js/views-laundry.js',
   '/js/qr.js',
@@ -117,6 +117,10 @@ const SHELL = [
   '/js/printer.js',
   '/manifest.webmanifest',
   '/zoco-icon.svg',
+  '/zoco-cristal-192.png',
+  '/zoco-cristal-512.png',
+  '/zoco-cristal-maskable-512.png',
+  '/apple-touch-icon.png?v=54',
   '/assets/intro/cristal-poster.webp',
   '/assets/intro/cristal-cover.webp',
   '/zoco-192.png',
@@ -177,7 +181,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title || 'ZoCo POS', {
       body: data.body || '',
-      icon: '/zoco-192.png',
+      icon: '/zoco-cristal-192.png',
       badge: '/zoco-192.png',
       tag: data.tag || 'zoco',
       renotify: true,

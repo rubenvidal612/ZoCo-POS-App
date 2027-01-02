@@ -9,8 +9,23 @@
   "theme_color": "#0F172A",
   "lang": "es-MX",
   "icons": [
-    { "src": "/zoco-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/zoco-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/zoco-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/zoco-cristal-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/zoco-cristal-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/zoco-cristal-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
