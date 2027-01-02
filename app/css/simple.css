@@ -114,3 +114,8 @@ body.demo-on .zs-shell{height:calc(100dvh - 64px)}
 .zs-home-summary+.zs-new{margin-top:2px;background:linear-gradient(155deg,#f96700,#c64b00)}
 @media(max-width:360px){.zs-home-summary{padding:15px 8px;gap:8px}.zs-summary-wallet{width:36px;height:36px}.zs-summary-wallet svg{width:24px;height:24px}.zs-summary-periods>div{padding:2px 3px}}
 @media(max-height:740px){.zs-home-summary{padding-top:14px;padding-bottom:13px;gap:7px}.zs-summary-wallet{width:36px;height:36px}.zs-home-summary+.zs-new{padding:17px 10px}.zs-home-summary~.zs-duo .zs-tile{padding:14px 8px}}
+
+/* Un toque fuera del menú solo lo cierra; no activa controles de abajo. */
+.zs-menu-backdrop{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:transparent;z-index:8;cursor:default}
+.zs-menu-backdrop[hidden]{display:none}
+.zs-menu-btn[aria-expanded="true"]{position:relative;z-index:9}

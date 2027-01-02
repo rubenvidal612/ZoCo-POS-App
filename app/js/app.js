@@ -529,22 +529,34 @@ function paintSimpleShell(u) {
   if(can('settings.edit'))tabs.push(['config','⚙','Ajustes']);
   app.innerHTML=`<div class="zs-shell">
     <header class="zs-header"><div class="zs-header-inner">
-      <button type="button" id="zs-menu-btn" class="zs-menu-btn" aria-label="Menú" aria-expanded="false">☰</button>
+      <button type="button" id="zs-menu-btn" class="zs-menu-btn" aria-label="Menú" aria-controls="zs-menu" aria-expanded="false">☰</button>
       <div class="zs-logo"><img src="/assets/landing-3/zoco-z.svg" alt="" width="33" height="33"><span>ZoCo <em>POS</em><small>Modo sencillo</small></span></div>
       <button type="button" id="zs-full" class="zs-switch">Modo completo ↗</button>
     </div><div class="zs-business"><strong>${esc(state.company.name||'Mi negocio')}</strong>
       ${u.role==='OWNER'?'<button class="zs-small" id="zs-branch">'+esc(br?.name||'Sucursal')+' ▾</button>':'<span>'+esc(br?.name||'Sucursal')+'</span>'}
       </div></header>
+    <button type="button" id="zs-menu-backdrop" class="zs-menu-backdrop" aria-label="Cerrar menú" tabindex="-1" hidden></button>
     <div class="zs-menu" id="zs-menu" hidden>${tabs.map(([id,icon,label])=>`<button type="button" data-zs-route="${id}"><span>${icon}</span>${label}</button>`).join('')}<button type="button" id="zs-menu-full">↗ Modo completo</button><button type="button" id="zs-logout">⏻ Cerrar sesión</button></div>
     <main class="zs-main" id="content"></main>
     <nav class="zs-nav" aria-label="Navegación sencilla">${tabs.map(([id,icon,label])=>`<button type="button" data-zs-route="${id}" class="${route===id?'on':''}" ${route===id?'aria-current="page"':''}><span>${icon}</span>${label}</button>`).join('')}</nav>
     </div>`;
-  $('#zs-menu-btn').onclick=()=>{const m=$('#zs-menu');m.hidden=!m.hidden;$('#zs-menu-btn').setAttribute('aria-expanded',String(!m.hidden));};
+  const simpleMenu=$('#zs-menu'), menuTrigger=$('#zs-menu-btn'), menuBackdrop=$('#zs-menu-backdrop');
+  const setMenuOpen=(open, restoreFocus=false)=>{
+    simpleMenu.hidden=!open;
+    menuBackdrop.hidden=!open;
+    menuTrigger.setAttribute('aria-expanded',String(open));
+    if(!open&&restoreFocus)menuTrigger.focus({preventScroll:true});
+  };
+  menuTrigger.onclick=()=>setMenuOpen(simpleMenu.hidden);
+  menuBackdrop.onclick=()=>setMenuOpen(false,true);
+  app.querySelector('.zs-shell').addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!simpleMenu.hidden){e.preventDefault();e.stopPropagation();setMenuOpen(false,true);}
+  });
   $('#zs-full').onclick=()=>setSimple(false);
   $('#zs-menu-full').onclick=()=>setSimple(false);
   $('#zs-branch')?.addEventListener('click',switchBranch);
   $('#zs-logout').onclick=()=>{if(confirm('¿Cerrar sesión?')){try{cloudSignOut();}catch{}logout();state.user=null;ctx.simpleDrafts={};paintLogin();}};
-  app.querySelectorAll('[data-zs-route]').forEach(b=>b.onclick=()=>{const dest=b.dataset.zsRoute;if(SIMPLE_ROUTES.has(dest)){if(dest===route){$('#zs-menu').hidden=true;$('#zs-menu-btn').setAttribute('aria-expanded','false');}else location.hash='#/'+dest;}});
+  app.querySelectorAll('[data-zs-route]').forEach(b=>b.onclick=()=>{const dest=b.dataset.zsRoute;if(SIMPLE_ROUTES.has(dest)){if(dest===route){setMenuOpen(false,true);}else {setMenuOpen(false);location.hash='#/'+dest;}}});
   stopAllCams();try{current?.destroy?.();}catch{};ctx.posApi=null;
   current=simpleView(ctx,route);$('#content').appendChild(current.root);
 }
