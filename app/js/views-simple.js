@@ -83,6 +83,37 @@ function headline(rows) {
   const a=summary(rows);
   return `<div class="zs-today"><span>Ventas de hoy</span><strong>${money(a.total)}</strong><small>${a.count} ${a.count===1?'venta':'ventas'}</small></div>`;
 }
+/** Los cuatro periodos comparten la misma sucursal y el mismo criterio de venta neta. */
+export function simplePeriodSummary(st, now=new Date()) {
+  const today=dayKey(now);
+  const previous=new Date(now);
+  previous.setDate(previous.getDate()-1);
+  const yesterday=dayKey(previous);
+  const sets={today:[],yesterday:[],month:[],year:[]};
+  if(!today)return Object.fromEntries(Object.keys(sets).map(k=>[k,summary([])]));
+  for(const sale of simpleSales(st,null)){
+    const d=dayKey(sale.date);
+    if(!d||d>today)continue;
+    if(d===today)sets.today.push(sale);
+    if(d===yesterday)sets.yesterday.push(sale);
+    if(d.slice(0,7)===today.slice(0,7))sets.month.push(sale);
+    if(d.slice(0,4)===today.slice(0,4))sets.year.push(sale);
+  }
+  return Object.fromEntries(Object.entries(sets).map(([k,rows])=>[k,summary(rows)]));
+}
+function homeHeadline(st){
+  const a=simplePeriodSummary(st);
+  return `<section class="zs-home-summary" aria-label="Resumen de ventas de la sucursal">
+    <h2 class="zs-summary-title"><span class="zs-summary-wallet" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="14" rx="3"/><path d="M6 7V4h12v3M3 12h18M15 16h3"/></svg></span>Ventas de hoy</h2>
+    <strong class="zs-summary-total">${money(a.today.total)}</strong>
+    <small class="zs-summary-count">${a.today.count} ${a.today.count===1?'venta':'ventas'}</small>
+    <dl class="zs-summary-periods">
+      <div><dt>Ayer</dt><dd>${money(a.yesterday.total)}</dd></div>
+      <div><dt>Este mes</dt><dd>${money(a.month.total)}</dd></div>
+      <div><dt>Este año</dt><dd>${money(a.year.total)}</dd></div>
+    </dl>
+  </section>`;
+}
 const statusName=s=>s.status==='cancelled'?'Cancelada':s.status==='returned'?'Devuelta':Number(s.refunded)>0?'Dev. parcial':'Registrada';
 function rowsHTML(rows,limit=Infinity) {
   return rows.length?rows.slice(0,limit).map(s=>`<button type="button" class="zs-sale-row" data-ticket="${esc(s.id)}"><span><b><span class="zs-note-number">${s.code!=null&&String(s.code).trim()?`Nota #${esc(s.code)}`:"Nota sin folio"}</span> · ${esc(METHODS[s.method]||s.method||'Otro')}</b><small>${esc(s.items?.[0]?.name||'Venta rápida')} · ${new Date(s.date).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})} · ${esc(statusName(s))}</small></span><strong>${money(s.total)} <span aria-hidden="true">›</span></strong></button>`).join(''):'<p class="zs-empty">Aún no hay ventas en esta fecha.</p>';
@@ -110,7 +141,7 @@ export function simpleView(ctx, page) {
     if(destroyed)return;
     if(page==='inicio') {
       const rows=simpleSales(state);
-      root.innerHTML=`${headline(rows)}<button type="button" class="zs-new" data-go="vender"><b>＋ Nueva venta</b><small>Cobra sin registrar productos</small></button><div class="zs-duo"><button type="button" class="zs-tile" data-go="caja"><span aria-hidden="true">▣</span><b>Caja</b><small>${registerStatus()==='open'?'Caja abierta':'Abrir o cerrar caja'}</small></button><button type="button" class="zs-tile" data-go="ventas"><span aria-hidden="true">▤</span><b>Ventas</b><small>Ver movimientos</small></button></div>${rows.length?`<p class="zs-last">Última venta · ${money(rows[0].total)} · ${esc(METHODS[rows[0].method]||rows[0].method)}</p>`:''}`;
+      root.innerHTML=`${homeHeadline(state)}<button type="button" class="zs-new" data-go="vender"><b>＋ Nueva venta</b><small>Cobra sin registrar productos</small></button><div class="zs-duo"><button type="button" class="zs-tile" data-go="caja"><span aria-hidden="true">▣</span><b>Caja</b><small>${registerStatus()==='open'?'Caja abierta':'Abrir o cerrar caja'}</small></button><button type="button" class="zs-tile" data-go="ventas"><span aria-hidden="true">▤</span><b>Ventas</b><small>Ver movimientos</small></button></div>${rows.length?`<p class="zs-last">Última venta · ${money(rows[0].total)} · ${esc(METHODS[rows[0].method]||rows[0].method)}</p>`:''}`;
     } else if(page==='vender') {
       if(last) {
         root.innerHTML=`<div class="zs-success"><span aria-hidden="true">✓</span><h2>Venta registrada</h2><strong>${money(last.total)}</strong><p>${last.method==='cash'?'Cambio: '+money(last.change):esc(METHODS[last.method]||last.method)}</p></div><button class="zs-primary" id="zs-again">＋ Nueva venta</button><div class="zs-duo"><button class="zs-secondary" data-ticket="${esc(last.id)}">Ver / imprimir ticket</button><button class="zs-secondary zs-whatsapp" id="zs-share-ticket">WhatsApp</button></div><button class="zs-secondary" data-go="inicio">Volver a inicio</button>`;

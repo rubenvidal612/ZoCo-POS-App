@@ -98,3 +98,19 @@ body.demo-on .zs-shell{height:calc(100dvh - 64px)}
 
 .zs-sale-row .zs-note-number{display:inline;color:#b94b0a;font-weight:800}
 .zs-sale-row>span{min-width:0}
+
+/* Resumen de inicio: misma identidad azul de ZoCo, adaptada al modo sencillo. */
+.zs-home-summary{display:grid;justify-items:center;gap:10px;padding:18px 14px 17px;margin-top:4px;border-radius:20px;background:radial-gradient(ellipse at 95% 8%,#244b9c 0%,#17315d 31%,#111f36 64%,#0d182b 100%);color:#fff;text-align:center;min-width:0}
+.zs-view .zs-summary-title{display:flex;align-items:center;justify-content:center;gap:12px;font-size:clamp(17px,4.8vw,24px);line-height:1.2;font-weight:800;letter-spacing:-.35px}
+.zs-summary-wallet{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,#ff7d0e,#d64c00);box-shadow:0 5px 14px #f9731633}
+.zs-summary-wallet svg{width:27px;height:27px}
+.zs-summary-total{display:block;font-weight:850;font-size:clamp(36px,11vw,60px);line-height:1.12;letter-spacing:-1.6px;max-width:100%;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.zs-summary-count{display:inline-block;border-radius:999px;padding:6px 18px;font-size:14px;font-weight:800;background:#ffffff18;color:#fff}
+.zs-summary-periods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;margin:6px 0 0;padding:4px 0 0}
+.zs-summary-periods>div{display:grid;align-content:start;gap:5px;padding:2px 5px;min-width:0}
+.zs-summary-periods>div+div{border-left:1px solid #ffffff3b}
+.zs-summary-periods dt{color:#c8d3e3;font-size:clamp(11px,3.5vw,15px);font-weight:650}
+.zs-summary-periods dd{margin:0;font-weight:850;font-size:clamp(13px,4.45vw,23px);line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.zs-home-summary+.zs-new{margin-top:2px;background:linear-gradient(155deg,#f96700,#c64b00)}
+@media(max-width:360px){.zs-home-summary{padding:15px 8px;gap:8px}.zs-summary-wallet{width:36px;height:36px}.zs-summary-wallet svg{width:24px;height:24px}.zs-summary-periods>div{padding:2px 3px}}
+@media(max-height:740px){.zs-home-summary{padding-top:14px;padding-bottom:13px;gap:7px}.zs-summary-wallet{width:36px;height:36px}.zs-home-summary+.zs-new{padding:17px 10px}.zs-home-summary~.zs-duo .zs-tile{padding:14px 8px}}
