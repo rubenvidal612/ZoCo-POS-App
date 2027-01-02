@@ -1,5 +1,5 @@
 // Service worker: cache del shell para usar ZoCo sin internet
-const CACHE = 'zoco-shell-v285';
+const CACHE = 'zoco-shell-v286';
 const SHELL = [
   '/',
   '/index.html',
@@ -31,7 +31,7 @@ const SHELL = [
   '/css/simple.css',
   '/css/simple.css?v=4',
   '/assets/landing-3/zoco-z.svg',
-  '/js/app.js?v=2.93.52',
+  '/js/app.js?v=2.93.53',
   '/js/views-food.js',
   '/js/views-laundry.js',
   '/js/qr.js',
@@ -111,20 +111,21 @@ const SHELL = [
   '/assets/mascotas/ajolote-saludo.gif',
   '/assets/mascotas/quetzal-saludo.gif',
   '/assets/demo/lavado-de-cabello.webp',
-  '/css/app.css?v=84',
+  '/css/app.css?v=86',
   '/js/scanner.js',
   '/js/vendor/zxing-0.23.0.min.js',
   '/js/printer.js',
   '/manifest.webmanifest',
   '/zoco-icon.svg',
-  '/file_0000000045508212abb61c454ec385a8.png',
+  '/assets/intro/cristal-poster.webp',
+  '/assets/intro/cristal-cover.webp',
   '/zoco-192.png',
   '/zoco-512.png',
   '/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(async (c) => { await c.addAll(SHELL); try { await c.add(new Request('/assets/intro/cristal.mp4',{signal:AbortSignal.timeout(4000)})); } catch {} }).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -136,6 +137,27 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.pathname.startsWith('/api/')) return; // API siempre en red
+
+  // Responder los rangos de video desde el archivo completo cacheado cuando exista.
+  // La presentación tiene un póster de respaldo si la red o el reproductor fallan.
+  if(url.origin===self.location.origin && url.pathname==='/assets/intro/cristal.mp4'){
+    e.respondWith((async()=>{
+      const cached=await caches.match(url.pathname);
+      const range=e.request.headers.get('range');
+      if(!cached)return fetch(e.request);
+      if(!range)return cached;
+      const m=/^bytes=(\d*)-(\d*)$/.exec(range);
+      if(!m||(!m[1]&&!m[2]))return fetch(e.request);
+      const bytes=await cached.arrayBuffer();
+      const total=bytes.byteLength;
+      const start=m[1]?Number(m[1]):Math.max(0,total-Number(m[2]));
+      const end=m[1]&&m[2]?Math.min(total-1,Number(m[2])):total-1;
+      if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||start>=total||end<start)
+        return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+total}});
+      return new Response(bytes.slice(start,end+1),{status:206,headers:{'Content-Type':'video/mp4','Accept-Ranges':'bytes','Content-Length':String(end-start+1),'Content-Range':'bytes '+start+'-'+end+'/'+total}});
+    })());
+    return;
+  }
 
   e.respondWith(
     fetch(e.request)

@@ -35,7 +35,7 @@
   });
 </script>
 <link rel="stylesheet" href="./css/tokens.css?v=8">
-<link rel="stylesheet" href="./css/app.css?v=85">
+<link rel="stylesheet" href="./css/app.css?v=86">
 <link rel="stylesheet" href="./css/simple.css?v=4">
 <link rel="stylesheet" href="./css/accounting.css?v=4">
 <link rel="stylesheet" href="./css/chat-mascots.css">
@@ -43,40 +43,67 @@
 <link rel="stylesheet" href="./css/affiliate-library.css">
 </head>
 <body>
-<div id="zoco-startup" role="status" aria-label="Iniciando ZoCo POS">
-  <div class="startup-fallback" aria-hidden="true"></div>
+<div id="zoco-startup" role="region" aria-label="Iniciando ZoCo IA POS">
+  <video id="zoco-startup-video" muted playsinline preload="auto" poster="/assets/intro/cristal-cover.webp" aria-hidden="true"></video>
+  <img id="zoco-startup-still" class="startup-still" src="/assets/intro/cristal-poster.webp" alt="ZoCo IA POS · Tu negocio, en orden." hidden>
+  <button type="button" id="zoco-startup-skip" class="startup-skip">Omitir intro ›</button>
 </div>
 <div id="app"></div>
 <div id="modal-root"></div>
 <div id="toast-root"></div>
 <script>
-  // Mantener visible la presentación al menos 2.5 s, sin ocultar errores de carga.
+  // El intro es opcional: nunca impide entrar si falla el video o la red.
   (function () {
-    const startedAt = performance.now();
-    const minDuration = 4000;
+    const overlay = document.getElementById('zoco-startup');
+    const video = document.getElementById('zoco-startup-video');
+    const still = document.getElementById('zoco-startup-still');
+    const skip = document.getElementById('zoco-startup-skip');
     const app = document.getElementById('app');
     let ready = false;
+    let mediaDone = false;
     let hidden = false;
+    let observer;
     const hide = () => {
-      if (hidden || !ready) return;
-      const remaining = Math.max(0, minDuration - (performance.now() - startedAt));
-      setTimeout(() => {
-        if (hidden) return;
-        hidden = true;
-        document.getElementById('zoco-startup')?.classList.add('startup-done');
-      }, remaining);
+      if (hidden || !ready || !mediaDone) return;
+      hidden = true;
+      video.pause();
+      overlay.classList.add('startup-done');
+      overlay.setAttribute('aria-hidden','true');
     };
-    const observer = new MutationObserver(() => {
-      if (app.children.length) { ready = true; observer.disconnect(); hide(); }
-    });
-    observer.observe(app, {childList:true});
-    if (app.children.length) { ready = true; observer.disconnect(); hide(); }
-    // En caso de un error, no dejar el inicio tapando la interfaz indefinidamente.
-    setTimeout(() => {
-      observer.disconnect();
-      ready = true;
+    const finishMedia = () => {
+      if (mediaDone || hidden) return;
+      mediaDone = true;
+      video.pause();
+      still.hidden = false;
+      video.hidden = true;
       hide();
-    }, 9000);
+    };
+    const onReady = () => {
+      if (ready) return;
+      ready = true;
+      observer?.disconnect();
+      hide();
+    };
+    observer = new MutationObserver(() => { if (app.children.length) onReady(); });
+    observer.observe(app,{childList:true});
+    if(app.children.length) onReady();
+    skip.addEventListener('click', () => {
+      skip.disabled = true;
+      skip.textContent = 'Cargando ZoCo…';
+      finishMedia();
+    });
+    video.addEventListener('ended',finishMedia,{once:true});
+    video.addEventListener('error',finishMedia,{once:true});
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      finishMedia();
+    } else {
+      video.muted = true;
+      video.src = '/assets/intro/cristal.mp4';
+      try { const attempt = video.play(); if(attempt?.catch) attempt.catch(finishMedia); } catch { finishMedia(); }
+    }
+    // Si hay mala conexión o un error de inicio, no prolongar la presentación.
+    setTimeout(finishMedia,6500);
+    setTimeout(() => { onReady(); finishMedia(); },9000);
     // Si el módulo principal no logra pintar, ofrecer recuperación sin borrar datos.
     setTimeout(() => {
       if (app.children.length) return;
@@ -107,7 +134,7 @@
   })();
 </script>
 <script src="./js/config.js"></script>
-<script type="module" src="./js/app.js?v=2.93.52"></script>
+<script type="module" src="./js/app.js?v=2.93.53"></script>
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
