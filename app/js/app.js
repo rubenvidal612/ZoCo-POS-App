@@ -595,7 +595,7 @@ function paintShell() {
           const filas = modulos.map(([id, info]) => `<button class="nav nav-vertical ${route === id ? 'on' : ''}" data-r="${id}">
             <span class="ic">${info.icon || '▣'}</span><span class="lbl">${info.label}</span></button>`).join('');
           const cabecera = `<div class="nav-group-label nav-giro-label">TU NEGOCIO · ${esc(giro)}</div>`;
-          return `<div class="nav-group nav-vertical-group">${cabecera}${filas}</div>`;
+          return `<div class="nav-group nav-vertical-group">${cabecera}${can('sales.sell')?'<button class="nav zs-enable-side" type="button" id="zs-enable-side"><span class="ic">⚡</span><span class="lbl">Modo sencillo</span></button>':''}${filas}</div>`;
         })()}
 
         ${NAV_GROUPS.map((g,groupIndex) => {
@@ -617,7 +617,6 @@ function paintShell() {
           </details>`;
         }).join('')}
 
-        ${can('sales.sell')?'<button class="nav zs-enable-side" type="button" id="zs-enable-side"><span class="ic">⚡</span><span class="lbl">Modo sencillo</span></button>':''}
         <button class="nav" type="button" id="explore-demos-side"><span class="ic">🧪</span><span class="lbl">Modo DEMO · Explorar giros</span></button>
         <button class="nav logout" data-r="salir"><span class="ic">⏻</span><span class="lbl">Cerrar sesión</span></button>
         <div class="side-ver"><span id="app-ver">v…</span></div>
