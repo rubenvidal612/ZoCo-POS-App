@@ -19,7 +19,7 @@ import {
   returnSale, registerAdjustment, transferStock, productById, SECTIONS, saveSectionDef, sectionsForModeNow, fillMissingDemoCategories, demoPhotoForProduct, addBranch, renameBranch, removeBranch, setCurrentBranch, UNITS, unitOf, fmtQty, isFractional, variantKey, variantsOf,
   PLANS, PLAN_ORDER, estimateBusinessTotal, currentPlan, planLimits, planUsage, canAdd, setPlan, migratePlan,
   recordCommission, voidCommission, setCommissionStatus, subscribe,
-  isBetaFree, setBetaFree,
+  isBetaFree, setBetaFree, OPEN_BETA,
   importBackup, backupFileName, markBackupDone, lastBackupAt, folioConfig, setFolioConfig,
 } from './store.js';
 import { ticketHTML } from './views-pos.js';
@@ -3556,9 +3556,9 @@ export function bindPlanPanel(root) {
     if (freeBox) {
       freeBox.innerHTML = free
         ? `<div class="pl-free">
-             <b>Modo gratuito de prueba</b>
-             <span>Sin cobros y sin límites por ahora. Puedes usar la app completa con todas tus sucursales.</span>
-             <label class="pl-free-sw"><input type="checkbox" id="pl-free-sw"> Activar cobro y límites</label>
+             <b>Versión beta gratuita por tiempo limitado</b>
+             <span>Sin cobros ni límites comerciales mientras dure la beta. Te avisaremos antes del lanzamiento; no se realizarán cargos automáticos.</span>
+             ${OPEN_BETA?'':'<label class="pl-free-sw"><input type="checkbox" id="pl-free-sw"> Activar cobro y límites</label>'}
            </div>`
         : `<div class="pl-free off">
              <b>Modo de cobro activo</b>
@@ -3607,7 +3607,7 @@ export function bindPlanPanel(root) {
       return `<div class="pl-card ${cur ? 'on' : ''}">
         <div class="pl-card-name">${esc(pl.name)}</div>
         <div style="font-size:11.5px;color:var(--muted);margin:-2px 0 6px">${esc(pl.ideal || '')}</div>
-        <div class="pl-card-price">$${pl.price}<span>/mes</span></div>
+        <div class="pl-card-price">${pl.price}<span>/mes</span></div>${OPEN_BETA?'<div class="pl-hint">Precio previsto · sin cobro</div>':''}
         <div class="pl-card-list">
           <div><b>${pl.limits.branches} sucursal(es)</b> · usuarios ilimitados</div>
           ${(pl.incluye || []).map((t) => `<div style="display:flex;gap:6px;align-items:flex-start;line-height:1.35">
@@ -3615,7 +3615,7 @@ export function bindPlanPanel(root) {
             <span>${/^Todo lo de/.test(t) ? '<b>' + esc(t) + '</b>' : esc(t)}</span></div>`).join('')}
           <div style="color:var(--muted);font-size:11px;margin-top:6px">Comisión afiliado $${pl.affiliate}/mes</div>
         </div>
-        ${cur ? '<div class="pl-card-on">Plan actual</div>'
+        ${OPEN_BETA ? '<div class="pl-card-on">Disponible al activar los pagos</div>' : cur ? '<div class="pl-card-on">Plan actual</div>'
               : `<button class="btn sm ghost" data-pl="${code}">Cambiar a este</button>`}
       </div>`;
     }).join('');

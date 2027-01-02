@@ -2,7 +2,7 @@ import { openVisualGiroSelector } from './giro-selector.js';
 import { mascotMarkup, setupMascotMotion, reactMascot } from './mascot.js';
 import { showZoCoRobotHelp } from './tour.js';
 // Shell + router + login de ZoCo POS
-import { MODES, state, emit, makeCart, subscribe, hydrate, currentUser, login, logout, can, readSession, setBranch, shoeScanSections } from './store.js';
+import { OPEN_BETA, isBetaFree, MODES, state, emit, makeCart, subscribe, hydrate, currentUser, login, logout, can, readSession, setBranch, shoeScanSections } from './store.js';
 import { posView } from './views-pos.js';
 import { simpleView } from './views-simple.js?v=5';
 import { accountingView } from './views-accounting.js';
@@ -60,6 +60,15 @@ import { toast, $, el, money, esc, modal } from './ui.js';
 
 // Aviso persistente del último intento de Google (se pinta en el login)
 let oauthNotice = '';
+
+
+const ZOCO_WHATSAPP_GROUP='https://chat.whatsapp.com/I6IK9I8L9hb9U6vev8bwSJ?s=cl&p=a&iam=2';
+const ZOCO_WHATSAPP_DIRECT='https://wa.me/529931520202';
+const ZOCO_WHATSAPP_ICON='<svg viewBox="0 0 32 32" width="24" height="24" fill="none" aria-hidden="true"><path d="M16 3.5A12.4 12.4 0 0 0 5.3 22.2L3.5 28l6-1.6A12.4 12.4 0 1 0 16 3.5Z" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path fill="currentColor" d="M11.1 9.2c-.7 0-1.9 1-1.9 2.8 0 3.6 5.3 8.8 8.8 9.1 1.8.2 3.7-1.2 3.7-2.2 0-.6-3.5-2.2-3.9-2-.4.2-.7 1.2-1.3 1.2-1.2-.1-4.4-3.3-4.5-4.5 0-.5 1-.9 1.2-1.3.2-.4-1.4-3.1-2.1-3.1Z"/></svg>';
+function zocoSupportLinks(){
+  return `<div class="zoco-wa-links" aria-label="Soporte y comunidad"><div class="zoco-wa-heading">SOPORTE Y COMUNIDAD</div><a class="zoco-wa-link" href="${esc(ZOCO_WHATSAPP_GROUP)}" target="_blank" rel="noopener noreferrer"><span class="zoco-wa-icon">${ZOCO_WHATSAPP_ICON}</span><span>Grupo de WhatsApp<small>Comunidad ZoCo</small></span><span aria-hidden="true">↗</span></a><a class="zoco-wa-link" href="${ZOCO_WHATSAPP_DIRECT}" target="_blank" rel="noopener noreferrer"><span class="zoco-wa-icon">${ZOCO_WHATSAPP_ICON}</span><span>Habla directo por WhatsApp<small>Soporte ZoCo</small></span><span aria-hidden="true">↗</span></a></div>`;
+}
+const betaStrip=()=>isBetaFree()?'<div class="zoco-beta-strip" role="status"><b>Versión beta gratuita</b> · Por tiempo limitado</div>':'';
 
 const NAV_GROUPS = [
  {label:'PRINCIPAL',items:[
@@ -151,6 +160,7 @@ function paintLogin() {
         <div class="login-logo">Z</div>
         <h1 id="lg-title">Bienvenido a ZoCo</h1>
         <p id="lg-sub">Entra con tu cuenta para usar tu punto de venta.</p>
+        ${OPEN_BETA?'<div class="zoco-beta-login"><b>¡ZoCo gratis por tiempo limitado!</b><span>Usa la versión beta sin tarjeta ni cobros. Te avisaremos antes de que termine.</span></div>':''}
         <pre class="login-diag" id="lg-diag" style="display:none"></pre>
         <div class="field"><label>Correo</label>
           <input id="lg-email" type="email" placeholder="tu@correo.com" autocomplete="username"></div>
@@ -534,9 +544,9 @@ function paintSimpleShell(u) {
       <button type="button" id="zs-full" class="zs-switch">Modo completo ↗</button>
     </div><div class="zs-business"><strong>${esc(state.company.name||'Mi negocio')}</strong>
       ${u.role==='OWNER'?'<button class="zs-small" id="zs-branch">'+esc(br?.name||'Sucursal')+' ▾</button>':'<span>'+esc(br?.name||'Sucursal')+'</span>'}
-      </div></header>
+      </div>${route==='inicio'?betaStrip():''}</header>
     <button type="button" id="zs-menu-backdrop" class="zs-menu-backdrop" aria-label="Cerrar menú" tabindex="-1" hidden></button>
-    <div class="zs-menu" id="zs-menu" hidden>${tabs.map(([id,icon,label])=>`<button type="button" data-zs-route="${id}"><span>${icon}</span>${label}</button>`).join('')}<button type="button" id="zs-menu-full">↗ Modo completo</button><button type="button" id="zs-logout">⏻ Cerrar sesión</button></div>
+    <div class="zs-menu" id="zs-menu" hidden>${tabs.map(([id,icon,label])=>`<button type="button" data-zs-route="${id}"><span>${icon}</span>${label}</button>`).join('')}<button type="button" id="zs-menu-full">↗ Modo completo</button>${zocoSupportLinks()}<button type="button" id="zs-logout">⏻ Cerrar sesión</button></div>
     <main class="zs-main" id="content"></main>
     <nav class="zs-nav" aria-label="Navegación sencilla">${tabs.map(([id,icon,label])=>`<button type="button" data-zs-route="${id}" class="${route===id?'on':''}" ${route===id?'aria-current="page"':''}><span>${icon}</span>${label}</button>`).join('')}</nav>
     </div>`;
@@ -549,6 +559,7 @@ function paintSimpleShell(u) {
   };
   menuTrigger.onclick=()=>setMenuOpen(simpleMenu.hidden);
   menuBackdrop.onclick=()=>setMenuOpen(false,true);
+  simpleMenu.querySelectorAll('.zoco-wa-link').forEach(link=>link.addEventListener('click',()=>setMenuOpen(false)));
   app.querySelector('.zs-shell').addEventListener('keydown',e=>{
     if(e.key==='Escape'&&!simpleMenu.hidden){e.preventDefault();e.stopPropagation();setMenuOpen(false,true);}
   });
@@ -629,6 +640,7 @@ function paintShell() {
           </details>`;
         }).join('')}
 
+        ${zocoSupportLinks()}
         <button class="nav" type="button" id="explore-demos-side"><span class="ic">🧪</span><span class="lbl">Modo DEMO · Explorar giros</span></button>
         <button class="nav logout" data-r="salir"><span class="ic">⏻</span><span class="lbl">Cerrar sesión</span></button>
         <div class="side-ver"><span id="app-ver">v…</span></div>
@@ -651,6 +663,7 @@ function paintShell() {
           ${u.role === 'OWNER' ? `<button type="button" class="chip-branch" id="brnch"><span class="dot"></span>${esc(br.name)} ▾</button>` : `<div class="chip-branch"><span class="dot"></span>${esc(br.name)}</div>`}
           <div class="avatar">${initials}<span class="av-dot"></span></div>
         </header>
+        ${isHome?betaStrip():''}
         <main class="content" id="content"></main>
         <nav class="tabbar">
           <button data-r="inicio" class="${route === 'inicio' ? 'on' : ''}"><span>⌂</span>Inicio</button>

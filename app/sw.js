@@ -1,5 +1,5 @@
 // Service worker: cache del shell para usar ZoCo sin internet
-const CACHE = 'zoco-shell-v289';
+const CACHE = 'zoco-shell-v290';
 const SHELL = [
   '/',
   '/index.html',
@@ -29,9 +29,9 @@ const SHELL = [
   '/css/accounting.css',
   '/css/accounting.css?v=4',
   '/css/simple.css',
-  '/css/simple.css?v=6',
+  '/css/simple.css?v=7',
   '/assets/landing-3/zoco-z.svg',
-  '/js/app.js?v=2.93.56',
+  '/js/app.js?v=2.93.57',
   '/js/views-food.js',
   '/js/views-laundry.js',
   '/js/qr.js',
@@ -111,7 +111,7 @@ const SHELL = [
   '/assets/mascotas/ajolote-saludo.gif',
   '/assets/mascotas/quetzal-saludo.gif',
   '/assets/demo/lavado-de-cabello.webp',
-  '/css/app.css?v=86',
+  '/css/app.css?v=87',
   '/js/scanner.js',
   '/js/vendor/zxing-0.23.0.min.js',
   '/js/printer.js',

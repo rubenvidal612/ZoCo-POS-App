@@ -119,3 +119,10 @@ body.demo-on .zs-shell{height:calc(100dvh - 64px)}
 .zs-menu-backdrop{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:transparent;z-index:8;cursor:default}
 .zs-menu-backdrop[hidden]{display:none}
 .zs-menu-btn[aria-expanded="true"]{position:relative;z-index:9}
+
+.zs-menu{max-height:calc(100% - 78px);overflow-y:auto;overscroll-behavior:contain}
+.zs-menu .zoco-wa-links{gap:0;margin:0;padding:8px 0 4px}
+.zs-menu .zoco-wa-heading{color:#64748b}
+.zs-menu .zoco-wa-link{color:#172338;padding:10px 14px}
+.zs-menu .zoco-wa-link small{color:#52637a}
+.zs-menu .zoco-wa-link:hover,.zs-menu .zoco-wa-link:focus-visible{color:#065f46;background:#dcfce7}

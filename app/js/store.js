@@ -2223,12 +2223,14 @@ export function currentPlan() {
   return PLANS[code] || PLANS.pro;
 }
 
-/** Modo gratuito de prueba: sin cobros y sin límites (activo por defecto). */
+/** Beta comercial abierta: no se aplican límites hasta un lanzamiento explícito. */
+export const OPEN_BETA = true;
 export function isBetaFree() {
-  return state.settings?.betaFree !== false;
+  return OPEN_BETA || state.settings?.betaFree !== false;
 }
 
 export function setBetaFree(on) {
+  if (OPEN_BETA) return true;
   if (!state.settings) state.settings = {};
   state.settings.betaFree = !!on;
   emit();
@@ -2245,14 +2247,14 @@ export function planUsage() {
   const limit = plan.limits.branches;
   const used = (state.branches || []).length;
   const users = (state.users || []).filter((u) => u.active !== false).length;
-  const pct = limit === Infinity ? 0 : Math.min(100, Math.round((used / Math.max(1, limit)) * 100));
+  const pct = isBetaFree() || limit === Infinity ? 0 : Math.min(100, Math.round((used / Math.max(1, limit)) * 100));
   return {
     plan,
     free: isBetaFree(),
     branches: { used, limit, pct },
     users: { used: users, limit: Infinity },
     products: { used: (state.products || []).length, limit: Infinity },
-    overLimit: limit !== Infinity && used > limit,
+    overLimit: !isBetaFree() && limit !== Infinity && used > limit,
   };
 }
 
